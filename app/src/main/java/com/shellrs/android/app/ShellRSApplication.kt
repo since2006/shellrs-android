@@ -16,6 +16,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.DownloadsProvider
 import com.shellrs.android.files.FileFolders
+import com.shellrs.android.sync.SyncWorker
 import com.shellrs.core.Core
 import com.shellrs.core.CoreConfig
 import com.shellrs.core.Tls
@@ -61,11 +62,17 @@ class ShellRSApplication : Application() {
                 runCatching { Core(config(), AppKeychain(this@ShellRSApplication)) }
             }
             launch = opened.fold(
-                onSuccess = { core -> Launch.Ready(AppModel(core, settings, scope, LocalFolders.files(this@ShellRSApplication)).also(::started)) },
+                onSuccess = { core -> Launch.Ready(model(core).also(::started)) },
                 onFailure = { Launch.Failed(Describe.core(it)) },
             )
         }
     }
+
+    private fun model(core: Core) = AppModel(
+        core, settings, scope, LocalFolders.files(this), deviceName(),
+        // A terminal connected keeps the app running already.
+        holdForSync = { if (model?.liveSessions == 0) SyncWorker.hold(this) },
+    )
 
     private fun config() = CoreConfig(
         dataDir = LocalFolders.data(this).path,
@@ -83,6 +90,8 @@ class ShellRSApplication : Application() {
         Keepalive(this, model, scope)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = model.cameForward()
+
+            override fun onStop(owner: LifecycleOwner) = model.sync.goingToBackground()
         })
         // Another network the connections may not have survived, as the core's README asks.
         val connectivity = getSystemService(ConnectivityManager::class.java)

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -20,6 +21,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -28,6 +30,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.shellrs.android.R
 import com.shellrs.android.credentials.CredentialListScreen
+import com.shellrs.android.describe.Describe
+import com.shellrs.android.describe.attention
 import com.shellrs.android.hosts.HostListScreen
 import com.shellrs.android.terminal.SessionsScreen
 import com.shellrs.android.terminal.TerminalScreen
@@ -43,7 +47,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
                     TabItem(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
                     TabItem(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, model.sessions.size)
                     TabItem(model, AppTab.CREDENTIALS, R.string.tab_credentials, Icons.Outlined.Key)
-                    TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings)
+                    TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.sync.attention != null)
                 }
             },
         ) { padding ->
@@ -65,6 +69,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
         }
     }
     AskForNotifications(model, settings)
+    SyncNotice(model)
 }
 
 @Composable
@@ -74,15 +79,51 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(
     label: Int,
     icon: ImageVector,
     badge: Int = 0,
+    /** Something there waits for the user: a dot rather than a count. */
+    alert: Boolean = false,
 ) {
     NavigationBarItem(
         selected = model.tab == tab,
         onClick = { model.tab = tab },
         label = { Text(stringResource(label)) },
         icon = {
-            BadgedBox(badge = { if (badge > 0) Badge { Text("$badge") } }) {
+            BadgedBox(
+                badge = {
+                    when {
+                        badge > 0 -> Badge { Text("$badge") }
+                        alert -> Badge()
+                    }
+                },
+            ) {
                 Icon(icon, contentDescription = null)
             }
+        },
+    )
+}
+
+/**
+ * What sync waits for the user to settle, told once it is found, unless the sync page or a
+ * terminal is in front: 处理… opens the page on it.
+ */
+@Composable
+private fun SyncNotice(model: AppModel) {
+    val sync = model.sync
+    val notice = sync.notice
+    if (notice == null || sync.pageShown || model.shownSession != null) {
+        return
+    }
+    AlertDialog(
+        onDismissRequest = { sync.notice = null },
+        title = { Text(stringResource(R.string.sync_notice_title)) },
+        text = { Text(Describe.attention(notice)) },
+        confirmButton = {
+            TextButton(onClick = {
+                sync.notice = null
+                model.reviewSync()
+            }) { Text(stringResource(R.string.sync_notice_review)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { sync.notice = null }) { Text(stringResource(R.string.sync_notice_later)) }
         },
     )
 }

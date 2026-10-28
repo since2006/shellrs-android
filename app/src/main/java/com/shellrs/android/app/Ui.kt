@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -87,7 +88,8 @@ import kotlinx.coroutines.launch
 /**
  * A form over the whole screen, as iOS's sheets with 取消 and a confirming button: the system's
  * back is 取消. A form that should not be lost by a stray back gesture says so with
- * [dismissOnBack] false.
+ * [dismissOnBack] false. A step after another has [back] in place of 取消, which goes to it; while
+ * the form is [busy], a spinner is in place of its button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,13 +100,15 @@ fun FormDialog(
     onConfirm: () -> Unit = {},
     confirmEnabled: Boolean = true,
     dismissOnBack: Boolean = true,
+    back: Boolean = false,
+    busy: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = dismissOnBack,
+            dismissOnBackPress = dismissOnBack && !busy,
             dismissOnClickOutside = false,
             decorFitsSystemWindows = false,
         ),
@@ -115,12 +119,23 @@ fun FormDialog(
                 TopAppBar(
                     title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
-                        IconButton(onClick = onCancel) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
+                        IconButton(onClick = onCancel, enabled = !busy) {
+                            if (back) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                            } else {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
+                            }
                         }
                     },
                     actions = {
-                        if (confirm != null) {
+                        if (busy) {
+                            CircularProgressIndicator(
+                                Modifier
+                                    .padding(horizontal = 16.dp)
+                                    .size(24.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else if (confirm != null) {
                             TextButton(onClick = onConfirm, enabled = confirmEnabled) {
                                 Text(confirm)
                             }
@@ -479,6 +494,16 @@ fun SwipeRow(
         Surface { content() }
     }
 }
+
+/** The green iOS says something works in, dark on a light surface and light on a dark one. */
+@Composable
+fun goodColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFF2E7D32) else Color(0xFF81C784)
+
+/** The orange iOS warns in, where red would say something failed. */
+@Composable
+fun warningColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFFE65100) else Color(0xFFFFB74D)
 
 /** Text on the clipboard, nothing secret: a public key or a path, shown as the system shows what is copied. */
 fun copyText(context: Context, text: String) {

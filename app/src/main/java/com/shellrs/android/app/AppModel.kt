@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.hosts.isSsh
+import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.core.Core
 import com.shellrs.core.Host
@@ -36,8 +37,8 @@ interface LocalSettings {
 }
 
 /**
- * What the app holds while it runs: the core, the saved hosts and the terminals open. Its state
- * changes on [scope]'s thread, the main one in the app.
+ * What the app holds while it runs: the core, the saved hosts, sync and the terminals open. Its
+ * state changes on [scope]'s thread, the main one in the app.
  */
 class AppModel(
     val core: Core,
@@ -45,9 +46,21 @@ class AppModel(
     val scope: CoroutineScope,
     /** Where files go on this device. */
     val folders: FileFolders,
+    /** What the other devices call this one in sync. */
+    deviceName: String,
+    /** Keeps the app running in the background for sync's last round: see [SyncModel]. */
+    holdForSync: () -> Unit = {},
 ) {
     val hosts = HostsModel(core.store(), scope)
+    val sync = SyncModel(core.sync(), deviceName, scope, holdForSync)
     var tab by mutableStateOf(AppTab.HOSTS)
+
+    /** The sync page, over the settings. */
+    var showingSync by mutableStateOf(false)
+
+    init {
+        hosts.onChange = { sync.storeChanged() }
+    }
 
     private val openSessions = mutableStateListOf<TerminalSession>()
 
@@ -101,9 +114,17 @@ class AppModel(
         session.start()
     }
 
-    /** The app came back to the foreground: the connections may have died while it was away. */
+    /** The app started or came back to the foreground: the connections may have died while it was away, and sync may be due. */
     fun cameForward() {
         checkAlive()
+        sync.cameForward()
+    }
+
+    /** Opens the sync page on what sync waits for the user to settle. */
+    fun reviewSync() {
+        tab = AppTab.SETTINGS
+        showingSync = true
+        sync.reviewRequested = true
     }
 
     /** Asks each terminal's server whether the connection still stands, as after a network change. */

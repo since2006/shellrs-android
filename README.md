@@ -1,6 +1,6 @@
 # ShellRS for Android
 
-ShellRS 的 Android 手机版：SSH 主机管理和终端。连接、主机库、同步都在 Rust 核心里（[shell-rs](https://github.com/since2006/shell-rs) 的 `crates/shellrs-mobile`，经 UniFFI 生成 Kotlin 接口），和电脑版、iOS 版共用同一套逻辑和数据格式；终端模拟用 [Termux](https://github.com/termux/termux-app) 的 terminal-emulator 和 terminal-view（Apache-2.0，副本在 `terminal/`）。
+ShellRS 的 Android 手机版：SSH 主机管理、终端、SFTP 文件和云同步。连接、主机库、同步都在 Rust 核心里（[shell-rs](https://github.com/since2006/shell-rs) 的 `crates/shellrs-mobile`，经 UniFFI 生成 Kotlin 接口），和电脑版、iOS 版共用同一套逻辑和数据格式；终端模拟用 [Termux](https://github.com/termux/termux-app) 的 terminal-emulator 和 terminal-view（Apache-2.0，副本在 `terminal/`）。
 
 最低 Android 8.0（API 26），applicationId `com.shellrs.android`（AndroidKeyStore 里的密钥跟它绑定，发布后不能改）。
 
@@ -37,6 +37,7 @@ JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
 - 主机库和终端会话用真的 `Core`，数据在临时文件夹、钥匙串在内存（`MemoryKeychain`）：主机密码和代理密码只进钥匙串、数据文件夹里找不到；主机树和搜索、拖动排序、复制命名、分组嵌套和删除、跳板不能经过主机自己；连一个没人监听的本机端口，断开的原因是「连接被拒绝」那一句，Enter 重连、Space 关闭。
 - 凭据：密码和口令只进钥匙串；粘贴的私钥连同公钥保存，公钥当私钥贴进来不收；生成的密钥可以加口令，保留原密钥时也能改口令；删掉凭据后，用它的主机保留用户名、改问密码；搜索按名称、用户名、种类找。
 - 文件：传输队列一次跑一批，停下的那批占着队首直到继续或移出，丢失会话的那批停下、下次重新交给引擎；每种状态的文字；远程路径、名称校验、名称排序（数字按大小、不分大小写）；下载按服务器上的完整路径放进主机的文件夹，「同一份」看位置、大小和时间（到秒）；没连上时说原因、队列留着；选来上传的文件先拷一份，一批上去，结束时连拷贝一起清掉；读不了的选择说原因、不留东西；已下载的文件文件夹在前、不列隐藏文件和下载中的 `.filepart`。SFTP 的失败链在「自带原因」的那一节截止，服务器的原话只在多说了什么时显示（`DescribeSftpTest`）。
+- 同步：两个 `Core` 经同步文件夹（`SyncLocation.Folder`，不连网）同步，等待时间调短：一台保存的另一台自己拿到（改动后停一会儿同步、回到前台同步）；同步密码错了说「同步密码不对。」；别的设备改了同步密码后等这台输入新密码，期间改动、回到前台、进后台都不同步，输入后改动再出去；被别的设备移出后等用户同意重新加入；关闭后数据留着、不再同步、钥匙串里没有同步的密钥；进后台前有改动才要求保活，一轮只要一次，这一轮结束就放开。同步的文案：密码和登录信息的校验、存储的原话，每种失败和待处理事项在两种语言里各有各的话（`DescribeSyncTest`）。
 - 系统图标和核心给的系统一一对应（`HostMarkTest`）：每个 `HostOs.key` 都有 `os_<key>` 图标，没有多余的。
 - 中英两份文案的键、复数和占位符一致（`StringsTest`）。
 
@@ -68,18 +69,28 @@ SHELLRS_TEST_SOCKS=127.0.0.1:1080 \
 - 钥匙串（`AppKeychain`）用设备上真的 AndroidKeyStore，密钥别名和文件都是测试自己的：存、改、删，删不存在的不报错，账户之间互不干扰，下次启动读得回来，文件里没有明文，挪到别的账户名下读不出来；
 - 启动冒烟：App 打开、新建一台主机、列表里出现，结束时删掉这台。
 
-手动查过的（模拟器连 Docker）：文件页的排序和隐藏文件、文件简介、文本和图片预览、预览返回后简介还在、20 MB 以上先问、下载进度和停止按钮、未知类型提示分享、从系统选择器上传、传输队列、已下载的文件，以及系统「文件」App 里的 ShellRS。
+手动查过的（模拟器连 Docker）：
+
+- 文件页的排序和隐藏文件、文件简介、文本和图片预览、预览返回后简介还在、20 MB 以上先问、下载进度和停止按钮、未知类型提示分享、从系统选择器上传、传输队列、已下载的文件，以及系统「文件」App 里的 ShellRS。
+- 云同步，用 Docker 里的 WebDAV（模拟器里的地址是 `http://10.0.2.2:8080/ShellRS`，用户 `shellrs`，密码 `shellrs-test`）：表单校验、测试连接、创建同步（生成随机密码）；另一台设备（JVM 上的核心）加入同一个文件夹后，手机拿到它加的主机、列出它；被它移出后，回到前台时弹提示、设置标签有圆点，「处理…」直接打开同步页问是否重新加入；重新登录的表单、长按设备移除、关闭同步并删除这台设备的同步文件。进后台前那一轮：没有终端连着时由 WorkManager 的加急任务撑着，服务器卡住（`docker pause`）期间任务一直在跑，这一轮结束才返回。
+- https：测试连接到公网的 `https://example.com/…`，服务器回 405，证书经 Android 的 TrustManager 校验通过。真正的 https WebDAV 服务（比如 Nextcloud）还要找一个验证一次。
+
+```sh
+docker run -d --rm --name shellrs-android-webdav -p 127.0.0.1:8080:8080 rclone/rclone:1.71 \
+  serve webdav /data --addr :8080 --user shellrs --pass shellrs-test
+```
 
 AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要留着就加 `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`。
 
 ## 目录
 
-- `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接）、`AppModel`（主机、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（底部标签、盖在上面的终端页）、设置页、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
+- `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接、进后台时同步）、`AppModel`（主机、同步、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（底部标签、盖在上面的终端页、同步的提示框）、设置页（云同步、终端字号、关于）、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
 - `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机列表、主机表单（认证、跳板、代理、分组）、分组表单、主机标记（`HostMark`：系统图标加品牌色，认不出系统时用名称首字）。
 - `…/credentials`：凭据列表（搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
 - `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、打开的终端列表。
 - `…/files`：`FilesModel`（SFTP 会话、浏览和改动、传输的先后、续传）、`TransferQueue`（批次和它们的状态）、`RemotePath`（远程路径、名称校验、排序）、`LocalFiles`（已下载的文件、上传前的拷贝）、文件页（`FilesScreen`：目录、文件简介、传输队列、已下载的文件、预览，传输问答）、`Opening`（交给别的 App 打开、分享，`FileProvider` 只给 `Downloads/`）、`DownloadsProvider`（系统「文件」App 里的 ShellRS，可读可删）。
-- `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`），删除前说的连带，大小、时长、权限的格式。
+- `…/sync`：`SyncModel`（什么时候同步、等用户处理的事、建立和加入等操作）、`SyncWorker`（进后台前那一轮的保活）、云同步页、WebDAV / S3 的登录表单、同步密码（创建、加入、更换）。
+- `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`，同步的在 `DescribeSync.kt`），删除前说的连带，大小、时长、权限的格式。
 - `app/src/main/res/drawable/os_<key>.xml`：系统图标，从电脑版的 `assets/icons/os` 转成 VectorDrawable，按核心的 `HostOs.key` 命名（Simple Icons，CC0）；核心加了系统就照样补一个。
 - `app/src/main/res/values`：中文文案（源语言，也是兜底），`values-en` 是英文。
 - `core`：核心的 Android library，生成的接口和 `jniLibs` 由 `scripts/build-core.sh` 放进来；`core-revision` 记着对应的 shell-rs 提交。
@@ -89,12 +100,13 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 ## 约定
 
 - **核心不产出文案。** 失败是一串类型化的环节，`Describe` 逐节翻译、用「: 」连起来，措辞照电脑版的 `locales/*.yml`；`when` 写全、不写 `else`，核心加了变体这里就编不过，要补上文案。
-- **文案**：中文在 `values/`、英文在 `values-en/`，两边的键、复数、占位符要一致（`StringsTest` 会查）；用词照 shell-rs 的 `CLAUDE.md` 用词表，iOS 已有的说法照搬。代码注释用英文（同 shell-rs 和 iOS），文档用中文。
-- **秘密只进钥匙串**：密码、口令经核心写进 `AppKeychain`（AndroidKeyStore 里的 AES-GCM 密钥，不要求解锁，后台同步也读得到），数据库里没有秘密。App 不进备份（`allowBackup=false`，设备迁移也排除）：密钥带不走，换设备靠 ShellRS 自己的同步。生成的 `SecretChange.Set`、`PromptReply.Answers` 这类带秘密的数据类，`toString()` 会打出明文，一律不进日志。
+- **文案**：中文在 `values/`、英文在 `values-en/`，两边的键、复数、占位符要一致（`StringsTest` 会查）；用词照 shell-rs 的 `CLAUDE.md` 用词表，iOS 已有的说法照搬。代码注释用英文（同 shell-rs 和 iOS），文档用中文。`localeFilters` 除了 `en` 还留着库的 `zh-rCN`：APK 里没有一个中文的语言配置时，Android 把不带限定符的 `values/` 当成英文，语言列表是「中文、英文」的用户就会看到英文（Material 自带的中文也一起被滤掉）。
+- **秘密只进钥匙串**：密码、口令经核心写进 `AppKeychain`（AndroidKeyStore 里的 AES-GCM 密钥，不要求解锁，后台同步也读得到），数据库里没有秘密。App 不进备份（`allowBackup=false`，设备迁移也排除）：密钥带不走，换设备靠 ShellRS 自己的同步。生成的 `SecretChange.Set`、`PromptReply.Answers`、`S3Login`、`CheckedLogin` 这类带秘密的数据类，`toString()` 会打出明文，一律不进日志；App 自己的 `PasswordStep` 带着登录信息，所以不写成 data class。
 - **模型不碰 Android**：`AppModel`、`HostsModel`、`TerminalSession` 只用 Compose 的状态，不 import `android.*`，JVM 测试能拿真核心跑；钥匙串、通知、生命周期从外面接进来。
 - **事件只拉不推**：每个核心对象一个协程，循环 `nextEvent()` 到 `null`，在主线程更新模型。
 - **写操作放在 App 的 scope 里**，不挂在某个页面上：取消协程停不下核心里已经在跑的钥匙串写入，页面关了也要等它写完、报出结果。
 - **有终端连着时开前台服务**（`specialUse`），通知里显示几个终端已连接、有没有在传输，带「全部断开」；最后一个断开就停。传输都跑在终端的连接上，终端在服务就在，所以不另加 `dataSync` 类型（它在 Android 15 起每天限 6 小时，到点会被系统停掉）。第一次连接时申请通知权限，不给也照常连。上 Google Play 时要在 Play Console 写明 `specialUse` 的用途。
+- **什么时候同步**（照核心 README，同电脑版和 iOS）：启动和回到前台（一分钟内只一次）、改了要同步的东西后停 5 秒（`status().hasChanges` 为真才排）、进后台前有改动就同步一轮；不定时轮询。进后台那一轮：有终端连着时前台服务在，进程不会被冻结，直接在进程里跑；没有就排一个 WorkManager 的加急任务（`SyncWorker`）撑到这一轮结束，最多约 3 分钟（Android 12 以下加急任务以前台服务跑，会短暂显示一条「正在同步…」的通知）；系统已经停掉 App 时，任务会重新打开核心，把该跑的那一轮跑完。出错只写在云同步页；要用户处理的（别处改了同步密码、被重置、被移出、一次删很多、登录被拒）弹一次提示、设置标签上有圆点，处理完之前不自动同步。位置只有 WebDAV 和 S3，WebDAV 密码、S3 Secret Key 和同步的密钥只进钥匙串（账户名同电脑版）；https 的证书由 Android 的 TrustManager 校验（`Tls.setUp` 加 `rustls-platform-verifier` 的 AAR）。
 - **回到前台、网络变了时检查每个终端的连接**（`checkAlive`）：在后台时被系统关掉的马上显示断开条；没回应的不主动断开，只是不显示延迟。
 - **终端各自记着打开时的主机**（同电脑版）：编辑、删除主机不碰已打开的终端；重新连接时按保存的主机再连。断开的终端按 Enter 重连、按 Space 关闭，也有按钮。
 - **文件开在终端的连接上**（同 iOS）：终端断开时 SFTP 会话放下、停在半路的那批记着，终端重连后自己续传。下载放在 `filesDir/Downloads/<主机文件夹>/<服务器上的完整路径>`，两台主机、两个文件夹里的同名文件不会相撞；点文件先出简介，不直接下载。文本（UTF-8、不超过 1 MiB）和图片在 App 里看，别的交给系统里能打开它的 App，类型认不出或没有 App 就提示分享；超过 20 MB 的预览先问。选来上传的文件先拷进 `cacheDir/Uploads`，那批结束或移出时删掉，启动时清掉上次留下的。

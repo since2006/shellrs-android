@@ -1,6 +1,7 @@
 package com.shellrs.android.app
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +11,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,11 +32,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.shellrs.android.BuildConfig
 import com.shellrs.android.R
+import com.shellrs.android.sync.SyncModel
+import com.shellrs.android.sync.SyncScreen
 
-/** The settings: the terminal's text size, and what the app is. */
+/** The settings: sync, the terminal's text size, and what the app is. The sync page opens over them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(model: AppModel) {
+    if (model.showingSync) {
+        BackHandler { model.showingSync = false }
+        SyncScreen(model) { model.showingSync = false }
+        return
+    }
     val context = LocalContext.current
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
         Column(
@@ -42,6 +52,13 @@ fun SettingsScreen(model: AppModel) {
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.sync_title)) },
+                leadingContent = { Icon(Icons.Outlined.CloudSync, contentDescription = null) },
+                trailingContent = { SyncSummary(model.sync) },
+                modifier = Modifier.clickable { model.showingSync = true },
+            )
+            HorizontalDivider()
             SettingsHeader(stringResource(R.string.settings_terminal))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_font_size)) },
@@ -77,6 +94,22 @@ fun SettingsScreen(model: AppModel) {
                 },
             )
         }
+    }
+}
+
+/** Sync in a word, beside its row. */
+@Composable
+private fun SyncSummary(sync: SyncModel) {
+    when {
+        sync.attention != null -> Icon(
+            Icons.Filled.Error,
+            contentDescription = stringResource(R.string.sync_summary_attention),
+            tint = warningColor(),
+        )
+        sync.location == null -> Text(stringResource(R.string.sync_summary_off))
+        sync.syncing -> Text(stringResource(R.string.sync_syncing))
+        sync.phase is SyncModel.Phase.Failed -> Text(stringResource(R.string.sync_failed), color = MaterialTheme.colorScheme.error)
+        else -> Text(stringResource(R.string.sync_summary_on))
     }
 }
 

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Why a round or a job failed -->
+    <string name="sync_unavailable">这台设备上没有可用的系统钥匙串，同步的密钥无处保存。</string>
+    <string name="sync_not_set_up">同步已关闭。</string>
+    <string name="sync_in_progress">正在同步，等这一轮结束再试。</string>
+    <string name="sync_busy">同步期间数据一直在变，下次再同步。</string>
+    <string name="sync_no_keyring">钥匙串里没有同步的密钥，需要再输入一次同步密码。</string>
+    <string name="sync_no_login">钥匙串里没有同步位置的密码或密钥。</string>
+    <string name="sync_not_saved">同步来的改动未能保存，这一轮没有应用：%1$s</string>
+    <string name="sync_state_not_saved">同步状态未能保存：%1$s</string>
+    <string name="sync_vault_missing">同步文件夹里没有同步数据。</string>
+    <string name="sync_vault_exists">另一台设备刚在这个文件夹里开启了同步。重新开启同步，改为加入它。</string>
+    <string name="sync_vault_too_new">这个文件夹里的同步来自更新版本的 ShellRS，升级后才能使用。</string>
+    <string name="sync_bad_vault">同步文件夹里的 vault.json 已损坏：%1$s</string>
+    <string name="sync_wrong_password">同步密码不对。</string>
+    <string name="sync_needs_password">同步密码已在别的设备上更改。</string>
+    <string name="sync_vault_replaced">同步已在别的设备上重置。</string>
+    <string name="sync_state_unreadable">这台设备的同步状态读不出来：%1$s。关闭同步再开启即可恢复。</string>
+    <plurals name="sync_mass_delete">
+        <item quantity="other">这次同步会删除 %1$d 条记录中的 %2$d 条。</item>
+    </plurals>
+    <string name="sync_read_only">另一台设备的 ShellRS 更新，这台设备升级后才能继续同步。</string>
+    <string name="sync_random">系统的随机数源出错了。</string>
+    <string name="sync_other_place">只能重新登录同步正在用的位置。</string>
+    <string name="sync_no_such_device">同步里没有这台设备。</string>
+    <string name="sync_location_not_saved">同步已设好，但没能记下同步的位置，下次打开 ShellRS 时同步是关闭的：%1$s</string>
+
+    <!-- What the server or the bucket said -->
+    <string name="storage_not_found">同步文件夹里找不到需要的文件。</string>
+    <string name="storage_precondition_failed">同步文件夹里的文件刚被别的设备改过，稍后再试。</string>
+    <string name="storage_too_large">同步文件夹里有文件大得不正常。</string>
+    <string name="storage_timeout">同步文件夹没有响应。</string>
+    <string name="storage_unauthorized">同步的位置拒绝了访问：检查用户名和密码，或文件夹的权限。</string>
+    <string name="storage_unavailable">同步文件夹暂时用不了：%1$s</string>
+    <string name="storage_io">读写同步文件夹失败：%1$s</string>
+
+    <!-- A sync password as typed -->
+    <string name="sync_password_missing">输入同步密码。</string>
+    <plurals name="sync_password_too_short">
+        <item quantity="other">同步密码至少要 %1$d 个字符。</item>
+    </plurals>
+    <string name="sync_password_mismatch">两次输入的同步密码不一样。</string>
+
+    <!-- A login as typed -->
+    <string name="login_url_invalid">地址要以 https:// 或 http:// 开头，比如 https://dav.example.com/ShellRS。</string>
+    <string name="login_username_missing">输入用户名。</string>
+    <string name="login_password_missing">输入密码。</string>
+    <string name="login_endpoint_invalid">服务地址要以 https:// 或 http:// 开头，比如 Cloudflare R2 的 https://&lt;ACCOUNT_ID&gt;.r2.cloudflarestorage.com。</string>
+    <string name="login_bucket_invalid">输入存储桶的名称。</string>
+    <string name="login_access_key_missing">输入 Access Key ID。</string>
+    <string name="login_secret_key_missing">输入 Secret Access Key。</string>
+
+    <!-- What only the user can settle -->
+    <string name="attention_needs_password">同步密码已在别的设备上更改，输入新密码后继续同步。</string>
+    <string name="attention_vault_replaced">同步已在别的设备上重置，重新加入后继续同步。</string>
+    <string name="attention_removed">这台设备已在别的设备上被移出同步，同步已暂停。</string>
+    <plurals name="attention_mass_delete">
+        <item quantity="other">这次同步会删除 %1$d 条记录，等你确认。</item>
+    </plurals>
+    <string name="attention_login_refused">同步的位置拒绝了这台设备的登录信息，重新登录后继续同步。</string>
+
+    <!-- The settings row, the tab's notice -->
+    <string name="sync_title">云同步</string>
+    <string name="sync_summary_off">未开启</string>
+    <string name="sync_summary_on">已开启</string>
+    <string name="sync_summary_attention">需要处理</string>
+    <string name="sync_notice_title">同步</string>
+    <string name="sync_notice_review">处理…</string>
+    <string name="sync_notice_later">稍后</string>
+
+    <!-- The page, off -->
+    <string name="sync_set_up">开启同步</string>
+    <string name="sync_webdav">WebDAV</string>
+    <string name="sync_webdav_detail">Nextcloud、群晖等支持 WebDAV 的网盘或服务器。</string>
+    <string name="sync_s3">S3 存储桶</string>
+    <string name="sync_s3_detail">AWS S3，或 Cloudflare R2、MinIO、阿里云 OSS、腾讯云 COS 等兼容 S3 的对象存储。</string>
+    <string name="sync_set_up_note">在几台设备之间同步数据，数据使用端到端加密（E2EE）：离开这台设备前就已加密，远端只有密文，只有拥有密码的设备能解开。</string>
+
+    <!-- The page, on -->
+    <string name="sync_this_device">这台设备</string>
+    <string name="sync_status">状态</string>
+    <string name="sync_syncing">正在同步…</string>
+    <string name="sync_not_yet">尚未同步</string>
+    <string name="sync_last">上次同步：%1$s</string>
+    <string name="sync_failed">未能同步</string>
+    <string name="sync_now">立即同步</string>
+    <string name="sync_shown_as">其他设备上显示为“%1$s”。</string>
+    <string name="sync_review_password">输入密码…</string>
+    <string name="sync_review_rejoin">重新加入…</string>
+    <string name="sync_review_mass_delete">查看…</string>
+    <string name="sync_review_login">重新登录…</string>
+    <string name="sync_folder">同步文件夹</string>
+    <string name="sync_webdav_address">WebDAV 地址</string>
+    <string name="sync_webdav_account">WebDAV 账号</string>
+    <string name="sync_s3_place">S3 位置</string>
+    <string name="sync_s3_key">S3 访问密钥</string>
+    <string name="sync_change_login">更换…</string>
+    <string name="sync_others">其他设备</string>
+    <string name="sync_others_empty">还没有。在另一台设备上开启同步，选同一个文件夹。</string>
+    <string name="sync_others_note">移除丢失的设备后，再更换同步密码。</string>
+    <string name="sync_device_detail">%1$s · ShellRS %2$s · 上次同步 %3$s</string>
+    <string name="sync_remove_device">移除…</string>
+    <string name="sync_password">同步密码</string>
+    <string name="sync_change_password">更换同步密码…</string>
+    <string name="sync_change_password_note">数据密钥一起换新，已移除的设备即使知道旧密码也读不了之后的数据。别的设备下次同步时要输入新密码。</string>
+    <string name="sync_turn_off">关闭同步…</string>
+    <string name="sync_turn_off_note">这台设备上的数据保留不动，之后的改动不再同步。</string>
+
+    <!-- What the page asks -->
+    <string name="sync_rejoin_title">重新加入同步？</string>
+    <string name="sync_rejoin">重新加入</string>
+    <string name="sync_rejoin_message">另一台设备把这台设备移出了同步。重新加入会把这台设备的数据再写回同步文件夹。</string>
+    <plurals name="sync_mass_delete_title">
+        <item quantity="other">在所有设备上删除 %1$d 条记录？</item>
+    </plurals>
+    <plurals name="sync_mass_delete_message">
+        <item quantity="other">共 %1$d 条记录。如果不是你删的，选「取消」，同步会暂停，直到你确认。</item>
+    </plurals>
+    <string name="sync_remove_title">移除“%1$s”？</string>
+    <string name="sync_remove_message">它在同步文件夹里的文件会被删除。如果设备丢失了，接着更换同步密码。</string>
+    <string name="sync_turn_off_title">关闭同步？</string>
+    <string name="sync_turn_off_keep">关闭同步</string>
+    <string name="sync_turn_off_delete">关闭同步并删除这台设备的同步文件</string>
+    <string name="sync_remove_failed">设备未能移除</string>
+    <string name="sync_turn_off_failed">未能关闭同步</string>
+
+    <!-- A WebDAV server's or an S3 bucket's login -->
+    <string name="login_title_webdav">连接 WebDAV</string>
+    <string name="login_title_s3">连接 S3</string>
+    <string name="login_title_webdav_again">重新登录 WebDAV</string>
+    <string name="login_title_s3_again">更换 S3 访问密钥</string>
+    <string name="login_address">地址</string>
+    <string name="login_username">用户名</string>
+    <string name="login_password">密码</string>
+    <string name="login_required">必填</string>
+    <string name="login_endpoint">服务地址</string>
+    <string name="login_region">区域</string>
+    <string name="login_bucket">存储桶</string>
+    <string name="login_prefix">桶里的文件夹</string>
+    <string name="login_path_style">路径式地址（MinIO 等自建的服务要打开）</string>
+    <string name="login_access_key">Access Key ID</string>
+    <string name="login_secret_key">Secret Access Key</string>
+    <string name="login_note_webdav">地址是服务器上放同步数据的文件夹，不存在会自动建。Nextcloud 要用「设置 › 安全」里生成的应用密码。</string>
+    <string name="login_note_s3">区域留空就是 us-east-1，Cloudflare R2 填 auto。阿里云 OSS、腾讯云 COS 等填它们兼容 S3 的服务地址。</string>
+    <string name="login_test">测试连接</string>
+    <string name="login_connected">连接成功，可以在这里读写。</string>
+    <string name="login_test_failed">连接失败：%1$s</string>
+    <string name="login_next">下一步</string>
+    <string name="login_failed">连接失败</string>
+
+    <!-- The sync password -->
+    <string name="password_new">新的同步密码</string>
+    <string name="password_repeat">再输入一次</string>
+    <string name="password_random">生成随机密码</string>
+    <string name="password_warning">忘了同步密码就无法找回，记在安全的地方。</string>
+    <string name="password_title_create">创建同步</string>
+    <string name="password_title_join">加入同步</string>
+    <string name="password_title_new">输入新的同步密码</string>
+    <string name="password_title_reset">重新加入同步</string>
+    <string name="password_title_change">更换同步密码</string>
+    <string name="password_about_create">这个文件夹里还没有同步。设一个同步密码，别的设备加入时要输入它。</string>
+    <string name="password_about_join">这个文件夹里已有同步。输入创建时设的同步密码，这台设备上的数据会和其他设备的合并。</string>
+    <string name="password_about_new">同步密码已在别的设备上更改，输入新密码后继续同步。</string>
+    <string name="password_about_reset">同步已在别的设备上重置。输入现在的同步密码重新加入，这台设备上的数据会和其他设备的合并。</string>
+    <string name="password_about_change">同时换一把新的数据密钥：已移除的设备即使知道旧密码，也读不了之后的数据。别的设备下次同步时要输入新密码。</string>
+    <string name="password_commit_create">创建同步</string>
+    <string name="password_commit_continue">继续同步</string>
+    <string name="password_commit_join">加入同步</string>
+    <string name="password_commit_change">更换</string>
+    <string name="password_working_create">正在创建同步…</string>
+    <string name="password_working_join">正在加入同步…</string>
+    <string name="password_working_change">正在更换…</string>
+    <string name="password_failed_create">未能创建同步</string>
+    <string name="password_failed_join">未能加入同步</string>
+    <string name="password_failed_change">未能更换同步密码</string>
+
+    <!-- The round before going to the background, with no terminal keeping the app running -->
+    <string name="sync_worker_channel">同步</string>
+    <string name="sync_worker_channel_description">ShellRS 退到后台前把改动同步出去时短暂显示</string>
+</resources>

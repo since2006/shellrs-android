@@ -9,6 +9,7 @@
     <string name="edit">编辑</string>
     <string name="close">关闭</string>
     <string name="done">完成</string>
+    <string name="back">返回</string>
     <string name="remove">移除</string>
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>

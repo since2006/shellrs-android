@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -57,6 +56,7 @@ import com.shellrs.android.app.LabeledField
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SegmentedChoice
 import com.shellrs.android.app.copyText
+import com.shellrs.android.app.goodColor
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.hosts.label
 import com.shellrs.core.Credential
@@ -333,7 +333,7 @@ private fun KeySection(form: CredentialForm, credential: Credential?, pasted: Pa
                 is Pasted.Key -> if (pasted.info.encrypted) {
                     KeyNote(Icons.Outlined.Lock, stringResource(R.string.credential_key_encrypted), MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    KeyNote(Icons.Outlined.CheckCircle, stringResource(R.string.credential_key_usable), usableColor())
+                    KeyNote(Icons.Outlined.CheckCircle, stringResource(R.string.credential_key_usable), goodColor())
                 }
                 is Pasted.Problem -> KeyNote(Icons.Outlined.Warning, Describe.key(pasted.problem), MaterialTheme.colorScheme.error)
             }
@@ -453,8 +453,3 @@ private fun readKeyFile(context: Context, uri: Uri): String? = try {
 
 /** Larger than any private key. */
 private const val KEY_FILE_LIMIT = 64 * 1024
-
-/** The green iOS shows a usable key in, dark on a light form and light on a dark one. */
-@Composable
-private fun usableColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFF2E7D32) else Color(0xFF81C784)

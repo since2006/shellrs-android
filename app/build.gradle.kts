@@ -41,8 +41,10 @@ android {
     }
 
     androidResources {
-        // values/ is Chinese (the source language and the fallback), values-en/ English
-        localeFilters += listOf("zh", "en")
+        // values/ is Chinese (the source language and the fallback), values-en/ English. The
+        // libraries' zh-rCN is kept too: without a Chinese locale in the APK, Android takes the
+        // unqualified values/ for English and picks values-en for someone who reads 中文 then English.
+        localeFilters += listOf("zh-rCN", "en")
     }
 
     testOptions {
