@@ -1,6 +1,9 @@
+import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.aboutlibraries)
 }
 
 android {
@@ -59,7 +62,29 @@ android {
             for ((name, value) in System.getenv().filterKeys { name -> name.startsWith("SHELLRS_TEST_") }) {
                 it.environment(name, value)
             }
+            // OpenSourceTest reads the Gradle dependencies' licenses, as the AboutLibraries plugin lists them for the variant
+            val variant = it.name.removePrefix("test").removeSuffix("UnitTest")
+            val list = tasks.named<AboutLibrariesTask>("prepareLibraryDefinitions$variant")
+                .flatMap { task -> task.outputDirectory.file("raw/aboutlibraries.json") }
+            it.inputs.file(list)
+            it.jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dshellrs.aboutlibraries=${list.get().asFile.path}") })
         }
+    }
+}
+
+aboutLibraries {
+    // The licenses as the POMs name them, nothing fetched while building: so without their texts,
+    // which the app takes from assets/license-texts
+    offlineMode = true
+    collect {
+        // A BOM ships nothing
+        includePlatform = false
+    }
+    library {
+        requireLicense = true
+        // Its POM names no license; scripts/licenses.py lists it with the core's crates, as
+        // rustls-platform-verifier-android, the crate this AAR comes in
+        exclusionPatterns.add(Regex("org\\.rustls:rustls-platform-verifier").toPattern())
     }
 }
 
@@ -78,6 +103,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.reorderable)
+    implementation(libs.kotlinx.serialization.json)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

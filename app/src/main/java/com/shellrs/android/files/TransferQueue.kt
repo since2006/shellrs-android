@@ -114,8 +114,8 @@ data class TransferEntry(
                 null, TransferPhase.SCANNING -> Words.get(R.string.transfer_scanning)
                 TransferPhase.WAITING -> Words.get(R.string.transfer_waiting)
                 TransferPhase.RECONNECTING ->
-                    progress?.note?.let(Describe::firstLink) ?: Words.get(R.string.transfer_reconnecting)
-                else -> percent(progress?.fraction ?: 0f)
+                    progress.note?.let(Describe::firstLink) ?: Words.get(R.string.transfer_reconnecting)
+                else -> percent(progress.fraction)
             }
             State.STOPPED -> Words.get(R.string.transfer_stopped)
             State.DONE -> {

@@ -119,7 +119,7 @@ class FilesModelTest {
         val source = File(test.folder, "picked").apply { mkdirs() }
         val a = File(source, "notes.txt").apply { writeText("a") }
         val b = File(source, "b/notes.txt").apply {
-            parentFile.mkdirs()
+            parentFile!!.mkdirs()
             writeText("b")
         }
         val files = model()

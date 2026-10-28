@@ -128,7 +128,7 @@
     <string name="downloads_delete_note">删除后无法恢复。</string>
     <string name="downloads_share">分享</string>
     <string name="downloads_open_with">用其他应用打开</string>
-    <string name="downloads_no_app">没有能打开这个文件的应用。可以分享给别的应用。</string>
+    <string name="downloads_no_app">没有能打开这个文件的应用。可以分享给其他应用。</string>
     <string name="downloads_provider_summary">从服务器下载的文件</string>
 
     <!-- The notification -->

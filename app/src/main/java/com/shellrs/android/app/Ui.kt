@@ -426,7 +426,12 @@ fun SearchBar(query: String, placeholder: String, onQuery: (String) -> Unit, onC
             }
         },
     )
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // A new search is for typing; one come back to, with words in it, for its results.
+    LaunchedEffect(Unit) {
+        if (query.isEmpty()) {
+            focus.requestFocus()
+        }
+    }
 }
 
 /** An item of a row's or a bar's menu. */

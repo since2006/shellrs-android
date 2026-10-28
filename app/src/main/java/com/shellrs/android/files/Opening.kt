@@ -7,12 +7,12 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
@@ -128,7 +128,7 @@ object Opening {
             type == "application/pdf" -> Icons.Outlined.PictureAsPdf
             type.startsWith("text/") || type == "application/json" || type == "application/xml" -> Icons.Outlined.Description
             type in ARCHIVES -> Icons.Outlined.FolderZip
-            else -> Icons.Outlined.InsertDriveFile
+            else -> Icons.AutoMirrored.Outlined.InsertDriveFile
         }
     }
 

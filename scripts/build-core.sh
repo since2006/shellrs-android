@@ -7,6 +7,10 @@
 #   core/host/libshellrs_mobile.dylib (.so on Linux)  a build for this computer,
 #                                                     which the JVM unit tests load
 #
+# Then writes the list of open-source licenses again (app/src/main/assets/
+# licenses.json, committed: a change in the core's dependencies shows in its
+# diff).
+#
 #   SHELLRS_DIR       the shell-rs checkout, ../shell-rs unless set
 #   ANDROID_NDK_HOME  the NDK (r28 or later), the newest in the Android SDK unless set
 #
@@ -49,3 +53,6 @@ case "$(uname)" in
     *) cp "$shellrs/target/debug/libshellrs_mobile.so" "$module/host/" ;;
 esac
 echo "The core is in $module"
+
+# The licenses of what the core links, for 设置 › 开源许可.
+SHELLRS_DIR="$shellrs" python3 scripts/licenses.py

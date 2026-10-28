@@ -33,6 +33,7 @@ class DownloadsProvider : DocumentsProvider() {
             .add(Root.COLUMN_ROOT_ID, ROOT)
             .add(Root.COLUMN_DOCUMENT_ID, ROOT)
             .add(Root.COLUMN_TITLE, "ShellRS")
+            .add(Root.COLUMN_ICON, R.mipmap.ic_launcher)
             .add(Root.COLUMN_SUMMARY, context.getString(R.string.downloads_provider_summary))
             .add(Root.COLUMN_FLAGS, Root.FLAG_LOCAL_ONLY or Root.FLAG_SUPPORTS_IS_CHILD)
         cursor.setNotificationUri(context.contentResolver, base(context))
@@ -119,6 +120,7 @@ class DownloadsProvider : DocumentsProvider() {
 
         private val ROOT_COLUMNS = arrayOf(
             Root.COLUMN_ROOT_ID, Root.COLUMN_DOCUMENT_ID, Root.COLUMN_TITLE, Root.COLUMN_SUMMARY, Root.COLUMN_FLAGS,
+            Root.COLUMN_ICON,
         )
 
         private val DOCUMENT_COLUMNS = arrayOf(

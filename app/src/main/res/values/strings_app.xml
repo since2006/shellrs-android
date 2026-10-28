@@ -34,12 +34,15 @@
     <string name="settings_about">关于</string>
     <string name="settings_version">版本</string>
     <string name="settings_website">官网</string>
+    <string name="settings_licenses">开源许可</string>
+    <string name="licenses_note">ShellRS 用到的开源软件，点开看许可证全文。</string>
+    <string name="licenses_search">搜索名称或许可证</string>
 
-    <!-- 有终端连着时的前台服务 -->
+    <!-- 有终端连着或有文件在传输时的前台服务 -->
     <plurals name="keepalive_terminals">
         <item quantity="other">%1$d 个终端已连接</item>
     </plurals>
     <string name="keepalive_disconnect_all">全部断开</string>
     <string name="keepalive_channel">连接</string>
-    <string name="keepalive_channel_description">有终端连着时显示，让连接在 ShellRS 退到后台后保持</string>
+    <string name="keepalive_channel_description">有终端连着或有文件在传输时显示，让它们在 ShellRS 退到后台后继续</string>
 </resources>

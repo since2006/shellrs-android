@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/app_icon.py from shell-rs's assets/logo/shellrs.svg: the tile's color. -->
+<resources>
+    <color name="ic_launcher_background">#082F63</color>
+</resources>

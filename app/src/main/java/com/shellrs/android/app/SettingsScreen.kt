@@ -24,6 +24,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,16 +36,23 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.shellrs.android.BuildConfig
 import com.shellrs.android.R
+import com.shellrs.android.about.LicensesScreen
 import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.sync.SyncScreen
 
-/** The settings: sync, the terminal's text size, and what the app is. The sync page opens over them. */
+/** The settings: sync, the terminal's text size, and what the app is. The sync and licenses pages open over them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(model: AppModel) {
+    var showingLicenses by rememberSaveable { mutableStateOf(false) }
     if (model.showingSync) {
         BackHandler { model.showingSync = false }
         SyncScreen(model) { model.showingSync = false }
+        return
+    }
+    if (showingLicenses) {
+        BackHandler { showingLicenses = false }
+        LicensesScreen { showingLicenses = false }
         return
     }
     val context = LocalContext.current
@@ -92,6 +103,10 @@ fun SettingsScreen(model: AppModel) {
                 modifier = Modifier.clickable {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, WEBSITE.toUri())) }
                 },
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_licenses)) },
+                modifier = Modifier.clickable { showingLicenses = true },
             )
         }
     }

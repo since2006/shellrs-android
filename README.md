@@ -14,7 +14,7 @@ rustup target add aarch64-linux-android x86_64-linux-android
 ```
 
 1. 把 shell-rs 检出在本仓库旁边（`../shell-rs`），或用 `SHELLRS_DIR` 指过去。
-2. 编核心：`scripts/build-core.sh`。它跑 shell-rs 的 `scripts/build-android.sh`，把 `jniLibs`（arm64-v8a、x86_64）和生成的 Kotlin 接口拷进 `core/src/main`，再拷一份本机的调试库到 `core/host`（JVM 单元测试用），这些都不进库。NDK 默认用 SDK 里最新的，另装的用 `ANDROID_NDK_HOME` 指过去。检出的提交和 `core/core-revision` 不同、或 crates 有没提交的改动时会提醒。
+2. 编核心：`scripts/build-core.sh`。它跑 shell-rs 的 `scripts/build-android.sh`，把 `jniLibs`（arm64-v8a、x86_64）和生成的 Kotlin 接口拷进 `core/src/main`，再拷一份本机的调试库到 `core/host`（JVM 单元测试用），这些都不进库。NDK 默认用 SDK 里最新的，另装的用 `ANDROID_NDK_HOME` 指过去。检出的提交和 `core/core-revision` 不同、或 crates 有没提交的改动时会提醒。最后跑 `scripts/licenses.py`，重写「开源许可」里 Gradle 管不到的那份清单 `app/src/main/assets/licenses.json`（进库）。
 3. 用 Android Studio 打开，或命令行：
 
 ```sh
@@ -40,6 +40,7 @@ JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
 - 同步：两个 `Core` 经同步文件夹（`SyncLocation.Folder`，不连网）同步，等待时间调短：一台保存的另一台自己拿到（改动后停一会儿同步、回到前台同步）；同步密码错了说「同步密码不对。」；别的设备改了同步密码后等这台输入新密码，期间改动、回到前台、进后台都不同步，输入后改动再出去；被别的设备移出后等用户同意重新加入；关闭后数据留着、不再同步、钥匙串里没有同步的密钥；进后台前有改动才要求保活，一轮只要一次，这一轮结束就放开。同步的文案：密码和登录信息的校验、存储的原话，每种失败和待处理事项在两种语言里各有各的话（`DescribeSyncTest`）。
 - 系统图标和核心给的系统一一对应（`HostMarkTest`）：每个 `HostOs.key` 都有 `os_<key>` 图标，没有多余的。
 - 中英两份文案的键、复数和占位符一致（`StringsTest`）。
+- 开源许可（`OpenSourceTest`）：`licenses.json` 和 AboutLibraries 插件给这个变体生成的清单合起来，有 Termux、russh、tokio、UniFFI、jni、JNA、AndroidX、Simple Icons，没有 shell-rs 自己的 crate、BOM 和 verifier 的 AAR（它作为 crate 列出），每一项都有许可证和全文；JNA 的 POM 列了 LGPL 和 Apache，取 Apache-2.0；按名称或许可证搜。
 
 `ServerTests` 连真的 SSH 服务器，只在给了服务器时跑：信任主机密钥、密码问答、命令输出出现在终端屏幕上、检查连接、断开后 Enter 重连；密钥凭据登录（服务器要信任 `Support.kt` 里的测试密钥 `TEST_KEY`，和 iOS 的是同一把）；给了目标机时经 SSH 跳板连它，再给了 SOCKS5 代理时经代理连它；SFTP 开在终端自己的连接上：浏览、新建、上传、下载、同名时问、预览（同一份直接显示，不同的问保留还是覆盖）、重命名、删除，终端断开后文件跟着断、重连后回来；96 MiB 的上传停在半路后继续，终端断开打断的那批在终端回来后自己续传、不再问，下载回来逐字节比对，误开的预览在半路放弃、不留东西。用 Docker 起一台跳板和一台只在 Docker 网络里的目标机，再经跳板开一个 SOCKS5 代理（密码 `shellrs-test`）：
 
@@ -68,12 +69,15 @@ SHELLRS_TEST_SOCKS=127.0.0.1:1080 \
 
 - 钥匙串（`AppKeychain`）用设备上真的 AndroidKeyStore，密钥别名和文件都是测试自己的：存、改、删，删不存在的不报错，账户之间互不干扰，下次启动读得回来，文件里没有明文，挪到别的账户名下读不出来；
 - 启动冒烟：App 打开、新建一台主机、列表里出现，结束时删掉这台。
+- 开源许可：装好的 App 里读得到两份清单（assets 里的 `licenses.json`、插件生成的 raw 资源）和标准全文（`BundledLicensesTest`）。
 
 手动查过的（模拟器连 Docker）：
 
 - 文件页的排序和隐藏文件、文件简介、文本和图片预览、预览返回后简介还在、20 MB 以上先问、下载进度和停止按钮、未知类型提示分享、从系统选择器上传、传输队列、已下载的文件，以及系统「文件」App 里的 ShellRS。
 - 云同步，用 Docker 里的 WebDAV（模拟器里的地址是 `http://10.0.2.2:8080/ShellRS`，用户 `shellrs`，密码 `shellrs-test`）：表单校验、测试连接、创建同步（生成随机密码）；另一台设备（JVM 上的核心）加入同一个文件夹后，手机拿到它加的主机、列出它；被它移出后，回到前台时弹提示、设置标签有圆点，「处理…」直接打开同步页问是否重新加入；重新登录的表单、长按设备移除、关闭同步并删除这台设备的同步文件。进后台前那一轮：没有终端连着时由 WorkManager 的加急任务撑着，服务器卡住（`docker pause`）期间任务一直在跑，这一轮结束才返回。
 - https：测试连接到公网的 `https://example.com/…`，服务器回 405，证书经 Android 的 TrustManager 校验通过。真正的 https WebDAV 服务（比如 Nextcloud）还要找一个验证一次。
+- 开源许可页：搜索、看全文、返回时列表停在原处；桌面和系统「文件」App 里的图标。
+- release 包（R8）：连终端、SFTP 简介、开源许可、云同步页、https 测试连接都正常；mapping 里 `SyncWorker`（WorkManager 按类名反射）、JNA、`com.shellrs.core`、verifier 的类名都保留了。
 
 ```sh
 docker run -d --rm --name shellrs-android-webdav -p 127.0.0.1:8080:8080 rclone/rclone:1.71 \
@@ -84,18 +88,21 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 
 ## 目录
 
-- `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接、进后台时同步）、`AppModel`（主机、同步、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（底部标签、盖在上面的终端页、同步的提示框）、设置页（云同步、终端字号、关于）、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
+- `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接、进后台时同步）、`AppModel`（主机、同步、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（底部标签、盖在上面的终端页、同步的提示框）、设置页（云同步、终端字号、关于、开源许可）、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
 - `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机列表、主机表单（认证、跳板、代理、分组）、分组表单、主机标记（`HostMark`：系统图标加品牌色，认不出系统时用名称首字）。
 - `…/credentials`：凭据列表（搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
 - `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、打开的终端列表。
 - `…/files`：`FilesModel`（SFTP 会话、浏览和改动、传输的先后、续传）、`TransferQueue`（批次和它们的状态）、`RemotePath`（远程路径、名称校验、排序）、`LocalFiles`（已下载的文件、上传前的拷贝）、文件页（`FilesScreen`：目录、文件简介、传输队列、已下载的文件、预览，传输问答）、`Opening`（交给别的 App 打开、分享，`FileProvider` 只给 `Downloads/`）、`DownloadsProvider`（系统「文件」App 里的 ShellRS，可读可删）。
 - `…/sync`：`SyncModel`（什么时候同步、等用户处理的事、建立和加入等操作）、`SyncWorker`（进后台前那一轮的保活）、云同步页、WebDAV / S3 的登录表单、同步密码（创建、加入、更换）。
+- `…/about`：开源许可（`OpenSource`：两份清单合成一份、搜索；许可证页）。
 - `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`，同步的在 `DescribeSync.kt`），删除前说的连带，大小、时长、权限的格式。
 - `app/src/main/res/drawable/os_<key>.xml`：系统图标，从电脑版的 `assets/icons/os` 转成 VectorDrawable，按核心的 `HostOs.key` 命名（Simple Icons，CC0）；核心加了系统就照样补一个。
 - `app/src/main/res/values`：中文文案（源语言，也是兜底），`values-en` 是英文。
+- App 图标：`res/mipmap-anydpi/ic_launcher.xml`（自适应图标），前景和单色版在 `res/drawable/ic_launcher_*.xml`，底色在 `res/values/ic_launcher.xml`，都由 `scripts/app_icon.py` 生成，不手改。
+- `app/src/main/assets`：开源许可的清单 `licenses.json`（`scripts/licenses.py` 生成，不手改）和标准全文 `license-texts/`（crate 没带许可证文件时、Gradle 依赖的许可证都用它）。
 - `core`：核心的 Android library，生成的接口和 `jniLibs` 由 `scripts/build-core.sh` 放进来；`core-revision` 记着对应的 shell-rs 提交。
 - `terminal`：Termux 两个模块的副本，改了什么见 `terminal/UPSTREAM.md`。
-- `scripts`：`build-core.sh`（编核心）。
+- `scripts`：`build-core.sh`（编核心）、`licenses.py`（开源许可的清单）、`app_icon.py`（App 图标）。
 
 ## 约定
 
@@ -111,4 +118,6 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - **终端各自记着打开时的主机**（同电脑版）：编辑、删除主机不碰已打开的终端；重新连接时按保存的主机再连。断开的终端按 Enter 重连、按 Space 关闭，也有按钮。
 - **文件开在终端的连接上**（同 iOS）：终端断开时 SFTP 会话放下、停在半路的那批记着，终端重连后自己续传。下载放在 `filesDir/Downloads/<主机文件夹>/<服务器上的完整路径>`，两台主机、两个文件夹里的同名文件不会相撞；点文件先出简介，不直接下载。文本（UTF-8、不超过 1 MiB）和图片在 App 里看，别的交给系统里能打开它的 App，类型认不出或没有 App 就提示分享；超过 20 MB 的预览先问。选来上传的文件先拷进 `cacheDir/Uploads`，那批结束或移出时删掉，启动时清掉上次留下的。
 - 终端回滚 2000 行，黑底；程序经 OSC 52 只能写剪贴板、不能读；双指缩放改的是设置里的终端字号。外接键盘直接打进终端，软键盘点终端才出来，回到 App 时保持离开时的样子。
+- **开源许可**：Gradle 依赖由 AboutLibraries 插件在构建时列出（`offlineMode`，构建时不联网；BOM 不列）；Rust crate、Termux 的副本和 Simple Icons 由 `scripts/licenses.py` 列进 `licenses.json`，规则同 iOS：shellrs-mobile 在 arm64-v8a 和 x86_64 上的普通依赖，不含过程宏和 shell-rs 自己的 crate；可以选的（`MIT OR Apache-2.0`）列选用的那个，MIT 优先，没带许可证文件的取有标准全文的那个（MIT 的原文要写版权人，没有通用全文）。POM 列了几个许可证的照 Maven 的说法是任选其一，取法同上。离线时插件只给许可证的名字，全文取 `assets/license-texts`；加的 Gradle 依赖用了那里没有的许可证，`OpenSourceTest` 会挂，补上全文。升级依赖后重跑 `scripts/build-core.sh`，`licenses.json` 跟着改动一起提交。
+- **图标**：自适应图标，底色是标志的底色，前景是标志的三笔（提示符、光标、RS），离中心最远处 30dp，在各家遮罩都保留的 66dp 圆里、圆形遮罩下也留着边；单色版给 Android 13 起的主题图标。标志改了重跑 `scripts/app_icon.py`（读 shell-rs 的 `assets/logo/shellrs.svg`）。
 - 核心接口缺东西就改 shell-rs 的 `crates/shellrs-mobile`（单独提交、照那边的规矩测），再更新 `core/core-revision`、重跑 `scripts/build-core.sh`。
