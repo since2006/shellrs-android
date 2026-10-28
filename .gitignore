@@ -1,0 +1,17 @@
+# scripts/build-core.sh 从 shell-rs 拷来的核心
+/core/src/main/jniLibs/
+/core/src/main/kotlin/
+/core/host/
+
+# Gradle / Android Studio
+.gradle/
+build/
+/local.properties
+/.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+.DS_Store

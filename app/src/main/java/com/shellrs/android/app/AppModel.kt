@@ -1,0 +1,128 @@
+package com.shellrs.android.app
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.shellrs.android.hosts.HostsModel
+import com.shellrs.android.hosts.isSsh
+import com.shellrs.android.terminal.TerminalSession
+import com.shellrs.core.Core
+import com.shellrs.core.Host
+import com.shellrs.core.StoreException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** The app's tabs. */
+enum class AppTab {
+    HOSTS,
+    TERMINALS,
+    CREDENTIALS,
+    SETTINGS,
+}
+
+/** This device's own settings, not synced. */
+interface LocalSettings {
+    /** The terminals' text size in points; 0 when never set. */
+    var fontSize: Float
+
+    /** Whether the app has asked to show notifications, which it does once. */
+    var askedForNotifications: Boolean
+}
+
+/**
+ * What the app holds while it runs: the core, the saved hosts and the terminals open. Its state
+ * changes on [scope]'s thread, the main one in the app.
+ */
+class AppModel(
+    val core: Core,
+    private val settings: LocalSettings,
+    val scope: CoroutineScope,
+) {
+    val hosts = HostsModel(core.store(), scope)
+    var tab by mutableStateOf(AppTab.HOSTS)
+
+    private val openSessions = mutableStateListOf<TerminalSession>()
+
+    /** The terminals open, oldest first. */
+    val sessions: List<TerminalSession>
+        get() = openSessions
+
+    /** The terminal shown over everything else, if any. */
+    var shownSession by mutableStateOf<TerminalSession?>(null)
+
+    private var size by mutableFloatStateOf(settings.fontSize.takeIf { it in FONT_SIZES } ?: DEFAULT_FONT_SIZE)
+
+    /** The terminals' text size in points, the same in all of them; this device's own, not synced. */
+    var fontSize: Float
+        get() = size
+        set(value) {
+            val clamped = value.coerceIn(FONT_SIZES)
+            if (clamped != size) {
+                size = clamped
+                settings.fontSize = clamped
+            }
+        }
+
+    /** The terminals connected or connecting: while there are any, the app stays alive. */
+    val liveSessions: Int
+        get() = openSessions.count { !it.isClosed }
+
+    /** Opens a terminal on [host] and shows it. Only SSH connects here: a Telnet host fails. */
+    fun connect(host: Host) {
+        if (!host.isSsh) {
+            throw StoreException.NotSsh()
+        }
+        val session = TerminalSession(host, core, scope)
+        session.onClose = { close(session) }
+        openSessions += session
+        shownSession = session
+        session.start()
+    }
+
+    /** The app came back to the foreground: the connections may have died while it was away. */
+    fun cameForward() {
+        checkAlive()
+    }
+
+    /** Asks each terminal's server whether the connection still stands, as after a network change. */
+    fun checkAlive() {
+        for (session in openSessions.toList()) {
+            scope.launch { session.checkAlive() }
+        }
+    }
+
+    /** Ends [session] and forgets it; the terminal shown goes back to the list. */
+    fun close(session: TerminalSession) {
+        if (!openSessions.remove(session)) {
+            return
+        }
+        session.disconnect()
+        if (shownSession === session) {
+            shownSession = null
+        }
+    }
+
+    /** Ends every terminal's connection, from the notification; their screens stay. */
+    fun disconnectAll() {
+        for (session in openSessions) {
+            session.disconnect()
+        }
+    }
+
+    /** A point bigger or smaller, within the range: pinching the terminal. */
+    fun biggerText() {
+        fontSize += 1
+    }
+
+    fun smallerText() {
+        fontSize -= 1
+    }
+
+    companion object {
+        /** The desktop's default text size and range. */
+        const val DEFAULT_FONT_SIZE = 13f
+        val FONT_SIZES = 10f..28f
+    }
+}

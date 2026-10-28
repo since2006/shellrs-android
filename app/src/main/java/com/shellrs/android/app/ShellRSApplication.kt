@@ -1,0 +1,126 @@
+package com.shellrs.android.app
+
+import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.shellrs.android.describe.Describe
+import com.shellrs.core.Core
+import com.shellrs.core.CoreConfig
+import com.shellrs.core.Tls
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** The core, or why it would not open. */
+sealed interface Launch {
+    data object Opening : Launch
+
+    class Ready(val model: AppModel) : Launch
+
+    class Failed(val reason: String) : Launch
+}
+
+/**
+ * The app's one core: a data folder takes one at a time, so it lives here rather than in an
+ * activity, which the system may make again.
+ */
+class ShellRSApplication : Application() {
+    val scope = MainScope()
+    lateinit var settings: PrefsSettings
+        private set
+
+    var launch by mutableStateOf<Launch>(Launch.Opening)
+        private set
+
+    /** The model, once the core is open. */
+    val model: AppModel?
+        get() = (launch as? Launch.Ready)?.model
+
+    override fun onCreate() {
+        super.onCreate()
+        Words.source = ResourceWords(resources)
+        settings = PrefsSettings(this)
+        Tls.setUp(this)
+        scope.launch {
+            val opened = withContext(Dispatchers.IO) {
+                LocalFolders.clearLeftovers(this@ShellRSApplication)
+                runCatching { Core(config(), AppKeychain(this@ShellRSApplication)) }
+            }
+            launch = opened.fold(
+                onSuccess = { core -> Launch.Ready(AppModel(core, settings, scope).also(::started)) },
+                onFailure = { Launch.Failed(Describe.core(it)) },
+            )
+        }
+    }
+
+    private fun config() = CoreConfig(
+        dataDir = LocalFolders.data(this).path,
+        deviceName = deviceName(),
+        platform = "android",
+        appVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "0",
+    )
+
+    /** The name the user gave the device, as other devices list it in sync. */
+    private fun deviceName(): String =
+        Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }
+            ?: Build.MODEL
+
+    private fun started(model: AppModel) {
+        Keepalive(this, model, scope)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = model.cameForward()
+        })
+        // Another network the connections may not have survived, as the core's README asks.
+        val connectivity = getSystemService(ConnectivityManager::class.java)
+        connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            private var last: Network? = null
+
+            override fun onAvailable(network: Network) {
+                val changed = last != null && last != network
+                last = network
+                if (changed) {
+                    scope.launch { model.checkAlive() }
+                }
+            }
+        })
+    }
+}
+
+/** Where the app keeps what it has on the device. */
+object LocalFolders {
+    /** The core's data: the database, private keys, known hosts and sync state. */
+    fun data(context: Context) = File(context.filesDir, "ShellRS")
+
+    /** Copies of what is being uploaded, made when picked. */
+    fun uploads(context: Context) = File(context.cacheDir, "Uploads")
+
+    /** What an earlier run left behind: no upload outlives the app. */
+    fun clearLeftovers(context: Context) {
+        uploads(context).deleteRecursively()
+    }
+}
+
+/** The settings in the app's own preferences. */
+class PrefsSettings(context: Context) : LocalSettings {
+    private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    override var fontSize: Float
+        get() = preferences.getFloat("terminalFontSize", 0f)
+        set(value) = preferences.edit { putFloat("terminalFontSize", value) }
+
+    override var askedForNotifications: Boolean
+        get() = preferences.getBoolean("askedForNotifications", false)
+        set(value) = preferences.edit { putBoolean("askedForNotifications", value) }
+}

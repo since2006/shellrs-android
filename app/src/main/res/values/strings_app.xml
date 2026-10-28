@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ok">好</string>
+    <string name="cancel">取消</string>
+    <string name="create">创建</string>
+    <string name="save">保存</string>
+    <string name="delete">删除</string>
+    <string name="delete_named">删除“%1$s”？</string>
+    <string name="edit">编辑</string>
+    <string name="close">关闭</string>
+    <string name="done">完成</string>
+    <string name="remove">移除</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="optional">可选</string>
+    <string name="problem_title">出错了</string>
+    <string name="cannot_save">无法保存</string>
+    <string name="field_name">名称</string>
+    <string name="show_password">显示密码</string>
+    <string name="hide_password">隐藏密码</string>
+
+    <string name="launch_failed">ShellRS 无法启动</string>
+    <string name="tab_hosts">主机</string>
+    <string name="tab_terminals">终端</string>
+    <string name="tab_credentials">凭据</string>
+    <string name="tab_settings">设置</string>
+
+    <string name="settings_terminal">终端</string>
+    <string name="settings_font_size">字号</string>
+    <string name="settings_font_size_value">%1$d pt</string>
+    <string name="settings_smaller">缩小</string>
+    <string name="settings_bigger">放大</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_version">版本</string>
+    <string name="settings_website">官网</string>
+
+    <!-- 有终端连着时的前台服务 -->
+    <plurals name="keepalive_terminals">
+        <item quantity="other">%1$d 个终端已连接</item>
+    </plurals>
+    <string name="keepalive_disconnect_all">全部断开</string>
+    <string name="keepalive_channel">连接</string>
+    <string name="keepalive_channel_description">有终端连着时显示，让连接在 ShellRS 退到后台后保持</string>
+</resources>

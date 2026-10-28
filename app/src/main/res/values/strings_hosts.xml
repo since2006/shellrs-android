@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主机列表 -->
+    <string name="hosts_recent">最近连接</string>
+    <string name="hosts_all">全部主机</string>
+    <string name="hosts_search">搜索主机或分组</string>
+    <string name="hosts_clear_search">清除搜索</string>
+    <string name="hosts_no_results">没有找到“%1$s”</string>
+    <string name="hosts_empty_title">还没有主机</string>
+    <string name="hosts_empty_body">新建一台主机，或在设置里加入电脑上的云同步。</string>
+    <string name="hosts_new_host">新建主机</string>
+    <string name="hosts_new">新建</string>
+    <string name="hosts_new_host_menu">新建主机…</string>
+    <string name="hosts_new_group_menu">新建分组…</string>
+    <string name="hosts_new_subgroup_menu">新建子分组…</string>
+    <string name="hosts_rename_group_menu">重命名分组…</string>
+    <string name="hosts_delete_group">删除分组</string>
+    <string name="hosts_sort">排序</string>
+    <string name="hosts_drag">拖动排序</string>
+    <string name="hosts_connect">连接</string>
+    <string name="hosts_edit_host_menu">编辑主机…</string>
+    <string name="hosts_duplicate">创建副本</string>
+    <string name="hosts_delete_open_terminals">已打开的终端不受影响。</string>
+    <string name="hosts_telnet_subtitle">Telnet · %1$s</string>
+    <string name="host_copy_name">%1$s 副本</string>
+
+    <!-- 主机表单 -->
+    <string name="host_new">新建主机</string>
+    <string name="host_edit">编辑主机</string>
+    <string name="host_name_placeholder">可选，默认用地址</string>
+    <string name="host_address">地址</string>
+    <string name="host_address_placeholder">主机名或 IP 地址</string>
+    <string name="host_port">端口</string>
+    <string name="host_telnet_desktop_only">Telnet 主机暂时只能在电脑上连接。</string>
+    <string name="host_login">登录</string>
+    <string name="host_user">用户名</string>
+    <string name="host_auth">认证方式</string>
+    <string name="host_auth_password">密码</string>
+    <string name="host_auth_credential">使用凭据</string>
+    <string name="host_auth_no_password">无密码</string>
+    <string name="host_auth_typed">手动输入</string>
+    <string name="host_password">密码</string>
+    <string name="host_password_ask">留空则每次连接时询问</string>
+    <string name="host_password_note">密码保存在系统钥匙串，不会写入 ShellRS 的数据库。</string>
+    <string name="host_no_password_note">只尝试服务器免认证，不询问密码；要用私钥请改用「使用凭据」。</string>
+    <string name="host_credential">凭据</string>
+    <string name="host_choose_credential">请选择凭据</string>
+    <string name="host_credential_option">%1$s（%2$s）</string>
+    <string name="host_credential_password_note">以 %1$s 登录，使用凭据保存的密码</string>
+    <string name="host_credential_key_note">以 %1$s 登录，使用 ShellRS 保存的私钥</string>
+    <string name="host_no_credentials">还没有凭据，可在「凭据」页新建</string>
+    <string name="host_no_password_credentials">还没有密码凭据，可在「凭据」页新建</string>
+    <string name="host_telnet_auto_login">Telnet 自动登录</string>
+    <string name="host_telnet_password_placeholder">可选，留空则连接后自己输入</string>
+    <string name="host_telnet_user_prompt">用户名提示文本</string>
+    <string name="host_telnet_password_prompt">密码提示文本</string>
+    <string name="host_telnet_prompts_note">留空使用常见提示，匹配时忽略大小写。用户名可留空以支持仅密码登录。</string>
+    <string name="host_route">连接方式</string>
+    <string name="host_route_direct">直接连接</string>
+    <string name="host_route_jump">SSH 跳板</string>
+    <string name="host_route_proxy">代理连接</string>
+    <string name="host_add_jump">添加跳板主机</string>
+    <string name="host_jump_title">%1$s（%2$s）</string>
+    <string name="host_jump_deleted">已删除的主机</string>
+    <string name="host_jump_note">依次经过跳板主机连接到当前主机，可添加多台。</string>
+    <string name="host_no_jump_candidates">还没有其他主机可做跳板</string>
+    <string name="host_all_jumps_added">其他主机都已添加</string>
+    <string name="host_proxy_http">HTTP 代理</string>
+    <string name="host_proxy_socks5">SOCKS5 代理</string>
+    <string name="host_proxy_address">代理地址</string>
+    <string name="host_proxy_address_placeholder">例如 127.0.0.1</string>
+    <string name="host_proxy_note">目标地址由代理服务器解析；代理不需要认证时，用户名和密码留空。</string>
+    <string name="host_proxy_user_needed">填写代理密码时请同时填写用户名</string>
+    <string name="host_group">分组</string>
+    <string name="host_no_group">（无分组）</string>
+    <string name="host_notes">备注</string>
+    <string name="host_open_unaffected">已打开的连接不受影响，下次连接时使用新的设置。</string>
+
+    <!-- 分组表单 -->
+    <string name="group_new">新建分组</string>
+    <string name="group_rename">重命名分组</string>
+    <string name="group_name_placeholder">例如 生产</string>
+    <string name="group_parent">上级分组</string>
+    <string name="group_top">（顶层）</string>
+
+    <string name="credential_kind_password">密码</string>
+    <string name="credential_kind_key">密钥</string>
+</resources>

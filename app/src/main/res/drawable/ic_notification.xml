@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification's mark: a prompt, in the status bar's one color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.3,6.3 L5.7,4.9 12.8,12 5.7,19.1 4.3,17.7 10,12Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,17.5h8v2h-8z" />
+</vector>

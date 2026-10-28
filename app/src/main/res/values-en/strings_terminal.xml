@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="terminal_hide">Hide</string>
+    <string name="terminal_more">More</string>
+    <string name="terminal_latency">%1$s ms</string>
+    <string name="terminal_reconnect">Reconnect</string>
+    <string name="terminal_disconnect">Disconnect</string>
+    <string name="terminal_disconnected">Disconnected</string>
+    <string name="terminal_paste">Paste</string>
+    <string name="terminal_output_dropped">Output came too fast; %1$s bytes were skipped</string>
+    <string name="terminal_closed_keys">Disconnected. Press Enter to reconnect or Space to close</string>
+    <string name="sessions_empty_title">No open terminals</string>
+    <string name="sessions_empty_body">Tap a host in Hosts to connect.</string>
+    <string name="sessions_connecting">Connecting…</string>
+    <string name="sessions_connected">Connected</string>
+    <string name="sessions_connected_latency">Connected · %1$s ms</string>
+    <string name="prompt_unknown_host">First connection to this host</string>
+    <string name="prompt_host_key_changed">Server host key changed</string>
+    <string name="prompt_ssh_login">SSH login</string>
+    <string name="prompt_passphrase">Private key passphrase</string>
+    <string name="prompt_trust">Trust and connect</string>
+    <string name="prompt_update">Update and connect</string>
+    <string name="prompt_log_in">Log in</string>
+    <string name="prompt_jump_host">Jump host</string>
+    <string name="prompt_address">Address</string>
+    <string name="prompt_algorithm">Algorithm</string>
+    <string name="prompt_unknown_host_note">Trust it once the fingerprint matches the server’s. ShellRS keeps it and won’t ask again.</string>
+    <string name="prompt_saved_fingerprints">Saved fingerprints</string>
+    <string name="prompt_current_fingerprint">Server’s fingerprint now</string>
+    <string name="prompt_host_key_changed_note">If the server was reinstalled or its keys were replaced, update the saved key to connect. Otherwise someone may be posing as the server, so verify it first.</string>
+    <string name="prompt_password">Enter the password to log in</string>
+    <string name="prompt_password_rejected">The server rejected the saved password. Enter it again</string>
+    <string name="prompt_passphrase_field">Passphrase</string>
+    <string name="prompt_passphrase_for">Enter the passphrase for %1$s</string>
+    <string name="prompt_passphrase_rejected">The saved passphrase doesn’t unlock %1$s. Enter it again</string>
+</resources>

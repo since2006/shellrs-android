@@ -1,0 +1,229 @@
+package com.shellrs.android.terminal
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.shellrs.android.R
+import com.shellrs.android.app.Words
+import com.shellrs.android.describe.Describe
+import com.shellrs.core.Connection
+import com.shellrs.core.ConnectionEvent
+import com.shellrs.core.Core
+import com.shellrs.core.Host
+import com.shellrs.core.Prompt
+import com.shellrs.core.PromptReply
+import com.shellrs.core.Terminal
+import com.shellrs.core.TerminalEvent
+import com.shellrs.core.TerminalOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * A terminal on a saved host: its connection, the shell on it and the screen. It keeps the host
+ * as it was when opened, as the desktop's tabs do; reconnecting reads the saved host again.
+ *
+ * Its state changes on [scope]'s thread, the main one in the app.
+ */
+class TerminalSession(
+    val host: Host,
+    private val core: Core,
+    private val scope: CoroutineScope,
+) {
+    sealed interface State {
+        data object Connecting : State
+
+        data object Connected : State
+
+        /** Why it ended, if something went wrong. */
+        data class Closed(val reason: String?) : State
+    }
+
+    /** Tells terminals of the same host apart, in lists and as the view's key. */
+    val id: Long = ids.incrementAndGet()
+    val surface = TerminalSurface()
+
+    var state by mutableStateOf<State>(State.Connecting)
+        private set
+
+    /** What the login asks the user now. */
+    var prompt by mutableStateOf<Prompt?>(null)
+        private set
+
+    /** The last round trip to the server, in milliseconds. */
+    var latency by mutableStateOf<ULong?>(null)
+        private set
+
+    /** What to do when the user closes the terminal from its own keys. */
+    var onClose: () -> Unit = {}
+
+    private var connection: Connection? = null
+    private var terminal: Terminal? = null
+
+    /** Events from an earlier attempt are dropped. */
+    private var attempt = 0
+
+    init {
+        surface.onInput = ::input
+        surface.onResize = ::resize
+    }
+
+    val isClosed: Boolean
+        get() = state is State.Closed
+
+    /** Connects, or connects again after the terminal closed. */
+    fun start() {
+        val attempt = ++attempt
+        state = State.Connecting
+        prompt = null
+        latency = null
+        val connection = try {
+            core.connectHost(host.id)
+        } catch (e: Exception) {
+            end(Describe.store(e))
+            return
+        }
+        this.connection = connection
+        scope.launch {
+            while (true) {
+                val event = connection.nextEvent() ?: break
+                if (this@TerminalSession.attempt != attempt) {
+                    return@launch
+                }
+                handle(event, connection, attempt)
+            }
+        }
+    }
+
+    /** Ends the terminal and its connection; the screen stays. */
+    fun disconnect() {
+        attempt++
+        terminal?.end()
+        connection?.disconnect()
+        end(null)
+    }
+
+    /**
+     * Whether the connection survived the time the app was away: one the system closed meanwhile
+     * ends the terminal now, through its events. One that does not answer in time stays open with
+     * no latency shown (it may only be slow, and ending it would end the programs running there)
+     * until the core's keepalive gives up on it.
+     */
+    suspend fun checkAlive(): Boolean {
+        val connection = connection
+        if (state != State.Connected || connection == null) {
+            return false
+        }
+        val attempt = attempt
+        return try {
+            val milliseconds = connection.checkAlive()
+            if (this.attempt == attempt) {
+                latency = milliseconds
+            }
+            true
+        } catch (e: Exception) {
+            if (this.attempt == attempt) {
+                latency = null
+            }
+            false
+        }
+    }
+
+    fun answer(reply: PromptReply) {
+        val prompt = prompt ?: return
+        this.prompt = null
+        connection?.answer(prompt.id, reply)
+    }
+
+    private fun handle(event: ConnectionEvent, connection: Connection, attempt: Int) {
+        when (event) {
+            is ConnectionEvent.Prompt -> prompt = event.prompt
+            is ConnectionEvent.Connected -> {
+                prompt = null
+                scope.launch { openTerminal(connection, attempt) }
+            }
+            is ConnectionEvent.Latency -> latency = event.milliseconds
+            is ConnectionEvent.Closed -> end(event.failure?.let(Describe::failure))
+        }
+    }
+
+    private suspend fun openTerminal(connection: Connection, attempt: Int) {
+        val size = surface.size
+        val options = TerminalOptions("xterm-256color", size.columns, size.rows, size.width, size.height)
+        val terminal = try {
+            connection.openTerminal(options)
+        } catch (e: Exception) {
+            if (this.attempt == attempt) {
+                connection.disconnect()
+                end(Describe.ssh(e))
+            }
+            return
+        }
+        if (this.attempt != attempt) {
+            terminal.end()
+            return
+        }
+        this.terminal = terminal
+        state = State.Connected
+        // The screen may have changed while the shell started.
+        resize(surface.size)
+        pump(terminal, attempt)
+    }
+
+    private fun pump(terminal: Terminal, attempt: Int) {
+        scope.launch {
+            while (true) {
+                val event = terminal.nextEvent() ?: break
+                if (this@TerminalSession.attempt != attempt) {
+                    return@launch
+                }
+                when (event) {
+                    is TerminalEvent.Output -> surface.feed(event.bytes)
+                    is TerminalEvent.OutputDropped ->
+                        surface.notice(Words.get(R.string.terminal_output_dropped, event.bytes.toString()))
+                    is TerminalEvent.Exited -> {
+                        connection?.disconnect()
+                        end(null)
+                    }
+                    is TerminalEvent.Failed -> {
+                        connection?.disconnect()
+                        end(Describe.failure(event.failure))
+                    }
+                }
+            }
+        }
+    }
+
+    /** The terminal has ended: say why in it, as the desktop does. */
+    private fun end(reason: String?) {
+        if (isClosed) {
+            return
+        }
+        state = State.Closed(reason)
+        prompt = null
+        terminal = null
+        connection = null
+        reason?.let(surface::notice)
+        surface.notice(Words.get(R.string.terminal_closed_keys))
+    }
+
+    private fun input(bytes: ByteArray) {
+        when (state) {
+            State.Connected -> runCatching { terminal?.write(bytes) }
+            // The desktop's keys on a closed terminal.
+            is State.Closed -> when {
+                bytes.contentEquals(byteArrayOf(0x0d)) -> start()
+                bytes.contentEquals(byteArrayOf(0x20)) -> onClose()
+            }
+            State.Connecting -> {}
+        }
+    }
+
+    private fun resize(size: TerminalSize) {
+        runCatching { terminal?.resize(size.columns, size.rows, size.width, size.height) }
+    }
+
+    private companion object {
+        val ids = AtomicLong()
+    }
+}

@@ -1,0 +1,91 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "com.shellrs.android"
+    compileSdk = 37
+
+    defaultConfig {
+        // Fixed once published: the Keystore key is bound to it
+        applicationId = "com.shellrs.android"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // No release signing yet: a local release build is debug-signed, only to install it and check R8
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        // values/ is Chinese (the source language and the fallback), values-en/ English
+        localeFilters += listOf("zh", "en")
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.all {
+            // JVM tests load the host build of the core that scripts/build-core.sh copies in
+            it.systemProperty("jna.library.path", rootProject.file("core/host").absolutePath)
+            // ServerTests run only against the servers these name (see README); naming one runs them again
+            for (name in listOf("SHELLRS_TEST_SSH", "SHELLRS_TEST_SSH_TARGET", "SHELLRS_TEST_SOCKS")) {
+                it.inputs.property(name, System.getenv(name) ?: "")
+            }
+            for ((name, value) in System.getenv().filterKeys { name -> name.startsWith("SHELLRS_TEST_") }) {
+                it.environment(name, value)
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation(project(":core"))
+    implementation(project(":terminal"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.work.runtime)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons)
+    implementation(libs.reorderable)
+    debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // JNA for the JVM (with the macOS and Linux jnidispatch); the app uses :core's AAR
+    testImplementation(libs.jna)
+
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
+}

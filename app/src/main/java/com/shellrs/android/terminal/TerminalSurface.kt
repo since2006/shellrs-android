@@ -1,0 +1,110 @@
+package com.shellrs.android.terminal
+
+import com.termux.terminal.TerminalSession as Screen
+import com.termux.terminal.TerminalSessionClient
+
+/** The terminal's size in characters and pixels. */
+data class TerminalSize(val columns: UInt, val rows: UInt, val width: UInt, val height: UInt)
+
+/**
+ * Termux's emulator and what it asks of the app. Only this file and the screen's view see
+ * Termux: its `TerminalSession` is not the core's terminal, nor this app's.
+ *
+ * It outlives the views, so the screen keeps its text when the terminal is hidden, shown again
+ * or turned: a new view attaches to the same [screen].
+ */
+class TerminalSurface : TerminalSessionClient {
+    /** Bytes the user typed or pasted. */
+    var onInput: (ByteArray) -> Unit = {}
+
+    /** The columns, rows and pixels the terminal now has. */
+    var onResize: (TerminalSize) -> Unit = {}
+
+    /** Told when the screen changed, on the thread that fed it: the view redraws. */
+    var onScreenChanged: () -> Unit = {}
+
+    /** What a program copies with OSC 52, or the user copies from a selection. */
+    var onCopy: (String) -> Unit = {}
+
+    /** The user asked to paste, from the selection's menu: the view puts the clipboard in. */
+    var onPasteRequested: () -> Unit = {}
+
+    /** The size the terminal has now: 80 × 24 until a view gives it one. */
+    var size = TerminalSize(Screen.DEFAULT_COLUMNS.toUInt(), Screen.DEFAULT_ROWS.toUInt(), 0u, 0u)
+        private set
+
+    val screen = Screen(TRANSCRIPT_ROWS, this, object : Screen.Remote {
+        override fun write(data: ByteArray, offset: Int, count: Int) {
+            onInput(data.copyOfRange(offset, offset + count))
+        }
+
+        override fun resize(columns: Int, rows: Int, cellWidthPixels: Int, cellHeightPixels: Int) {
+            size = TerminalSize(
+                columns.coerceAtLeast(1).toUInt(),
+                rows.coerceAtLeast(1).toUInt(),
+                (columns * cellWidthPixels).coerceAtLeast(0).toUInt(),
+                (rows * cellHeightPixels).coerceAtLeast(0).toUInt(),
+            )
+            onResize(size)
+        }
+    })
+
+    /** Shows what the server sent. */
+    fun feed(bytes: ByteArray) {
+        screen.feed(bytes, bytes.size)
+    }
+
+    /** Writes a line of the app's own into the terminal, dimmed, as the desktop writes its notices. */
+    fun notice(text: String) {
+        feed("\r\n\u001b[2m$text\u001b[0m\r\n".toByteArray())
+    }
+
+    /** Puts [text] in as typed, bracketed if the program asked for it. */
+    fun paste(text: String) {
+        screen.emulator.paste(text)
+    }
+
+    /** The text on the screen and above it. */
+    val text: String
+        get() = screen.emulator.screen.transcriptText
+
+    // TerminalSessionClient
+
+    override fun onTextChanged(changedSession: Screen) = onScreenChanged()
+
+    override fun onTitleChanged(changedSession: Screen) {}
+
+    override fun onSessionFinished(finishedSession: Screen) {}
+
+    /** OSC 52: what a program copies goes on the clipboard. Reading it back is never answered. */
+    override fun onCopyTextToClipboard(session: Screen, text: String) = onCopy(text)
+
+    override fun onPasteTextFromClipboard(session: Screen) = onPasteRequested()
+
+    override fun onBell(session: Screen) {}
+
+    override fun onColorsChanged(session: Screen) = onScreenChanged()
+
+    override fun onTerminalCursorStateChange(state: Boolean) {}
+
+    override fun getTerminalCursorStyle(): Int? = null
+
+    override fun logError(tag: String, message: String) {}
+
+    override fun logWarn(tag: String, message: String) {}
+
+    override fun logInfo(tag: String, message: String) {}
+
+    override fun logDebug(tag: String, message: String) {}
+
+    override fun logVerbose(tag: String, message: String) {}
+
+    override fun logStackTraceWithMessage(tag: String, message: String, e: Exception) {}
+
+    override fun logStackTrace(tag: String, e: Exception) {}
+
+    companion object {
+        /** The lines kept above the screen, as on the desktop. */
+        const val TRANSCRIPT_ROWS = 2000
+    }
+}

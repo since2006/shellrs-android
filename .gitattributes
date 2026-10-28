@@ -1,0 +1,4 @@
+# The Unix start script keeps LF, the Windows ones CRLF, wherever they are checked out
+/gradlew        text eol=lf
+*.bat           text eol=crlf
+*.jar           binary

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="terminal_hide">收起</string>
+    <string name="terminal_more">更多</string>
+    <string name="terminal_latency">%1$s ms</string>
+    <string name="terminal_reconnect">重新连接</string>
+    <string name="terminal_disconnect">断开连接</string>
+    <string name="terminal_disconnected">已断开连接</string>
+    <string name="terminal_paste">粘贴</string>
+    <string name="terminal_output_dropped">输出太快，跳过了 %1$s 字节</string>
+    <string name="terminal_closed_keys">已断开连接。按 Enter 重新连接，按 Space 关闭</string>
+
+    <!-- 打开的终端 -->
+    <string name="sessions_empty_title">没有打开的终端</string>
+    <string name="sessions_empty_body">在「主机」里点一台主机连接。</string>
+    <string name="sessions_connecting">正在连接…</string>
+    <string name="sessions_connected">已连接</string>
+    <string name="sessions_connected_latency">已连接 · %1$s ms</string>
+
+    <!-- 登录时的问答 -->
+    <string name="prompt_unknown_host">首次连接此主机</string>
+    <string name="prompt_host_key_changed">服务器主机密钥已变更</string>
+    <string name="prompt_ssh_login">SSH 登录</string>
+    <string name="prompt_passphrase">私钥口令</string>
+    <string name="prompt_trust">信任并连接</string>
+    <string name="prompt_update">更新并连接</string>
+    <string name="prompt_log_in">登录</string>
+    <string name="prompt_jump_host">跳板主机</string>
+    <string name="prompt_address">地址</string>
+    <string name="prompt_algorithm">算法</string>
+    <string name="prompt_unknown_host_note">确认指纹和服务器的一致后再信任。信任后保存在 ShellRS 里，下次不再询问。</string>
+    <string name="prompt_saved_fingerprints">已保存指纹</string>
+    <string name="prompt_current_fingerprint">服务器当前指纹</string>
+    <string name="prompt_host_key_changed_note">服务器重装过或换过密钥时，更新后即可连接。否则可能有人在冒充这台服务器，请先核实。</string>
+    <string name="prompt_password">请输入登录密码</string>
+    <string name="prompt_password_rejected">已保存的密码被服务器拒绝，请重新输入</string>
+    <string name="prompt_passphrase_field">口令</string>
+    <string name="prompt_passphrase_for">请输入 %1$s 的口令</string>
+    <string name="prompt_passphrase_rejected">已保存的口令无法解开 %1$s，请重新输入</string>
+</resources>

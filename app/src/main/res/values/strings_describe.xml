@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 核心的失败和提问翻成的文字（describe/）：措辞照电脑版的 locales/*.yml -->
+<resources>
+    <string name="closed">已关闭</string>
+    <string name="not_connected">未连接</string>
+    <string name="list_separator">、</string>
+
+    <!-- 核心打不开 -->
+    <string name="core_data_folder_in_use">数据文件夹正被另一个 ShellRS 使用</string>
+    <string name="core_data_folder">无法创建数据文件夹：%1$s</string>
+    <string name="core_database_newer">数据库由更新版本的 ShellRS 写入，请先更新 ShellRS</string>
+    <string name="core_database_too_old">数据库由早期开发版写入，无法打开</string>
+    <string name="core_database">无法打开数据库：%1$s</string>
+
+    <!-- 主机库 -->
+    <string name="store_not_found">找不到这项，可能已被删除</string>
+    <string name="store_credential_name">请输入凭据名称</string>
+    <string name="store_credential_no_key">请选择或粘贴私钥</string>
+    <string name="store_group_name">请输入分组名称</string>
+    <string name="store_group_not_found">分组已被删除</string>
+    <string name="store_group_into_itself">分组不能移到自己或自己的子分组里</string>
+    <string name="store_credential_not_found">凭据已被删除，请重新选择</string>
+    <string name="store_jump_through_itself">主机不能经由自己连接</string>
+    <string name="store_has_dependents">有主机把它用作跳板主机或有端口转发经由它，只能是 SSH 主机</string>
+    <string name="store_not_ssh">这台主机不是 SSH 主机，暂时只能在电脑上连接</string>
+    <string name="store_key_not_saved">私钥未能保存：%1$s</string>
+
+    <string name="host_problem_address">请输入地址</string>
+    <string name="host_problem_port">端口必须是 1 到 65535 之间的数字</string>
+    <string name="host_problem_no_jump_hosts">请添加跳板主机</string>
+    <string name="host_problem_deleted_jump_host">请移除已删除的跳板主机</string>
+    <string name="host_problem_proxy_address">请输入代理地址</string>
+    <string name="host_problem_proxy_port">代理端口必须是 1 到 65535 之间的数字</string>
+
+    <string name="key_problem_empty">请粘贴私钥</string>
+    <string name="key_problem_public_key">这是公钥，请粘贴私钥</string>
+    <string name="key_problem_unreadable">无法识别这段私钥</string>
+
+    <string name="store_failure_key_not_deleted">私钥文件未能删除：%1$s</string>
+    <string name="store_failure_secret_write">密码未能存进钥匙串：%1$s</string>
+    <string name="store_failure_secret_read">无法从钥匙串读取密码：%1$s</string>
+    <string name="store_failure_synced_secret">同步来的密码未能存进钥匙串：%1$s</string>
+
+    <string name="not_saved_new_host">新建主机未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_save_host">保存主机未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_delete_host">删除主机未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_duplicate_host">复制主机未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_host_order">调整主机顺序未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_new_group">新建分组未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_save_group">保存分组未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_delete_group">删除分组未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_group_expanded">保存分组展开状态未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_new_credential">新建凭据未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_save_credential">保存凭据未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_delete_credential">删除凭据未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_recent">最近连接未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_other">未能保存到本地数据库：%1$s</string>
+
+    <string name="secret_unavailable">钥匙串现在不可用</string>
+
+    <!-- 连接的失败 -->
+    <string name="link_password_wanted">服务器要求密码，「无密码」不会询问；请改用「密码」或「使用凭据」</string>
+    <string name="link_timed_out">连接超时</string>
+    <string name="link_connection_lost">连接已断开</string>
+    <string name="link_cancelled">传输已停止，进度已保留</string>
+
+    <string name="connect_handshake">无法建立 SSH 连接，请检查地址、端口和主机密钥</string>
+    <string name="connect_unreachable">无法连接到 %1$s:%2$s</string>
+    <string name="connect_cancelled">连接已取消</string>
+    <string name="connect_no_jump_hosts">没有可用的跳板主机</string>
+    <string name="connect_view_closed">连接视图已关闭</string>
+    <string name="connect_prompt_cancelled">认证请求已取消</string>
+
+    <string name="known_hosts_read_failed">无法读取主机信任文件：%1$s</string>
+    <string name="known_hosts_write_failed">无法写入主机信任文件：%1$s</string>
+    <string name="known_hosts_corrupt">主机信任文件已损坏：%1$s</string>
+    <string name="known_hosts_unreadable">主机信任文件已损坏或无法读取：%1$s</string>
+    <string name="known_hosts_changed_while_saving">保存主机密钥时发现信任文件已发生变化</string>
+
+    <string name="auth_methods_unknown">无法查询服务器支持的认证方式</string>
+    <string name="auth_agent_rejected">服务器未接受 SSH Agent 中的密钥</string>
+    <string name="auth_agent_no_public_key">服务器不接受公钥登录，无法使用 SSH Agent</string>
+    <string name="auth_rsa_hash">无法协商 RSA 签名算法</string>
+    <string name="auth_agent_hash">无法协商 SSH Agent 签名算法</string>
+    <string name="auth_key_failed">私钥认证失败</string>
+    <string name="auth_key_rejected">服务器未接受指定的私钥</string>
+    <string name="auth_no_key_accepted">服务器未接受任何私钥</string>
+    <string name="auth_key_not_chosen">私钥认证需要选择私钥文件</string>
+    <string name="auth_key_unreadable">无法读取私钥文件：%1$s</string>
+    <string name="auth_key_too_many_attempts">私钥口令错误次数过多</string>
+    <string name="auth_password_failed">密码认证失败</string>
+    <string name="auth_cancelled">认证已取消</string>
+    <string name="auth_invalid_reply">认证回复无效</string>
+    <string name="auth_keyboard_start_failed">无法开始交互式认证</string>
+    <string name="auth_keyboard_cancelled">交互式认证已取消</string>
+    <string name="auth_keyboard_failed">交互式认证失败</string>
+    <string name="auth_failed">认证失败：服务器未接受可用的认证方式</string>
+
+    <string name="agent_unreachable">手机上没有 SSH Agent，请改用密钥凭据</string>
+    <string name="agent_empty">SSH Agent 中没有密钥</string>
+    <string name="agent_unsigned">SSH Agent 拒绝了签名请求</string>
+
+    <string name="proxy_bad_credentials">代理服务器拒绝了用户名或密码</string>
+    <string name="proxy_auth_required">代理服务器要求认证，请填写代理的用户名和密码</string>
+    <string name="proxy_forbidden">代理服务器不允许连接到 %1$s</string>
+    <string name="proxy_reply_too_long">代理服务器的回复过长</string>
+    <string name="proxy_closed">代理服务器没有回复就关闭了连接</string>
+    <string name="proxy_http_bad_gateway">代理服务器无法连接到 %1$s：连接失败（HTTP 502）</string>
+    <string name="proxy_http_gateway_timeout">代理服务器无法连接到 %1$s：连接超时（HTTP 504）</string>
+    <string name="proxy_http_refused">代理服务器拒绝了连接：%1$s</string>
+    <string name="proxy_http_unrecognized">代理服务器的回复无法识别，请确认它是 HTTP 代理</string>
+    <string name="proxy_socks_unrecognized">代理服务器的回复无法识别，请确认它是 SOCKS5 代理</string>
+    <string name="proxy_socks_credentials_too_long">代理的用户名或密码太长，SOCKS5 最多 255 个字节</string>
+    <string name="proxy_socks_no_password_auth">代理服务器不接受用户名和密码认证</string>
+    <string name="proxy_socks_host_too_long">主机名太长，SOCKS5 最多 255 个字节</string>
+    <string name="proxy_socks_rules_forbid">代理服务器的规则不允许连接到 %1$s</string>
+    <string name="proxy_socks_network_unreachable">代理服务器无法连接到 %1$s：网络不可达</string>
+    <string name="proxy_socks_host_unreachable">代理服务器无法连接到 %1$s：主机不可达</string>
+    <string name="proxy_socks_refused">代理服务器无法连接到 %1$s：连接被拒绝</string>
+    <string name="proxy_socks_timeout">代理服务器无法连接到 %1$s：连接超时</string>
+    <string name="proxy_socks_internal">代理服务器无法连接到 %1$s：代理服务器内部错误</string>
+    <string name="proxy_socks_no_connect">代理服务器不支持 CONNECT 命令</string>
+    <string name="proxy_socks_address_type">代理服务器不支持这种地址类型</string>
+
+    <string name="route_jump_deleted">第 %1$s 台跳板主机已被删除，请编辑这台主机的连接方式</string>
+    <string name="route_jump">跳板主机「%1$s」</string>
+    <string name="route_forward_connect_failed">跳板主机「%1$s」无法连接到 %2$s：连接失败</string>
+    <string name="route_forward_prohibited">跳板主机「%1$s」无法连接到 %2$s：服务器不允许端口转发</string>
+    <string name="route_forward_timed_out">跳板主机「%1$s」无法连接到 %2$s：连接超时</string>
+    <string name="route_forward_channel_failed">跳板主机「%1$s」无法连接到 %2$s：无法打开转发通道</string>
+    <string name="route_proxy_unreachable">无法连接代理服务器 %1$s:%2$s</string>
+    <string name="route_proxy">代理服务器</string>
+
+    <string name="missing_password_rejected">用户名或密码错误</string>
+    <string name="missing_password">未填写密码</string>
+    <string name="missing_passphrase_rejected">私钥口令错误</string>
+    <string name="missing_passphrase">私钥已加密，未填写口令</string>
+    <string name="missing_keyboard_interactive">服务器要求键盘交互式认证，这里无法完成</string>
+
+    <string name="channel_session_failed">无法创建 SSH 会话通道</string>
+    <string name="channel_pty_refused">服务器拒绝创建终端</string>
+    <string name="channel_shell_refused">服务器拒绝启动 Shell</string>
+    <string name="channel_write_failed">向远程终端写入失败</string>
+    <string name="channel_resize_failed">调整远程终端尺寸失败</string>
+    <string name="channel_exec_channel_failed">无法打开 SSH 通道</string>
+    <string name="channel_exec_send_failed">无法发送命令</string>
+    <string name="channel_exec_refused">服务器拒绝执行命令</string>
+    <string name="channel_exec_timeout">命令超时</string>
+    <string name="channel_sftp_refused">服务器没有开启 SFTP</string>
+    <string name="channel_sftp_timeout">打开 SFTP 超时</string>
+    <string name="channel_shell_only">这个终端经由堡垒机打开，只能使用终端本身，不能另外执行命令</string>
+    <string name="channel_shell_only_sftp">这个终端经由堡垒机打开，只能使用终端本身，不能另外打开文件</string>
+
+    <string name="no_common_key_exchange">无法建立 SSH 连接：和服务器没有共同的密钥交换算法，服务器支持的是 %1$s</string>
+    <string name="no_common_host_key">无法建立 SSH 连接：和服务器没有共同的主机密钥算法，服务器支持的是 %1$s</string>
+    <string name="no_common_cipher">无法建立 SSH 连接：和服务器没有共同的加密算法，服务器支持的是 %1$s</string>
+    <string name="no_common_mac">无法建立 SSH 连接：和服务器没有共同的消息校验（MAC）算法，服务器支持的是 %1$s</string>
+    <string name="no_common_compression">无法建立 SSH 连接：和服务器没有共同的压缩算法，服务器支持的是 %1$s</string>
+
+    <string name="io_connection_refused">连接被拒绝，该端口上没有服务在监听</string>
+    <string name="io_connection_reset">连接被对方重置</string>
+    <string name="io_connection_aborted">连接被中止</string>
+    <string name="io_host_unreachable">主机不可达</string>
+    <string name="io_network_unreachable">网络不可达</string>
+    <string name="io_not_found">找不到</string>
+    <string name="io_permission_denied">没有权限</string>
+    <string name="io_already_exists">已存在</string>
+    <string name="io_storage_full">存储空间已满</string>
+    <string name="io_closed">对方关闭了连接</string>
+
+    <!-- SFTP 的失败（locales/sftp.yml） -->
+    <string name="disconnect_by_user">SFTP 已断开</string>
+    <string name="disconnect_dropped">SFTP 连接中断，请重新连接</string>
+    <string name="disconnect_dropped_kept">连接中断，传输进度已保留</string>
+
+    <string name="sftp_start_timeout">启动 SFTP 超时</string>
+    <string name="sftp_no_v3">服务器未提供 SFTP v3</string>
+    <string name="sftp_no_path">服务器未返回目录路径</string>
+    <string name="sftp_no_link_target">无法读取链接目标</string>
+    <string name="sftp_ambiguous_name">远端名称包含无法可靠表示的字符，已停止操作</string>
+    <string name="sftp_remote_path_invalid">远程路径不能为空或包含空字符</string>
+    <string name="sftp_file_name_invalid">无效的文件名：%1$s</string>
+    <string name="sftp_nothing_to_upload">请选择要上传的文件或目录</string>
+    <string name="sftp_nothing_to_download">请选择要下载的文件或目录</string>
+    <string name="sftp_download_target_relative">下载目标必须是绝对路径</string>
+    <string name="sftp_file_name_not_utf8">目录包含无法用 UTF-8 表示的文件名</string>
+    <string name="sftp_exists">已有名为「%1$s」的项目</string>
+    <string name="sftp_host_key_changed">服务器主机指纹已改变，已停止续传</string>
+    <string name="sftp_not_connected">SFTP 未连接，请重新连接</string>
+    <string name="sftp_no_connection">SFTP 未连接</string>
+    <string name="sftp_list_failed">无法读取目录：%1$s</string>
+    <string name="sftp_delete_failed">无法删除：%1$s</string>
+    <string name="sftp_busy">已有传输批次正在处理</string>
+    <string name="sftp_local_folder_missing">本地目录 %1$s 不存在</string>
+    <string name="sftp_remote_folder_missing">远程目录 %1$s 不存在</string>
+    <string name="sftp_not_a_folder">远程路径 %1$s 不是目录</string>
+    <string name="sftp_sync_to_root">不能同步到根目录 /</string>
+    <string name="sftp_reconnect_in">将在 %1$d 秒后重连（%2$d/3）</string>
+
+    <string name="upload_source_name_not_utf8">来源文件名不是有效的 UTF-8</string>
+    <string name="upload_target_busy">另一个传输正在上传同一目标，请稍后继续上传</string>
+    <string name="upload_parent_missing">父目录未创建，无法上传</string>
+    <string name="upload_failed">无法上传：%1$s</string>
+    <string name="upload_folder_in_the_way">目录与文件类型冲突，不会删除远程目录</string>
+    <string name="upload_exists">远程项目已存在（%1$s）。覆盖会替换这个文件或链接。</string>
+    <string name="upload_exists_changed">目标在上传期间发生变化。远程项目已存在（%1$s）。覆盖会替换这个文件或链接。</string>
+    <string name="upload_target_gone">原目标在上传期间已被删除或移走。是否继续发布此文件？</string>
+    <string name="upload_source_now_folder">来源已变为目录，请丢弃旧文件进度后重新上传，或跳过。</string>
+    <string name="upload_target_not_folder">目标已存在且不是目录，不会跟随或替换链接</string>
+    <string name="upload_special_file">不支持上传设备、套接字或其他特殊文件</string>
+    <string name="upload_resume_found">发现未完成的 .filepart 文件。续传会按它的现有大小跳过本地文件前缀，请确认本地文件仍是同一版本。</string>
+    <string name="upload_link_target_not_utf8">链接目标不是有效的 UTF-8</string>
+    <string name="upload_record_without_link">续传记录中缺少链接目标</string>
+    <string name="upload_temporary_link_changed">临时链接已变化，无法继续上传</string>
+    <string name="upload_record_without_source">续传记录中缺少来源文件信息</string>
+    <string name="upload_temporary_kind_changed">远端临时文件类型已变化</string>
+    <string name="upload_partial_too_large">远端续传偏移大于本地文件</string>
+    <string name="upload_pipeline_ended">上传写入流水线意外结束</string>
+    <string name="upload_publish_unconfirmed">无法确认文件发布结果，已保留恢复文件；请检查远端目录</string>
+    <string name="upload_temporary_changed">临时文件大小或类型已变化，未替换目标</string>
+    <string name="upload_target_created">替换期间目标被其他操作创建，已保留目标、备份和临时文件</string>
+    <string name="upload_backup_changed">恢复备份已变化，停止替换</string>
+    <string name="upload_backup_changed_after_publish">备份已变化，未清理；上传的目标文件已发布</string>
+    <string name="upload_backup_and_target">存在恢复备份和目标文件，请先检查远端目录；未删除任何文件</string>
+
+    <string name="download_name_invalid">名称「%1$s」在本机无效</string>
+    <string name="download_source_missing">远程项目不存在</string>
+    <string name="download_target_busy">另一个传输正在下载到同一位置，请稍后继续下载</string>
+    <string name="download_parent_missing">父目录未创建，无法下载</string>
+    <string name="download_failed">无法下载：%1$s</string>
+    <string name="download_target_invalid">无效的下载目标</string>
+    <string name="download_folder_in_the_way">本地已有同名目录，不会删除它</string>
+    <string name="download_exists">本地已有同名项目（%1$s）。覆盖会替换它。</string>
+    <string name="download_exists_changed">目标在下载期间发生变化。本地已有同名项目（%1$s）。覆盖会替换它。</string>
+    <string name="download_file_in_the_way">本地已有同名文件，不会替换为目录</string>
+    <string name="download_special_file">不支持下载设备、套接字或其他特殊文件</string>
+    <string name="download_partial_not_file">临时文件 %1$s 不是普通文件</string>
+    <string name="download_partial_too_large">本地 .filepart 文件比远程文件大，无法续传。</string>
+    <string name="download_source_changed">远程文件在上次下载后已变化，无法续传。</string>
+    <string name="download_resume_found">发现未完成的 .filepart 文件。续传会按它的现有大小跳过远程文件前缀，请确认远程文件仍是同一版本。</string>
+    <string name="download_pipeline_ended">下载读取流水线意外结束</string>
+    <string name="download_source_shrank">远程文件在下载期间变短，已停止</string>
+    <string name="download_links_unsupported">此系统不支持创建符号链接</string>
+
+    <string name="journal_source_not_file">本地来源已不再是普通文件</string>
+    <string name="journal_mismatch">续传记录与当前来源或服务器不匹配</string>
+    <string name="journal_temporary_invalid">无效的续传临时路径</string>
+    <string name="journal_replaces_folder">续传记录不能替换目录</string>
+    <string name="journal_upload_damaged">续传记录损坏，原文件和临时文件均已保留</string>
+    <string name="journal_download_damaged">续传记录损坏，临时文件已保留</string>
+    <string name="journal_unreadable">无法读取续传记录</string>
+    <string name="journal_unsaved">无法保存续传进度</string>
+
+    <string name="edit_missing">文件不存在</string>
+    <string name="edit_shrank">文件在读取时变短了，请重新打开</string>
+    <string name="edit_gone_after_save">保存后找不到文件</string>
+
+    <string name="sftp_status_eof">已读到文件末尾</string>
+    <string name="sftp_status_no_such_file">文件或目录不存在</string>
+    <string name="sftp_status_failure">服务器报告操作失败</string>
+    <string name="sftp_status_bad_message">服务器无法识别这个请求</string>
+    <string name="sftp_status_connection_lost">SFTP 连接已断开</string>
+    <string name="sftp_status_op_unsupported">服务器不支持这个操作</string>
+
+    <string name="existing_with_time">%1$s，修改时间 %2$s</string>
+
+    <!-- 大小和时长 -->
+    <plurals name="format_bytes">
+        <item quantity="other">%1$d 字节</item>
+    </plurals>
+    <string name="format_hours_minutes">%1$d 小时 %2$d 分</string>
+    <string name="format_minutes_seconds">%1$d 分 %2$d 秒</string>
+    <string name="format_seconds">%1$d 秒</string>
+
+    <!-- 删除前说的连带 -->
+    <plurals name="deleting_host_forwards">
+        <item quantity="other">将同时删除经由该主机的 %1$d 条端口转发。</item>
+    </plurals>
+    <plurals name="deleting_host_jump_users">
+        <item quantity="other">有 %1$d 台主机把它用作跳板主机，删除后要重新选择跳板主机才能连接。</item>
+    </plurals>
+    <plurals name="deleting_group_hosts">
+        <item quantity="other">%1$d 台主机</item>
+    </plurals>
+    <plurals name="deleting_group_subgroups">
+        <item quantity="other">%1$d 个子分组</item>
+    </plurals>
+    <string name="deleting_group_both">将同时删除其中的 %1$s和 %2$s。</string>
+    <string name="deleting_group_one">将同时删除其中的 %1$s。</string>
+    <plurals name="deleting_group_forwards">
+        <item quantity="other">这些主机的 %1$d 条端口转发会一并删除。</item>
+    </plurals>
+    <plurals name="deleting_group_jump_users">
+        <item quantity="other">分组外有 %1$d 台主机经由这些主机跳转，删除后要重新选择跳板主机才能连接。</item>
+    </plurals>
+    <plurals name="deleting_credential_password">
+        <item quantity="other">有 %1$d 台主机正在使用此凭据。删除后它们改为「密码」，连接时询问密码，用户名不变。</item>
+    </plurals>
+    <plurals name="deleting_credential_key">
+        <item quantity="other">有 %1$d 台主机正在使用此凭据。删除后它们改为「无密码」，用户名不变。</item>
+    </plurals>
+</resources>
