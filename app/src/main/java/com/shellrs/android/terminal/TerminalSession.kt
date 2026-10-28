@@ -6,12 +6,15 @@ import androidx.compose.runtime.setValue
 import com.shellrs.android.R
 import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
+import com.shellrs.android.files.FileFolders
+import com.shellrs.android.files.FilesModel
 import com.shellrs.core.Connection
 import com.shellrs.core.ConnectionEvent
 import com.shellrs.core.Core
 import com.shellrs.core.Host
 import com.shellrs.core.Prompt
 import com.shellrs.core.PromptReply
+import com.shellrs.core.SshException
 import com.shellrs.core.Terminal
 import com.shellrs.core.TerminalEvent
 import com.shellrs.core.TerminalOptions
@@ -52,6 +55,10 @@ class TerminalSession(
 
     /** The last round trip to the server, in milliseconds. */
     var latency by mutableStateOf<ULong?>(null)
+        private set
+
+    /** The host's files over SFTP on this terminal's connection, once asked for. */
+    var files by mutableStateOf<FilesModel?>(null)
         private set
 
     /** What to do when the user closes the terminal from its own keys. */
@@ -129,6 +136,11 @@ class TerminalSession(
         }
     }
 
+    /** The files on the host, opening on this terminal's connection; what comes down goes into the host's folder in 已下载的文件. */
+    fun openFiles(folders: FileFolders): FilesModel = files ?: FilesModel(folders.downloads(host), folders, scope) {
+        connection?.openSftp() ?: throw SshException.NotConnected()
+    }.also { files = it }
+
     fun answer(reply: PromptReply) {
         val prompt = prompt ?: return
         this.prompt = null
@@ -165,6 +177,7 @@ class TerminalSession(
         }
         this.terminal = terminal
         state = State.Connected
+        files?.terminalConnected()
         // The screen may have changed while the shell started.
         resize(surface.size)
         pump(terminal, attempt)
@@ -203,6 +216,7 @@ class TerminalSession(
         prompt = null
         terminal = null
         connection = null
+        files?.terminalClosed()
         reason?.let(surface::notice)
         surface.notice(Words.get(R.string.terminal_closed_keys))
     }

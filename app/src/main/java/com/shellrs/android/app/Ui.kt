@@ -1,5 +1,9 @@
 package com.shellrs.android.app
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,17 +109,7 @@ fun FormDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
-        // The dialog has a window of its own: its bars' icons follow the form's colours, so the
-        // terminal's dark prompts and the light forms both keep them readable.
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-        SideEffect {
-            window?.let {
-                val bars = WindowCompat.getInsetsController(it, it.decorView)
-                bars.isAppearanceLightStatusBars = light
-                bars.isAppearanceLightNavigationBars = light
-            }
-        }
+        DialogBars()
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -145,6 +139,23 @@ fun FormDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
+        }
+    }
+}
+
+/**
+ * A dialog over the whole screen has a window of its own: its bars' icons follow its colours, so
+ * the terminal's dark prompts and the light forms both keep them readable.
+ */
+@Composable
+fun DialogBars() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    SideEffect {
+        window?.let {
+            val bars = WindowCompat.getInsetsController(it, it.decorView)
+            bars.isAppearanceLightStatusBars = light
+            bars.isAppearanceLightNavigationBars = light
         }
     }
 }
@@ -415,17 +426,24 @@ fun MenuItem(label: Int, icon: ImageVector, destructive: Boolean = false, onClic
 }
 
 /**
- * A row that swipes: toward the start to delete (asked first), toward the end to edit when it can
- * be. Either swipe springs back once it has asked.
+ * A row that swipes: toward the start to delete (asked first), toward the end for [onStart] when
+ * there is one, editing unless [startIcon] says otherwise. Either swipe springs back once it has
+ * asked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SwipeRow(onDelete: () -> Unit, onEdit: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun SwipeRow(
+    onDelete: () -> Unit,
+    onStart: (() -> Unit)? = null,
+    startIcon: ImageVector = Icons.Default.Edit,
+    @StringRes startLabel: Int = R.string.edit,
+    content: @Composable () -> Unit,
+) {
     val state = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
     SwipeToDismissBox(
         state = state,
-        enableDismissFromStartToEnd = onEdit != null,
+        enableDismissFromStartToEnd = onStart != null,
         backgroundContent = {
             val deleting = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
             val editing = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
@@ -445,14 +463,14 @@ fun SwipeRow(onDelete: () -> Unit, onEdit: (() -> Unit)? = null, content: @Compo
                 if (deleting) {
                     Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
                 } else if (editing) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    Icon(startIcon, contentDescription = stringResource(startLabel))
                 }
             }
         },
         onDismiss = { value ->
             when (value) {
                 SwipeToDismissBoxValue.EndToStart -> onDelete()
-                SwipeToDismissBoxValue.StartToEnd -> onEdit?.invoke()
+                SwipeToDismissBoxValue.StartToEnd -> onStart?.invoke()
                 SwipeToDismissBoxValue.Settled -> {}
             }
             scope.launch { state.reset() }
@@ -460,4 +478,9 @@ fun SwipeRow(onDelete: () -> Unit, onEdit: (() -> Unit)? = null, content: @Compo
     ) {
         Surface { content() }
     }
+}
+
+/** Text on the clipboard, nothing secret: a public key or a path, shown as the system shows what is copied. */
+fun copyText(context: Context, text: String) {
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ShellRS", text))
 }

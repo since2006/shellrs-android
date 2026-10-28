@@ -327,7 +327,7 @@ private fun LazyListScope.header(title: Int) {
 @Composable
 private fun HostButton(host: Host, depth: Int, actions: HostActions) {
     var menu by remember { mutableStateOf(false) }
-    SwipeRow(onDelete = { actions.delete(TreeNode.Host(host.id)) }, onEdit = { actions.edit(host) }) {
+    SwipeRow(onDelete = { actions.delete(TreeNode.Host(host.id)) }, onStart = { actions.edit(host) }) {
         Box {
             HostRow(
                 host,
@@ -387,7 +387,7 @@ fun HostRow(host: Host, modifier: Modifier = Modifier, depth: Int = 0, trailing:
 private fun GroupButton(row: TreeRow.OfGroup, actions: HostActions, onExpand: (Boolean) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val group = row.group
-    SwipeRow(onDelete = { actions.delete(TreeNode.Group(group.id)) }, onEdit = { actions.editGroup(group) }) {
+    SwipeRow(onDelete = { actions.delete(TreeNode.Group(group.id)) }, onStart = { actions.editGroup(group) }) {
         Box {
             GroupRow(
                 row,

@@ -56,6 +56,7 @@ import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SearchBar
 import com.shellrs.android.app.SwipeRow
+import com.shellrs.android.app.copyText
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.deletingCredential
 import com.shellrs.android.hosts.label
@@ -87,7 +88,7 @@ fun CredentialListScreen(model: AppModel) {
         scope.launch {
             val key = hosts.store.publicKey(credential.id)
             if (key != null) {
-                copy(context, key)
+                copyText(context, key)
             } else {
                 failure = needsPassphrase
             }

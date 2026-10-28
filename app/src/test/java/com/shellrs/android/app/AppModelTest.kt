@@ -21,7 +21,7 @@ import org.junit.Test
 class AppModelTest {
     private val test = TestCore()
     private val settings = MemorySettings()
-    private val model = TestMain.run { AppModel(test.core, settings, test.scope) }
+    private val model = TestMain.run { AppModel(test.core, settings, test.scope, test.files) }
 
     @After
     fun tearDown() = test.close()
@@ -67,8 +67,8 @@ class AppModelTest {
 
         model.fontSize = 16f
         // This device's, kept for the next launch.
-        assertEquals(16f, AppModel(test.core, settings, test.scope).fontSize)
+        assertEquals(16f, AppModel(test.core, settings, test.scope, test.files).fontSize)
         settings.fontSize = 99f
-        assertEquals(13f, AppModel(test.core, settings, test.scope).fontSize)
+        assertEquals(13f, AppModel(test.core, settings, test.scope, test.files).fontSize)
     }
 }

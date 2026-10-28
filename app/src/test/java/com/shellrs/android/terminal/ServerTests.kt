@@ -4,6 +4,11 @@ import com.shellrs.android.TEST_KEY
 import com.shellrs.android.TestCore
 import com.shellrs.android.TestMain
 import com.shellrs.android.draft
+import com.shellrs.android.files.FilesModel
+import com.shellrs.android.files.PickedFile
+import com.shellrs.android.files.RemotePath
+import com.shellrs.android.files.TransferEntry
+import com.shellrs.android.files.isFolder
 import com.shellrs.android.waitUntil
 import com.shellrs.core.CredentialDraft
 import com.shellrs.core.CredentialKind
@@ -15,14 +20,21 @@ import com.shellrs.core.PromptKind
 import com.shellrs.core.PromptReply
 import com.shellrs.core.ProxyKind
 import com.shellrs.core.SecretChange
+import com.shellrs.core.TransferChoice
+import com.shellrs.core.TransferQuestionKind
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import java.util.UUID
 
 /**
  * Against a real SSH server, only when one is named: for example the openssh-server the README
@@ -153,6 +165,195 @@ class ServerTests {
             assertEquals(listOf<String?>(null), trustEachKey(session))
             expectAShell(session)
         }
+    }
+
+    /**
+     * On the terminal's connection: browse, upload, download, a conflict, a preview, rename and
+     * delete; the files go with the connection and come back with it.
+     */
+    @Test
+    fun browsesAndTransfersFiles() = TestMain.run {
+        val session = passwordSession()
+        assertEquals(listOf<String?>(null), trustEachKey(session))
+        waitUntil("the shell starts") { session.state == TerminalSession.State.Connected }
+
+        val files = session.openFiles(test.files)
+        assertSame(files, session.openFiles(test.files))
+        files.open()
+        waitUntil("SFTP starts") { files.state == FilesModel.State.Connected }
+        val home = files.home
+        assertEquals(RemotePath.ancestors(home), files.path)
+
+        val name = "shellrs-files-${UUID.randomUUID().toString().take(8)}"
+        val folder = RemotePath.join(home, name)
+        files.createFolder(name, home)
+        assertTrue(files.list(home).any { it.name == name && it.isFolder })
+
+        // Large enough to go up and come down resumably.
+        val bytes = ByteArray(3 shl 20) { (it * 31).toByte() }
+        val source = File(test.folder, "big.bin").apply { writeBytes(bytes) }
+        files.upload(listOf(PickedFile("big.bin") { source.inputStream() }), folder)
+        waitUntil("the upload is done", 30_000) { files.queue.entries.last().state == TransferEntry.State.DONE }
+        val uploaded = files.list(folder)
+        assertEquals(listOf("big.bin"), uploaded.map { it.name })
+        assertEquals(bytes.size.toULong(), uploaded.first().size)
+        assertTrue(files.revision(folder) > 0)
+
+        val remote = RemotePath.join(folder, "big.bin")
+        files.download(listOf(remote))
+        waitUntil("the download is done", 30_000) { files.queue.entries.last().state == TransferEntry.State.DONE }
+        // Where it is on the server, in the folder for the host.
+        assertTrue(files.local(remote).path.startsWith(test.files.downloads.path))
+        assertArrayEquals(bytes, files.local(remote).readBytes())
+        assertEquals(1, files.downloads)
+
+        // Downloading it again asks before replacing what came down.
+        files.download(listOf(remote))
+        waitUntil("asked about the copy there") { files.question != null }
+        assertEquals(TransferQuestionKind.CONFLICT, files.question?.kind)
+        files.answer(TransferChoice.SKIP)
+        waitUntil("the skipped download ends") { files.queue.entries.last().state == TransferEntry.State.DONE }
+        assertEquals(1uL, files.queue.entries.last().progress?.skipped)
+
+        // What came down is the same as the server's: shown at once, not brought down again.
+        val listed = files.list(folder).first { it.name == "big.bin" }
+        val downloaded = files.local(remote)
+        assertEquals(downloaded.path, files.downloaded(remote, listed)?.path)
+        val batches = files.queue.entries.size
+        assertNull(files.preview(remote, listed))
+        assertEquals(downloaded.path, files.preview?.path)
+        assertEquals(batches, files.queue.entries.size)
+        files.preview = null
+
+        // Without it, the file comes down there to look at, and is there the next time.
+        assertTrue(downloaded.delete())
+        assertNull(files.downloaded(remote, listed))
+        val finished = files.downloads
+        val job = files.preview(remote, listed)
+        assertNotNull(job)
+        waitUntil("the preview comes down", 30_000) { files.preview != null }
+        assertEquals(job, files.queue.entries.last().id)
+        assertEquals(downloaded.path, files.preview?.path)
+        assertArrayEquals(bytes, downloaded.readBytes())
+        assertEquals(finished + 1, files.downloads)
+        files.preview = null
+        assertNull(files.preview(remote, listed))
+        assertEquals(downloaded.path, files.preview?.path)
+        files.preview = null
+
+        // One there that is not the same is asked about: kept, it is the one shown; replaced, the server's is.
+        downloaded.writeText("stale")
+        assertNull(files.downloaded(remote, listed))
+        files.preview(remote, listed)
+        waitUntil("asked about the copy there") { files.question != null }
+        assertEquals(TransferQuestionKind.CONFLICT, files.question?.kind)
+        files.answer(TransferChoice.SKIP)
+        waitUntil("the copy there is shown") { files.preview != null }
+        assertEquals("stale", files.preview!!.readText())
+        files.preview = null
+        files.preview(remote, listed)
+        waitUntil("asked about the copy there") { files.question != null }
+        files.answer(TransferChoice.OVERWRITE)
+        waitUntil("the server's is shown", 30_000) { files.preview != null }
+        assertArrayEquals(bytes, files.preview!!.readBytes())
+        files.preview = null
+
+        files.rename("big.bin", "renamed.bin", folder)
+        assertEquals(listOf("renamed.bin"), files.list(folder).map { it.name })
+        files.delete(listOf(name), home)
+        assertFalse(files.list(home).any { it.name == name })
+
+        session.disconnect()
+        waitUntil("SFTP goes with the connection") { files.state is FilesModel.State.Disconnected }
+        session.start()
+        waitUntil("the shell starts again") { session.state == TerminalSession.State.Connected }
+        waitUntil("SFTP opens again") { files.state == FilesModel.State.Connected }
+        files.end()
+        session.disconnect()
+    }
+
+    /**
+     * A transfer stopped halfway goes on where it was; one the terminal's disconnecting cut short
+     * goes on by itself once the terminal is back, without asking whether to resume.
+     */
+    @Test
+    fun stopsAndResumesTransfers() = TestMain.run {
+        val session = passwordSession()
+        assertEquals(listOf<String?>(null), trustEachKey(session))
+        waitUntil("the shell starts") { session.state == TerminalSession.State.Connected }
+        val files = session.openFiles(test.files)
+        files.open()
+        waitUntil("SFTP starts") { files.state == FilesModel.State.Connected }
+
+        // Large enough to stop halfway; a pattern that shows a misplaced block.
+        val bytes = ByteArray(96 shl 20) { (it % 4093 * 31).toByte() }
+        val source = File(test.folder, "large.bin").apply { writeBytes(bytes) }
+        val picked = listOf(PickedFile("large.bin") { source.inputStream() })
+        val name = "shellrs-resume-${UUID.randomUUID().toString().take(8)}"
+        val folder = RemotePath.join(files.home, name)
+        files.createFolder(name, files.home)
+
+        suspend fun halfway() {
+            waitUntil("the upload is under way", 30_000) { (files.queue.head?.progress?.completedBytes ?: 0u) > 0u }
+            assertEquals(TransferEntry.State.ACTIVE, files.queue.head?.state)
+        }
+        suspend fun uploadedSize(): ULong? = files.list(folder).firstOrNull { it.name == "large.bin" }?.size
+
+        files.upload(picked, folder)
+        halfway()
+        files.cancel()
+        waitUntil("the upload stops") { files.queue.head?.state == TransferEntry.State.STOPPED }
+        files.resume()
+        waitUntil("the upload is done", 60_000) { files.queue.entries.last().state == TransferEntry.State.DONE }
+        assertEquals(bytes.size.toULong(), uploadedSize())
+
+        files.delete(listOf("large.bin"), folder)
+        files.upload(picked, folder)
+        halfway()
+        session.disconnect()
+        waitUntil("the upload stops with the terminal") { files.queue.head?.state == TransferEntry.State.STOPPED }
+        assertTrue("still ${files.state}", files.state is FilesModel.State.Disconnected)
+        session.start()
+        waitUntil("the upload is done", 60_000) { files.queue.entries.last().state == TransferEntry.State.DONE }
+        assertNull(files.question)
+        assertEquals(0uL, files.queue.entries.last().progress?.failed)
+        assertEquals(bytes.size.toULong(), uploadedSize())
+
+        // What went up is what was sent: back down, byte for byte.
+        val remote = RemotePath.join(folder, "large.bin")
+        files.download(listOf(remote))
+        waitUntil("the download is done", 60_000) { files.queue.entries.last().state == TransferEntry.State.DONE }
+        val large = files.local(remote)
+        assertArrayEquals(bytes, large.readBytes())
+
+        // One started by mistake is given up halfway, leaving nothing, and the queue goes on.
+        assertTrue(large.delete())
+        val listed = files.list(folder).first { it.name == "large.bin" }
+        val job = files.preview(remote, listed)!!
+        waitUntil("the preview is under way", 30_000) { (files.queue.head?.progress?.completedBytes ?: 0u) > 0u }
+        files.abandon(job)
+        waitUntil("the preview is given up") { files.queue.entries.none { it.id == job } }
+        val left = files.local(folder).list().orEmpty().toList()
+        assertTrue("left $left", left.none { it.startsWith("large.bin") })
+        files.download(listOf(remote))
+        waitUntil("the next download is done", 60_000) { files.queue.entries.last().state == TransferEntry.State.DONE }
+        assertNull(files.preview)
+        assertNull(files.notice)
+        files.delete(listOf(name), files.home)
+        files.end()
+        session.disconnect()
+    }
+
+    /** A terminal on the test server, its password saved. */
+    private suspend fun passwordSession(): TerminalSession {
+        val server = TestServer.address!!
+        val store = test.core.store()
+        val id = store.addHost(
+            draft(address = server.host, port = server.port, user = TestServer.user),
+            SecretChange.Set(TestServer.password),
+            SecretChange.Keep,
+        )
+        return TerminalSession(store.host(id)!!, test.core, test.scope).also { it.start() }
     }
 
     /** Trusts each key the login asks about until it ends asking; whose each was: a jump host's name, or null for the host itself. */

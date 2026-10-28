@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -56,6 +57,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.doOnAttach
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
+import com.shellrs.android.files.FilesScreen
 import com.shellrs.android.hosts.title
 import com.termux.view.TerminalView
 
@@ -64,6 +66,7 @@ import com.termux.view.TerminalView
 @Composable
 fun TerminalScreen(model: AppModel, session: TerminalSession) {
     val keys = remember(session) { ExtraKeysState() }
+    var showingFiles by remember(session) { mutableStateOf(false) }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Scaffold(
             containerColor = Color.Black,
@@ -79,7 +82,16 @@ fun TerminalScreen(model: AppModel, session: TerminalSession) {
                         }
                     },
                     title = { TerminalTitle(session) },
-                    actions = { TerminalMenu(model, session) },
+                    actions = {
+                        // The host's files, on the terminal's connection: once opened, still there for its transfers after it closed.
+                        IconButton(
+                            onClick = { showingFiles = true },
+                            enabled = session.files != null || !session.isClosed,
+                        ) {
+                            Icon(Icons.Outlined.Folder, contentDescription = stringResource(R.string.files_title))
+                        }
+                        TerminalMenu(model, session)
+                    },
                 )
             },
         ) { padding ->
@@ -108,6 +120,10 @@ fun TerminalScreen(model: AppModel, session: TerminalSession) {
                 PromptDialog(prompt, session::answer)
             }
         }
+    }
+    // In the app's own appearance, not the terminal's.
+    if (showingFiles) {
+        FilesScreen(model, session.openFiles(model.folders)) { showingFiles = false }
     }
 }
 

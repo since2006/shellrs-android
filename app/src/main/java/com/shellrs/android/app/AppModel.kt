@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.shellrs.android.files.FileFolders
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.hosts.isSsh
 import com.shellrs.android.terminal.TerminalSession
@@ -29,6 +30,9 @@ interface LocalSettings {
 
     /** Whether the app has asked to show notifications, which it does once. */
     var askedForNotifications: Boolean
+
+    /** Whether the files show the hidden ones, whose names start with a dot. */
+    var showHidden: Boolean
 }
 
 /**
@@ -39,6 +43,8 @@ class AppModel(
     val core: Core,
     private val settings: LocalSettings,
     val scope: CoroutineScope,
+    /** Where files go on this device. */
+    val folders: FileFolders,
 ) {
     val hosts = HostsModel(core.store(), scope)
     var tab by mutableStateOf(AppTab.HOSTS)
@@ -65,9 +71,23 @@ class AppModel(
             }
         }
 
+    private var hidden by mutableStateOf(settings.showHidden)
+
+    /** Whether the files show the hidden ones; this device's own, as the text size is. */
+    var showHidden: Boolean
+        get() = hidden
+        set(value) {
+            hidden = value
+            settings.showHidden = value
+        }
+
     /** The terminals connected or connecting: while there are any, the app stays alive. */
     val liveSessions: Int
         get() = openSessions.count { !it.isClosed }
+
+    /** Whether a terminal's files are being transferred, which the notification says. */
+    val transferring: Boolean
+        get() = openSessions.any { it.files?.busy == true }
 
     /** Opens a terminal on [host] and shows it. Only SSH connects here: a Telnet host fails. */
     fun connect(host: Host) {
@@ -98,6 +118,7 @@ class AppModel(
         if (!openSessions.remove(session)) {
             return
         }
+        session.files?.end()
         session.disconnect()
         if (shownSession === session) {
             shownSession = null

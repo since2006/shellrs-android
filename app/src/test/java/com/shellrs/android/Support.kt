@@ -3,6 +3,7 @@ package com.shellrs.android
 import com.shellrs.android.app.LocalSettings
 import com.shellrs.android.app.WordSource
 import com.shellrs.android.app.Words
+import com.shellrs.android.files.FileFolders
 import com.shellrs.core.Core
 import com.shellrs.core.CoreConfig
 import com.shellrs.core.HostAuth
@@ -49,6 +50,7 @@ class MemoryKeychain : Keychain {
 class MemorySettings : LocalSettings {
     override var fontSize = 0f
     override var askedForNotifications = false
+    override var showHidden = false
 }
 
 /**
@@ -69,6 +71,9 @@ class TestCore(name: String = "Test") : AutoCloseable {
     val keychain = MemoryKeychain()
     val core = Core(CoreConfig(folder.path, name, "android", "0"), keychain)
     val scope = CoroutineScope(SupervisorJob() + TestMain.dispatcher)
+
+    /** Where downloads and the copies to upload go, in the data folder's company. */
+    val files = FileFolders(File(folder, "Downloads"), File(folder, "Uploads"))
 
     init {
         Words.source = TestWords.chinese

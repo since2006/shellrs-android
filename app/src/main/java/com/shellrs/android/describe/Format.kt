@@ -38,6 +38,13 @@ object Format {
             .withZone(zone)
             .format(Instant.ofEpochSecond(seconds))
 
+    /** A time (Unix seconds) in full: the date in words, the time to the second, as a file's details show it. */
+    fun longDate(seconds: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String =
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.MEDIUM)
+            .withLocale(locale)
+            .withZone(zone)
+            .format(Instant.ofEpochSecond(seconds))
+
     /**
      * Mode bits as `ls -l` shows them: `rwxr-xr-x`, with setuid, setgid and sticky as `s`/`S` and
      * `t`/`T`, as the desktop's 权限 column.

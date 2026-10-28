@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
 /**
  * Keeps the app alive while a terminal is connected, as a foreground service with its
  * notification: without it the system stops the process soon after the app leaves the screen,
- * and the connections with it.
+ * and the connections with it. File transfers run on a terminal's connection, so they are kept
+ * by the same service, its notification saying one runs.
  */
 class ConnectionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -34,7 +35,7 @@ class ConnectionService : Service() {
             model?.disconnectAll()
             return START_NOT_STICKY
         }
-        val notification = notification(this, model?.liveSessions ?: 0)
+        val notification = notification(this, model?.liveSessions ?: 0, model?.transferring == true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -49,8 +50,8 @@ class ConnectionService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val ACTION_DISCONNECT_ALL = "com.shellrs.android.DISCONNECT_ALL"
 
-        /** What the notification says: how many terminals are connected, and 全部断开. */
-        fun notification(context: Context, live: Int): Notification {
+        /** What the notification says: how many terminals are connected, whether a transfer runs, and 全部断开. */
+        fun notification(context: Context, live: Int, transferring: Boolean): Notification {
             createChannel(context)
             val open = PendingIntent.getActivity(
                 context, 0,
@@ -64,7 +65,7 @@ class ConnectionService : Service() {
             )
             return NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.resources.getQuantityString(R.plurals.keepalive_terminals, live, live))
+                .setContentTitle(title(context, live, transferring))
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -75,15 +76,20 @@ class ConnectionService : Service() {
                 .build()
         }
 
-        /** Shows how many are connected now, while the service runs. */
-        fun update(context: Context, live: Int) {
+        private fun title(context: Context, live: Int, transferring: Boolean): String {
+            val terminals = context.resources.getQuantityString(R.plurals.keepalive_terminals, live, live)
+            return if (transferring) context.getString(R.string.keepalive_transferring, terminals) else terminals
+        }
+
+        /** Shows how many are connected now, and whether a transfer runs, while the service runs. */
+        fun update(context: Context, live: Int, transferring: Boolean) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
             ) {
                 return
             }
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, live))
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, live, transferring))
         }
 
         private fun createChannel(context: Context) {
@@ -102,24 +108,25 @@ class ConnectionService : Service() {
 /**
  * Runs [ConnectionService] while a terminal is connected or connecting. It starts when the first
  * connects, which the user does with the app on screen, as the system asks of a foreground
- * service; while it runs, the notification follows the count, and it stops with none left.
+ * service; while it runs, the notification follows the count and the transfers, and it stops with
+ * none left.
  */
 class Keepalive(private val context: Context, model: AppModel, scope: CoroutineScope) {
     private var running = false
 
     init {
         scope.launch {
-            snapshotFlow { model.liveSessions }.collect(::follow)
+            snapshotFlow { model.liveSessions to model.transferring }.collect { (live, transferring) -> follow(live, transferring) }
         }
     }
 
-    private fun follow(live: Int) {
+    private fun follow(live: Int, transferring: Boolean) {
         val service = Intent(context, ConnectionService::class.java)
         when {
             live > 0 && !running -> running = runCatching {
                 ContextCompat.startForegroundService(context, service)
             }.isSuccess
-            live > 0 -> ConnectionService.update(context, live)
+            live > 0 -> ConnectionService.update(context, live, transferring)
             running -> {
                 context.stopService(service)
                 running = false

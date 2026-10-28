@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The session -->
+    <string name="files_title">文件</string>
+    <string name="files_terminal_closed">终端已断开，重新连接终端后继续</string>
+    <string name="files_not_connected">终端未连接，重新连接终端后才能浏览文件</string>
+    <string name="files_cannot_start">无法启动 SFTP：%1$s</string>
+    <string name="files_disconnected">SFTP 已断开</string>
+    <string name="files_cannot_make_folder">无法创建文件夹：%1$s</string>
+    <string name="files_cannot_read_picked">无法读取选择的文件：%1$s</string>
+    <string name="files_connecting">正在连接 SFTP…</string>
+    <string name="files_reconnect">重新连接</string>
+
+    <!-- A folder -->
+    <string name="folder_loading">正在读取目录…</string>
+    <string name="folder_unreadable">无法读取目录</string>
+    <string name="folder_retry">重试</string>
+    <string name="folder_empty">空目录</string>
+    <string name="folder_only_hidden">只有隐藏文件</string>
+    <string name="folder_more">更多</string>
+    <string name="folder_select">选择</string>
+    <plurals name="folder_selected">
+        <item quantity="other">已选择 %1$d 项</item>
+    </plurals>
+    <string name="folder_new">新建文件夹…</string>
+    <string name="folder_new_title">新建文件夹</string>
+    <string name="folder_new_name">新建文件夹</string>
+    <string name="folder_upload">上传文件…</string>
+    <string name="folder_show_hidden">显示隐藏文件</string>
+    <string name="folder_home">主目录</string>
+    <string name="folder_path_menu">位置</string>
+    <string name="file_preview">预览</string>
+    <string name="file_download">下载</string>
+    <string name="file_rename">重命名…</string>
+    <string name="file_rename_title">重命名「%1$s」</string>
+    <string name="file_rename_confirm">重命名</string>
+    <string name="file_copy_path">复制路径</string>
+    <string name="file_link">链接</string>
+    <string name="file_delete_one">删除「%1$s」？</string>
+    <plurals name="file_delete_several">
+        <item quantity="other">删除 %1$d 个项目？</item>
+    </plurals>
+    <string name="file_delete_note">远程文件无法恢复，目录会连同其中全部内容一起删除。</string>
+    <string name="file_create_failed">新建失败</string>
+    <string name="file_rename_failed">重命名失败</string>
+    <string name="file_delete_failed">删除失败</string>
+    <string name="file_upload_failed">无法上传</string>
+    <string name="file_name_empty">名称不能为空</string>
+    <string name="file_name_dots">名称不能是「.」或「..」</string>
+    <string name="file_name_slash">名称不能包含「/」</string>
+    <string name="file_name_taken">已有名为「%1$s」的项目</string>
+
+    <!-- A file's details -->
+    <string name="file_large_title">文件较大，仍要预览吗？</string>
+    <string name="file_large_message">预览要先下载整个文件（%1$s）。</string>
+    <string name="file_size">大小</string>
+    <string name="file_size_bytes">%1$s（%2$s 字节）</string>
+    <string name="file_modified">修改时间</string>
+    <string name="file_permissions">权限</string>
+    <string name="file_owner">所有者</string>
+    <string name="file_group">组</string>
+    <string name="file_location">位置</string>
+    <string name="file_waiting_turn">等前面的传输完成</string>
+
+    <!-- The queue -->
+    <string name="transfers_title">传输队列</string>
+    <string name="transfers_empty">没有传输</string>
+    <string name="transfers_clear">清除已完成</string>
+    <plurals name="transfer_items">
+        <item quantity="other">%1$d 个项目</item>
+    </plurals>
+    <string name="transfer_to_upload">上传到 %1$s</string>
+    <string name="transfer_to_download">下载到 %1$s</string>
+    <plurals name="transfer_more_batches">
+        <item quantity="other">还有 %1$d 批</item>
+    </plurals>
+    <string name="transfer_pending">等待中</string>
+    <string name="transfer_scanning">正在扫描</string>
+    <string name="transfer_waiting">等待回答</string>
+    <string name="transfer_reconnecting">正在重连</string>
+    <string name="transfer_stopped">已停止</string>
+    <string name="transfer_done">已完成</string>
+    <plurals name="transfer_partly_failed">
+        <item quantity="other">部分失败（%1$d 项）</item>
+    </plurals>
+    <string name="transfer_discarded">已丢弃续传进度</string>
+    <string name="transfer_not_started">无法开始：%1$s</string>
+    <string name="transfer_taken_off">已移出</string>
+    <string name="transfer_remaining">剩余 %1$s</string>
+    <string name="transfer_details">逐项结果</string>
+    <string name="transfer_whole_batch">整批</string>
+    <string name="transfer_outcome_done">完成</string>
+    <string name="transfer_outcome_skipped">已跳过</string>
+    <string name="transfer_outcome_failed">失败</string>
+    <string name="transfer_stop">停止</string>
+    <string name="transfer_resume">继续</string>
+    <string name="transfer_take_off">移出队列</string>
+    <string name="transfer_discard">丢弃续传进度</string>
+    <string name="transfer_cancel_preview">取消预览</string>
+    <string name="transfer_cancel_upload">取消上传</string>
+    <string name="transfer_cancel_download">取消下载</string>
+
+    <!-- What a transfer asks -->
+    <string name="transfer_error">传输出错</string>
+    <string name="question_conflict">同名文件已存在</string>
+    <string name="question_resume_upload">发现未完成的上传</string>
+    <string name="question_resume_download">发现未完成的下载</string>
+    <string name="question_invalid_resume">无法继续此文件</string>
+    <string name="question_error_upload">无法上传此项目</string>
+    <string name="question_error_download">无法下载此项目</string>
+    <string name="answer_overwrite">覆盖</string>
+    <string name="answer_overwrite_all">全部覆盖</string>
+    <string name="answer_skip">跳过</string>
+    <string name="answer_skip_all">全部跳过</string>
+    <string name="answer_resume_upload">继续上传</string>
+    <string name="answer_resume_download">继续下载</string>
+    <string name="answer_resume_all">全部继续</string>
+    <string name="answer_restart_upload">重新上传</string>
+    <string name="answer_restart_download">重新下载</string>
+    <string name="answer_retry">重试</string>
+
+    <!-- 已下载的文件 -->
+    <string name="downloads_title">已下载的文件</string>
+    <string name="downloads_empty">还没有下载的文件</string>
+    <string name="downloads_empty_body">系统「文件」应用的 ShellRS 里也能看到下载的文件。</string>
+    <string name="downloads_delete">删除“%1$s”？</string>
+    <string name="downloads_delete_folder_note">文件夹会连同其中全部内容一起删除，无法恢复。</string>
+    <string name="downloads_delete_note">删除后无法恢复。</string>
+    <string name="downloads_share">分享</string>
+    <string name="downloads_open_with">用其他应用打开</string>
+    <string name="downloads_no_app">没有能打开这个文件的应用。可以分享给别的应用。</string>
+    <string name="downloads_provider_summary">从服务器下载的文件</string>
+
+    <!-- The notification -->
+    <string name="keepalive_transferring">%1$s · 正在传输</string>
+</resources>

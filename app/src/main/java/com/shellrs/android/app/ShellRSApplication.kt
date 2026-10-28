@@ -14,6 +14,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.shellrs.android.describe.Describe
+import com.shellrs.android.files.DownloadsProvider
+import com.shellrs.android.files.FileFolders
 import com.shellrs.core.Core
 import com.shellrs.core.CoreConfig
 import com.shellrs.core.Tls
@@ -55,11 +57,11 @@ class ShellRSApplication : Application() {
         Tls.setUp(this)
         scope.launch {
             val opened = withContext(Dispatchers.IO) {
-                LocalFolders.clearLeftovers(this@ShellRSApplication)
+                LocalFolders.files(this@ShellRSApplication).clearLeftovers()
                 runCatching { Core(config(), AppKeychain(this@ShellRSApplication)) }
             }
             launch = opened.fold(
-                onSuccess = { core -> Launch.Ready(AppModel(core, settings, scope).also(::started)) },
+                onSuccess = { core -> Launch.Ready(AppModel(core, settings, scope, LocalFolders.files(this@ShellRSApplication)).also(::started)) },
                 onFailure = { Launch.Failed(Describe.core(it)) },
             )
         }
@@ -103,13 +105,11 @@ object LocalFolders {
     /** The core's data: the database, private keys, known hosts and sync state. */
     fun data(context: Context) = File(context.filesDir, "ShellRS")
 
-    /** Copies of what is being uploaded, made when picked. */
-    fun uploads(context: Context) = File(context.cacheDir, "Uploads")
-
-    /** What an earlier run left behind: no upload outlives the app. */
-    fun clearLeftovers(context: Context) {
-        uploads(context).deleteRecursively()
-    }
+    /**
+     * What the user downloads, which [DownloadsProvider] shows in the system's Files app, and the
+     * copies of what is being uploaded, made when picked.
+     */
+    fun files(context: Context) = FileFolders(File(context.filesDir, "Downloads"), File(context.cacheDir, "Uploads"))
 }
 
 /** The settings in the app's own preferences. */
@@ -123,4 +123,8 @@ class PrefsSettings(context: Context) : LocalSettings {
     override var askedForNotifications: Boolean
         get() = preferences.getBoolean("askedForNotifications", false)
         set(value) = preferences.edit { putBoolean("askedForNotifications", value) }
+
+    override var showHidden: Boolean
+        get() = preferences.getBoolean("filesShowHidden", false)
+        set(value) = preferences.edit { putBoolean("filesShowHidden", value) }
 }

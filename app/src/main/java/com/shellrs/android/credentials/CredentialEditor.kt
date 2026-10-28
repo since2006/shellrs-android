@@ -1,7 +1,5 @@
 package com.shellrs.android.credentials
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -58,6 +56,7 @@ import com.shellrs.android.app.FormSection
 import com.shellrs.android.app.LabeledField
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SegmentedChoice
+import com.shellrs.android.app.copyText
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.hosts.label
 import com.shellrs.core.Credential
@@ -388,7 +387,7 @@ fun PublicKey(key: String) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = {
-                copy(context, key)
+                copyText(context, key)
                 copied = true
             }) {
                 Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -403,12 +402,6 @@ fun PublicKey(key: String) {
             }
         }
     }
-}
-
-/** A public key on the clipboard: nothing secret, so shown as the system shows what is copied. */
-fun copy(context: Context, publicKey: String) {
-    context.getSystemService(ClipboardManager::class.java)
-        .setPrimaryClip(ClipData.newPlainText("ShellRS", publicKey))
 }
 
 private fun share(context: Context, publicKey: String) {
