@@ -1,5 +1,6 @@
 package com.shellrs.android.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -33,22 +38,34 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -61,6 +78,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.shellrs.android.R
+import kotlinx.coroutines.launch
 
 /**
  * A form over the whole screen, as iOS's sheets with 取消 and a confirming button: the system's
@@ -346,3 +364,100 @@ fun EmptyState(
 
 /** The padding a list leaves at its bottom, clear of a floating button. */
 val ListBottomPadding = PaddingValues(bottom = 88.dp)
+
+/** The top bar while searching a list: the field, focused, with a way back and one to clear it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SearchBar(query: String, placeholder: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    TopAppBar(
+        navigationIcon = {
+            IconButton(onClick = onClose) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cancel))
+            }
+        },
+        title = {
+            TextField(
+                value = query,
+                onValueChange = onQuery,
+                placeholder = { Text(placeholder) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        actions = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQuery("") }) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.hosts_clear_search))
+                }
+            }
+        },
+    )
+    LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+/** An item of a row's or a bar's menu. */
+@Composable
+fun MenuItem(label: Int, icon: ImageVector, destructive: Boolean = false, onClick: () -> Unit) {
+    val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    DropdownMenuItem(
+        text = { Text(stringResource(label), color = color) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
+        onClick = onClick,
+    )
+}
+
+/**
+ * A row that swipes: toward the start to delete (asked first), toward the end to edit when it can
+ * be. Either swipe springs back once it has asked.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeRow(onDelete: () -> Unit, onEdit: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = onEdit != null,
+        backgroundContent = {
+            val deleting = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            val editing = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        when {
+                            deleting -> MaterialTheme.colorScheme.errorContainer
+                            editing -> MaterialTheme.colorScheme.primaryContainer
+                            else -> Color.Transparent
+                        },
+                    )
+                    .padding(horizontal = 24.dp),
+                contentAlignment = if (deleting) Alignment.CenterEnd else Alignment.CenterStart,
+            ) {
+                if (deleting) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
+                } else if (editing) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                }
+            }
+        },
+        onDismiss = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.EndToStart -> onDelete()
+                SwipeToDismissBoxValue.StartToEnd -> onEdit?.invoke()
+                SwipeToDismissBoxValue.Settled -> {}
+            }
+            scope.launch { state.reset() }
+        },
+    ) {
+        Surface { content() }
+    }
+}

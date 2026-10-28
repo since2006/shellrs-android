@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shellrs.android.R
 import com.shellrs.core.Host
 
 /**
@@ -55,7 +56,31 @@ fun HostMark(host: Host, modifier: Modifier = Modifier, dimmed: Boolean = false,
 /** A color as the core gives it: 0xRRGGBB. */
 fun rgb(value: UInt): Color = Color(0xFF000000.toInt() or (value and 0xFFFFFFu).toInt())
 
-/** The systems' logos, by the key the desktop names its icons with. */
+/**
+ * The systems' logos, by the key the desktop names its icons with: the desktop's Simple Icons (CC0),
+ * in the order the core lists the systems.
+ */
 object OsLogos {
-    val byKey: Map<String, Int> = emptyMap()
+    val byKey: Map<String, Int> = mapOf(
+        "ubuntu" to R.drawable.os_ubuntu,
+        "debian" to R.drawable.os_debian,
+        "fedora" to R.drawable.os_fedora,
+        "rhel" to R.drawable.os_rhel,
+        "centos" to R.drawable.os_centos,
+        "rocky" to R.drawable.os_rocky,
+        "almalinux" to R.drawable.os_almalinux,
+        "arch" to R.drawable.os_arch,
+        "alpine" to R.drawable.os_alpine,
+        "suse" to R.drawable.os_suse,
+        "gentoo" to R.drawable.os_gentoo,
+        "kali" to R.drawable.os_kali,
+        "manjaro" to R.drawable.os_manjaro,
+        "raspbian" to R.drawable.os_raspbian,
+        "linux" to R.drawable.os_linux,
+        "macos" to R.drawable.os_macos,
+        "windows" to R.drawable.os_windows,
+        "freebsd" to R.drawable.os_freebsd,
+        "openbsd" to R.drawable.os_openbsd,
+        "netbsd" to R.drawable.os_netbsd,
+    )
 }

@@ -35,6 +35,8 @@ JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
 
 - 终端模拟器：Termux 上游的测试，加上本仓库补的（`LineWrapTest`）；`TerminalSurface` 喂字节、读屏幕：双宽字符、断开说明、粘贴、改尺寸、OSC 52 只写剪贴板、不回答读取。
 - 主机库和终端会话用真的 `Core`，数据在临时文件夹、钥匙串在内存（`MemoryKeychain`）：主机密码和代理密码只进钥匙串、数据文件夹里找不到；主机树和搜索、拖动排序、复制命名、分组嵌套和删除、跳板不能经过主机自己；连一个没人监听的本机端口，断开的原因是「连接被拒绝」那一句，Enter 重连、Space 关闭。
+- 凭据：密码和口令只进钥匙串；粘贴的私钥连同公钥保存，公钥当私钥贴进来不收；生成的密钥可以加口令，保留原密钥时也能改口令；删掉凭据后，用它的主机保留用户名、改问密码；搜索按名称、用户名、种类找。
+- 系统图标和核心给的系统一一对应（`HostMarkTest`）：每个 `HostOs.key` 都有 `os_<key>` 图标，没有多余的。
 - 中英两份文案的键、复数和占位符一致（`StringsTest`）。
 
 `ServerTests` 连真的 SSH 服务器，只在给了服务器时跑：信任主机密钥、密码问答、命令输出出现在终端屏幕上、检查连接、断开后 Enter 重连；密钥凭据登录（服务器要信任 `Support.kt` 里的测试密钥 `TEST_KEY`，和 iOS 的是同一把）；给了目标机时经 SSH 跳板连它，再给了 SOCKS5 代理时经代理连它。用 Docker 起一台跳板和一台只在 Docker 网络里的目标机，再经跳板开一个 SOCKS5 代理（密码 `shellrs-test`）：
@@ -70,10 +72,11 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 ## 目录
 
 - `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接）、`AppModel`（主机、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（底部标签、盖在上面的终端页）、设置页、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
-- `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机列表、主机表单（认证、跳板、代理、分组）、分组表单、主机标记（`HostMark`）。
-- `…/credentials`：凭据页（第 2 阶段）。
+- `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机列表、主机表单（认证、跳板、代理、分组）、分组表单、主机标记（`HostMark`：系统图标加品牌色，认不出系统时用名称首字）。
+- `…/credentials`：凭据列表（搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
 - `…/terminal`：`TerminalSession`（连接、问答、终端的事件）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、打开的终端列表。
 - `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`），删除前说的连带，大小、时长、权限的格式。
+- `app/src/main/res/drawable/os_<key>.xml`：系统图标，从电脑版的 `assets/icons/os` 转成 VectorDrawable，按核心的 `HostOs.key` 命名（Simple Icons，CC0）；核心加了系统就照样补一个。
 - `app/src/main/res/values`：中文文案（源语言，也是兜底），`values-en` 是英文。
 - `core`：核心的 Android library，生成的接口和 `jniLibs` 由 `scripts/build-core.sh` 放进来；`core-revision` 记着对应的 shell-rs 提交。
 - `terminal`：Termux 两个模块的副本，改了什么见 `terminal/UPSTREAM.md`。

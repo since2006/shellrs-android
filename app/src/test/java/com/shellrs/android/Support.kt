@@ -107,6 +107,9 @@ s20chu7Z2S1c7Pj3B8F1AAAADHNoZWxscnMtdGVzdAE=
 -----END OPENSSH PRIVATE KEY-----
 """
 
+/** [TEST_KEY]'s public key, without its comment. */
+const val TEST_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFt1RMfeVGPOwxKiOBQ5XPK+s20chu7Z2S1c7Pj3B8F1"
+
 /** A port on this computer nothing listens on. */
 fun closedPort(): Int = ServerSocket(0).use { it.localPort }
 

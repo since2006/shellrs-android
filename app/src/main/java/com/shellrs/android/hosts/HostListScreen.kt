@@ -2,7 +2,6 @@ package com.shellrs.android.hosts
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
@@ -34,7 +30,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,38 +37,31 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
+import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
+import com.shellrs.android.app.SearchBar
+import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.deletingGroup
 import com.shellrs.android.describe.deletingHost
@@ -81,7 +69,6 @@ import com.shellrs.core.Dependents
 import com.shellrs.core.Group
 import com.shellrs.core.Host
 import com.shellrs.core.TreeNode
-import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -209,7 +196,7 @@ fun HostListScreen(model: AppModel) {
     Scaffold(
         topBar = {
             if (searchShown) {
-                SearchBar(query, onQuery = { query = it }, onClose = {
+                SearchBar(query, stringResource(R.string.hosts_search), onQuery = { query = it }, onClose = {
                     query = ""
                     searchShown = false
                 })
@@ -324,43 +311,6 @@ fun HostListScreen(model: AppModel) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    TopAppBar(
-        navigationIcon = {
-            IconButton(onClick = onClose) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cancel))
-            }
-        },
-        title = {
-            TextField(
-                value = query,
-                onValueChange = onQuery,
-                placeholder = { Text(stringResource(R.string.hosts_search)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-        },
-        actions = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQuery("") }) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.hosts_clear_search))
-                }
-            }
-        },
-    )
-    LaunchedEffect(Unit) { focus.requestFocus() }
-}
-
 private fun LazyListScope.header(title: Int) {
     item(key = "header-$title") {
         Text(
@@ -369,63 +319,6 @@ private fun LazyListScope.header(title: Int) {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
         )
-    }
-}
-
-@Composable
-private fun MenuItem(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, destructive: Boolean = false, onClick: () -> Unit) {
-    val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    DropdownMenuItem(
-        text = { Text(stringResource(label), color = color) },
-        leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
-        onClick = onClick,
-    )
-}
-
-/**
- * A row that swipes: toward the start to delete (asked first), toward the end to edit. Either
- * swipe springs back once it has asked.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SwipeRow(onDelete: () -> Unit, onEdit: () -> Unit, content: @Composable () -> Unit) {
-    val state = rememberSwipeToDismissBoxState()
-    val scope = rememberCoroutineScope()
-    SwipeToDismissBox(
-        state = state,
-        backgroundContent = {
-            val deleting = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
-            val editing = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        when {
-                            deleting -> MaterialTheme.colorScheme.errorContainer
-                            editing -> MaterialTheme.colorScheme.primaryContainer
-                            else -> Color.Transparent
-                        },
-                    )
-                    .padding(horizontal = 24.dp),
-                contentAlignment = if (deleting) Alignment.CenterEnd else Alignment.CenterStart,
-            ) {
-                if (deleting) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
-                } else if (editing) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
-                }
-            }
-        },
-        onDismiss = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.EndToStart -> onDelete()
-                SwipeToDismissBoxValue.StartToEnd -> onEdit()
-                SwipeToDismissBoxValue.Settled -> {}
-            }
-            scope.launch { state.reset() }
-        },
-    ) {
-        Surface { content() }
     }
 }
 
