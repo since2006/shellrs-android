@@ -3,6 +3,8 @@ package com.shellrs.android.app
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.os.PersistableBundle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -523,7 +525,24 @@ fun goodColor(): Color =
 fun warningColor(): Color =
     if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFFE65100) else Color(0xFFFFB74D)
 
-/** Text on the clipboard, nothing secret: a public key or a path, shown as the system shows what is copied. */
-fun copyText(context: Context, text: String) {
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ShellRS", text))
+/**
+ * Text on the clipboard, shown as the system shows what is copied: a public key or a path. A
+ * [sensitive] one, such as a setup code, is marked so that the system does not show it (Android 13
+ * on) in the preview of what was copied.
+ */
+fun copyText(context: Context, text: String, sensitive: Boolean = false) {
+    val clip = ClipData.newPlainText("ShellRS", text)
+    if (sensitive) {
+        clip.description.extras = PersistableBundle().apply { putBoolean(IS_SENSITIVE, true) }
+    }
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+}
+
+/** `ClipDescription.EXTRA_IS_SENSITIVE`, which older versions take as well and leave alone. */
+private const val IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
+/** Text handed to another app the system offers, to send or keep. */
+fun shareText(context: Context, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(send, null))
 }

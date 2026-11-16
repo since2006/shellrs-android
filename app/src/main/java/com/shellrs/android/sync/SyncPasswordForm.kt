@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
  */
 class PasswordStep(
     val purpose: Purpose,
-    /** Where sync is set up or joined; null to change the password. */
+    /** Where sync is set up or joined; null to change the password, and for a setup code, which says where. */
     val location: SyncLocation?,
     /** The server's or the bucket's login, typed the step before; null for the one the keychain keeps. */
     val login: String?,
@@ -63,6 +63,12 @@ class PasswordStep(
         data object Create : Purpose
 
         data class Join(val reason: JoinReason) : Purpose
+
+        /**
+         * Join the sync this setup code is of: the place and the login are in the code, which the
+         * password opens. Not a data class: to one who knows the password the code is the login.
+         */
+        class Code(val code: String) : Purpose
 
         /** 更换同步密码. */
         data object Change : Purpose
@@ -96,7 +102,7 @@ fun SyncPasswordForm(sync: SyncModel, scope: CoroutineScope, step: PasswordStep,
     var failure by remember { mutableStateOf<String?>(null) }
     val purpose = step.purpose
     // It takes a new password, typed twice.
-    val isNew = purpose !is PasswordStep.Purpose.Join
+    val isNew = purpose is PasswordStep.Purpose.Create || purpose is PasswordStep.Purpose.Change
 
     fun commit() {
         val problem = if (isNew) checkNewSyncPassword(password, repeated) else checkSyncPassword(password)
@@ -116,6 +122,7 @@ fun SyncPasswordForm(sync: SyncModel, scope: CoroutineScope, step: PasswordStep,
                         password,
                         fresh = purpose.reason != JoinReason.NEW_PASSWORD,
                     )
+                    is PasswordStep.Purpose.Code -> sync.join(purpose.code, password)
                     PasswordStep.Purpose.Change -> sync.changePassword(password)
                 }
                 close()
@@ -136,6 +143,7 @@ fun SyncPasswordForm(sync: SyncModel, scope: CoroutineScope, step: PasswordStep,
                     JoinReason.NEW_PASSWORD -> R.string.password_title_new
                     JoinReason.RESET -> R.string.password_title_reset
                 }
+                is PasswordStep.Purpose.Code -> R.string.password_title_join
                 PasswordStep.Purpose.Change -> R.string.password_title_change
             },
         ),
@@ -144,6 +152,7 @@ fun SyncPasswordForm(sync: SyncModel, scope: CoroutineScope, step: PasswordStep,
                 PasswordStep.Purpose.Create -> R.string.password_commit_create
                 is PasswordStep.Purpose.Join ->
                     if (purpose.reason == JoinReason.NEW_PASSWORD) R.string.password_commit_continue else R.string.password_commit_join
+                is PasswordStep.Purpose.Code -> R.string.password_commit_join
                 PasswordStep.Purpose.Change -> R.string.password_commit_change
             },
         ),
@@ -162,6 +171,7 @@ fun SyncPasswordForm(sync: SyncModel, scope: CoroutineScope, step: PasswordStep,
                         JoinReason.NEW_PASSWORD -> R.string.password_about_new
                         JoinReason.RESET -> R.string.password_about_reset
                     }
+                    is PasswordStep.Purpose.Code -> R.string.password_about_code
                     PasswordStep.Purpose.Change -> R.string.password_about_change
                 },
             ),
@@ -191,7 +201,7 @@ fun SyncPasswordForm(sync: SyncModel, scope: CoroutineScope, step: PasswordStep,
                 stringResource(
                     when (purpose) {
                         PasswordStep.Purpose.Create -> R.string.password_working_create
-                        is PasswordStep.Purpose.Join -> R.string.password_working_join
+                        is PasswordStep.Purpose.Join, is PasswordStep.Purpose.Code -> R.string.password_working_join
                         PasswordStep.Purpose.Change -> R.string.password_working_change
                     },
                 ),
@@ -222,7 +232,7 @@ fun SyncPasswordForm(sync: SyncModel, scope: CoroutineScope, step: PasswordStep,
         title = stringResource(
             when (purpose) {
                 PasswordStep.Purpose.Create -> R.string.password_failed_create
-                is PasswordStep.Purpose.Join -> R.string.password_failed_join
+                is PasswordStep.Purpose.Join, is PasswordStep.Purpose.Code -> R.string.password_failed_join
                 PasswordStep.Purpose.Change -> R.string.password_failed_change
             },
         ),

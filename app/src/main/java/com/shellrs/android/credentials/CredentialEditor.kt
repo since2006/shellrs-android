@@ -57,6 +57,7 @@ import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SegmentedChoice
 import com.shellrs.android.app.copyText
 import com.shellrs.android.app.goodColor
+import com.shellrs.android.app.shareText
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.hosts.label
 import com.shellrs.core.Credential
@@ -396,17 +397,12 @@ fun PublicKey(key: String) {
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
-            TextButton(onClick = { share(context, key) }) {
+            TextButton(onClick = { shareText(context, key) }) {
                 Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.public_key_share), modifier = Modifier.padding(start = 8.dp))
             }
         }
     }
-}
-
-private fun share(context: Context, publicKey: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, publicKey)
-    context.startActivity(Intent.createChooser(send, null))
 }
 
 private fun check(text: String): Pasted? {

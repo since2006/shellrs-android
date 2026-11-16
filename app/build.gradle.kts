@@ -104,6 +104,11 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.reorderable)
     implementation(libs.kotlinx.serialization.json)
+    // Setup codes: ZXing makes and reads the QR code, CameraX gives it the frames (no Google services needed)
+    implementation(libs.zxing.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.compose)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

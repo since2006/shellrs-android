@@ -288,6 +288,19 @@ class SyncModel(
         joined()
     }
 
+    /** Join the sync a setup code is of, with its sync password, then sync: the place and the login come out of the code. */
+    suspend fun join(code: String, password: String) {
+        job { service.joinWithSetupCode(code, password) }
+        joined()
+    }
+
+    /**
+     * The setup code of this sync, for another device to join with: where sync goes and the login to
+     * it, sealed with the sync password. It only reads the place, beside a round as well. Never
+     * logged: to one who knows the password, it is the login.
+     */
+    suspend fun setupCode(): String = service.setupCode()
+
     /** Sign in anew to where sync goes, then sync. */
     suspend fun changeLogin(location: SyncLocation, login: String) {
         job { service.changeLogin(location, login) }

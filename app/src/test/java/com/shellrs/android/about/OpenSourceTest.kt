@@ -21,6 +21,7 @@ class OpenSourceTest {
         for (shipped in listOf(
             "Termux", "russh", "tokio", "uniffi", "jni", "rustls-platform-verifier-android", "Simple Icons",
             "net.java.dev.jna:jna", "androidx.core:core", "androidx.work:work-runtime", "sh.calvin.reorderable:reorderable",
+            "com.google.zxing:core", "androidx.camera:camera-core",
         )) {
             assertTrue("$shipped is not listed", shipped in names)
         }

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
@@ -70,6 +71,12 @@ private sealed interface SyncSheet {
     data class SignIn(val location: SyncLocation) : SyncSheet
 
     class Password(val step: PasswordStep) : SyncSheet
+
+    /** 同步配置码: this sync's, to join another device with. */
+    data object ShowCode : SyncSheet
+
+    /** 用配置码加入同步: scanned or pasted, then the sync password. */
+    data object JoinWithCode : SyncSheet
 }
 
 /** A job that failed, in words. */
@@ -161,11 +168,24 @@ fun SyncScreen(model: AppModel, onBack: () -> Unit) {
             val location = sync.location
             if (location == null) {
                 SetUp { sheet = SyncSheet.SetUp(it) }
+                // A group of its own, not among the ways to set sync up (as the desktop has it).
+                HorizontalDivider(Modifier.padding(top = 8.dp))
+                SettingsHeader(stringResource(R.string.sync_setup_code))
+                OptionRow(
+                    stringResource(R.string.sync_code_join),
+                    stringResource(R.string.sync_code_join_detail),
+                    Icons.Outlined.QrCodeScanner,
+                ) { sheet = SyncSheet.JoinWithCode }
             } else {
                 ThisDevice(sync, ::review)
                 HorizontalDivider()
                 Place(sync, location) { sheet = SyncSheet.SignIn(location) }
                 HorizontalDivider()
+                // Its own group, not with where sync goes (as the desktop has it).
+                SettingsHeader(stringResource(R.string.sync_setup_code))
+                ActionRow(stringResource(R.string.sync_code_show), enabled = true) { sheet = SyncSheet.ShowCode }
+                Footer(stringResource(R.string.sync_code_show_note))
+                HorizontalDivider(Modifier.padding(top = 8.dp))
                 Others(sync) { removing = it }
                 HorizontalDivider()
                 SettingsHeader(stringResource(R.string.sync_password))
@@ -187,6 +207,8 @@ fun SyncScreen(model: AppModel, onBack: () -> Unit) {
         is SyncSheet.SetUp -> SyncLoginDialog(sync, model.scope, shown.kind, null, close)
         is SyncSheet.SignIn -> SyncLoginDialog(sync, model.scope, RemoteKind.of(shown.location), shown.location, close)
         is SyncSheet.Password -> SyncPasswordForm(sync, model.scope, shown.step, back = null, close = close)
+        SyncSheet.ShowCode -> SyncCodeShow(sync, close)
+        SyncSheet.JoinWithCode -> SyncCodeScan(sync, model.scope, close)
         null -> {}
     }
     if (confirmingRejoin) {
@@ -366,12 +388,17 @@ private fun DeviceRow(device: SyncDevice, remove: () -> Unit) {
             headlineContent = { Text(device.name) },
             supportingContent = {
                 Text(
-                    stringResource(
-                        R.string.sync_device_detail,
-                        Describe.platform(device.platform),
-                        device.appVersion,
-                        Format.date((device.lastWriteMs / 1000uL).toLong()),
-                    ),
+                    // Joined and never written since: no time to say, not 1970.
+                    if (device.lastWriteMs == 0uL) {
+                        stringResource(R.string.sync_device_detail_never, Describe.platform(device.platform), device.appVersion)
+                    } else {
+                        stringResource(
+                            R.string.sync_device_detail,
+                            Describe.platform(device.platform),
+                            device.appVersion,
+                            Format.date((device.lastWriteMs / 1000uL).toLong()),
+                        )
+                    },
                 )
             },
             modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { menu = true }),
