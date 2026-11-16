@@ -1,0 +1,278 @@
+package com.shellrs.android.app
+
+import com.shellrs.android.MemorySettings
+import com.shellrs.android.TestCore
+import com.shellrs.android.TestMain
+import com.shellrs.android.closedPort
+import com.shellrs.android.draft
+import com.shellrs.android.terminal.TerminalSession
+import com.shellrs.core.HostAuth
+import com.shellrs.core.SecretChange
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The terminals and the pages in either layout: a list of terminals in both, the one chosen shown
+ * over a narrow window's tabs or on a wide window's terminals' page, the credentials in the
+ * settings of a narrow one and in the sidebar of a wide one. As iOS's `AppModelTests`.
+ */
+class WideLayoutTest {
+    private val test = TestCore()
+    private val model = TestMain.run { AppModel(test.core, MemorySettings(), test.scope, test.files, "Test") }
+
+    @After
+    fun tearDown() = test.close()
+
+    /** Opens a terminal on each of [names], saved on a port nothing listens on: what the list does does not need them connected. */
+    private suspend fun open(vararg names: String): List<TerminalSession> {
+        val port = closedPort()
+        val store = test.core.store()
+        for (name in names) {
+            val id = store.addHost(draft(name = name, port = port, auth = HostAuth.NoPassword), SecretChange.Keep, SecretChange.Keep)
+            model.connect(store.host(id)!!)
+        }
+        // As they are now: the model's own list changes as terminals close.
+        return model.sessions.toList()
+    }
+
+    private val front: String?
+        get() = model.shownSession?.host?.name
+
+    @Test
+    fun whatIsWide() {
+        assertFalse("a phone", AppLayout(411f, 891f).isWide)
+        assertFalse("a phone on its side", AppLayout(891f, 411f).isWide)
+        assertFalse("half a tablet", AppLayout(600f, 960f).isWide)
+        assertTrue("a tablet", AppLayout(800f, 1280f).isWide)
+        assertTrue("a foldable open", AppLayout(841f, 701f).isWide)
+        assertFalse(AppLayout(800f, 1280f).fitsThreeColumns)
+        assertTrue(AppLayout(800f, 1280f).fitsFilesBesideTerminal)
+        assertTrue(AppLayout(1280f, 800f).fitsThreeColumns)
+    }
+
+    @Test
+    fun closingTheShownTerminalGoesBackToTheList() = TestMain.run {
+        for (layout in listOf(AppLayout.COMPACT, WIDE)) {
+            model.updateLayout(layout)
+            val terminals = open("a", "b", "c")
+            assertEquals("c", front)
+            assertTrue(model.terminalShown)
+
+            // One not shown closes without changing the one shown.
+            model.close(terminals[0])
+            assertEquals("c", front)
+            assertTrue(model.terminalShown)
+            model.close(terminals[2])
+            assertNull(model.shownSession)
+            assertFalse(model.terminalShown)
+            assertEquals(listOf("b"), model.sessions.map { it.host.name })
+            model.close(terminals[1])
+        }
+    }
+
+    @Test
+    fun aWideWindowsTerminalsPageIsTheirListUntilOneIsShown() = TestMain.run {
+        model.updateLayout(WIDE)
+        val terminals = open("a", "b")
+        assertEquals(AppTab.TERMINALS, model.tab)
+        assertTrue(model.terminalShown)
+
+        // 收起: the list, the terminal still the one chosen and open.
+        model.hideTerminal()
+        assertFalse(model.terminalShown)
+        assertEquals(AppTab.TERMINALS, model.tab)
+        assertEquals("b", front)
+        // The files are for a terminal in sight.
+        model.toggleFiles()
+        assertFalse(model.showsFiles)
+        // Another page and back: still the list.
+        model.tab = AppTab.HOSTS
+        model.tab = AppTab.TERMINALS
+        assertFalse(model.terminalShown)
+
+        // A tap on one shows it; the page keeps it through another.
+        model.show(terminals[0])
+        assertEquals("a", front)
+        assertTrue(model.terminalShown)
+        model.tab = AppTab.STATUS
+        assertFalse(model.terminalShown)
+        model.tab = AppTab.TERMINALS
+        assertTrue(model.terminalShown)
+        // Shown from another page, even the one chosen already.
+        model.hideTerminal()
+        model.tab = AppTab.STATUS
+        model.show(terminals[0])
+        assertEquals(AppTab.TERMINALS, model.tab)
+        assertTrue(model.terminalShown)
+    }
+
+    @Test
+    fun aWideWindowOpensOnItsTerminalsAndShowsOneThere() = TestMain.run {
+        // 状态 has nothing to show: a narrow window opens on the hosts.
+        assertEquals(AppTab.HOSTS, model.tab)
+        model.updateLayout(WIDE)
+        // The start page, the hosts connected lately.
+        assertEquals(AppTab.TERMINALS, model.tab)
+        assertFalse(model.terminalShown)
+
+        // Connecting from another page brings the terminals' page forward.
+        model.tab = AppTab.STATUS
+        open("a")
+        assertEquals(AppTab.TERMINALS, model.tab)
+        assertTrue(model.terminalShown)
+
+        // Behind another page, the terminal is not given its files.
+        model.tab = AppTab.HOSTS
+        assertFalse(model.terminalShown)
+        model.toggleFiles()
+        assertFalse(model.showsFiles)
+        model.showsFiles = true
+        assertFalse(model.filesCoverTerminal)
+        model.showsFiles = false
+
+        // Once measured, a window keeps its page as it widens again.
+        model.tab = AppTab.STATUS
+        model.updateLayout(AppLayout.COMPACT)
+        model.updateLayout(WIDE)
+        assertEquals(AppTab.STATUS, model.tab)
+    }
+
+    @Test
+    fun narrowingFromAnotherPageLeavesTheTerminalBehindTheTabs() = TestMain.run {
+        model.updateLayout(WIDE)
+        val a = open("a")[0]
+        model.tab = AppTab.STATUS
+        model.updateLayout(AppLayout.COMPACT)
+        assertFalse(model.terminalPresented)
+        assertSame(a, model.shownSession)
+        assertEquals(AppTab.STATUS, model.tab)
+
+        // Shown over the tabs, it is the page a wide window widens to.
+        model.show(a)
+        model.tab = AppTab.HOSTS
+        model.updateLayout(WIDE)
+        assertEquals(AppTab.TERMINALS, model.tab)
+        model.updateLayout(AppLayout.COMPACT)
+        assertTrue(model.terminalPresented)
+        assertTrue(model.terminalCoversTabs)
+    }
+
+    @Test
+    fun theCredentialsAreInTheSettingsOfANarrowWindow() = TestMain.run {
+        model.updateLayout(WIDE)
+        model.tab = AppTab.CREDENTIALS
+        model.updateLayout(AppLayout.COMPACT)
+        assertEquals(AppTab.SETTINGS, model.tab)
+        assertTrue(model.showingCredentials)
+        model.updateLayout(WIDE)
+        assertEquals(AppTab.CREDENTIALS, model.tab)
+        assertFalse(model.showingCredentials)
+
+        // Sync stays where it was.
+        model.tab = AppTab.SETTINGS
+        model.showingSync = true
+        model.updateLayout(AppLayout.COMPACT)
+        model.updateLayout(WIDE)
+        assertEquals(AppTab.SETTINGS, model.tab)
+        assertTrue(model.showingSync)
+    }
+
+    @Test
+    fun syncsReviewOpensWhereTheWindowHasTheSettings() = TestMain.run {
+        for (layout in listOf(WIDE, AppLayout.COMPACT)) {
+            model.updateLayout(layout)
+            model.tab = AppTab.STATUS
+            model.showingSync = false
+            model.reviewSync()
+            assertEquals(AppTab.SETTINGS, model.tab)
+            assertTrue(model.showingSync)
+        }
+    }
+
+    @Test
+    fun theFilesShowBesideATerminalOfAWideWindow() = TestMain.run {
+        model.updateLayout(WIDE)
+        // The start page has no terminal to show the files of.
+        model.toggleFiles()
+        assertFalse(model.showsFiles)
+        val a = open("a")[0]
+        model.toggleFiles()
+        assertTrue(model.showsFiles)
+        model.toggleFiles()
+        assertFalse(model.showsFiles)
+
+        // Kept by host, as the desktop's right sidebar: a host connected after shows none, and
+        // another terminal of the first host's shows what its host had.
+        model.toggleFiles()
+        val b = open("b")[1]
+        assertFalse(model.showsFiles)
+        model.shownSession = a
+        assertTrue(model.showsFiles)
+        model.connect(a.host)
+        assertTrue(model.showsFiles)
+        model.shownSession = b
+        assertFalse(model.showsFiles)
+        model.toggleFiles()
+        model.shownSession = a
+        model.toggleFiles()
+        assertFalse(model.showsFiles)
+        model.shownSession = b
+        assertTrue(model.showsFiles)
+
+        // A narrow window shows them over the terminal, from its button: what a wide one would show stays.
+        model.updateLayout(AppLayout.COMPACT)
+        model.toggleFiles()
+        assertTrue(model.showsFiles)
+    }
+
+    @Test
+    fun foldingKeepsTheTerminalAndItsFiles() = TestMain.run {
+        // Too narrow for the sidebar, a terminal and its files together.
+        val folded = AppLayout(900f, 700f)
+        model.updateLayout(folded)
+        val session = open("a")[0]
+        val surface = session.surface
+        val files = session.openFiles(model.folders)
+        model.showsFiles = true
+        assertTrue(model.sidebarShown)
+        assertFalse(model.sidebarVisible)
+        // Made room for the files: put away by the window, not by the user.
+        model.setSidebarVisible(false)
+        assertTrue(model.sidebarShown)
+
+        repeat(5) {
+            model.updateLayout(AppLayout.COMPACT)
+            assertTrue(model.terminalPresented)
+            assertSame(session, model.shownSession)
+            assertTrue(model.showsFiles)
+            model.updateLayout(folded)
+        }
+        assertSame(surface, session.surface)
+        assertSame(files, session.openFiles(model.folders))
+
+        model.showsFiles = false
+        assertTrue(model.sidebarVisible)
+        // Shown again with the files beside the terminal and no room for all three: the files go.
+        model.showsFiles = true
+        model.setSidebarVisible(true)
+        assertFalse(model.showsFiles)
+        assertTrue(model.sidebarVisible)
+
+        model.updateLayout(AppLayout.COMPACT)
+        model.hideTerminal()
+        assertSame(session, model.shownSession)
+        assertFalse(model.terminalPresented)
+        model.show(session)
+        assertTrue(model.terminalPresented)
+    }
+
+    companion object {
+        /** A tablet on its side: room for the sidebar, a terminal and its files. */
+        val WIDE = AppLayout(1280f, 800f)
+    }
+}

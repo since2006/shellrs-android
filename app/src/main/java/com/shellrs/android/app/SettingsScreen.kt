@@ -66,27 +66,29 @@ fun SettingsScreen(model: AppModel) {
         return
     }
     val context = LocalContext.current
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }, navigationIcon = { SidebarButton(model) }) }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Shared by several hosts: a group of their own, first.
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.tab_credentials)) },
-                leadingContent = { Icon(Icons.Outlined.Key, contentDescription = null) },
-                trailingContent = {
-                    val count = model.hosts.credentials.size
-                    if (count > 0) {
-                        Text("$count")
-                    }
-                },
-                modifier = Modifier.clickable { model.showingCredentials = true },
-            )
-            Footer(stringResource(R.string.settings_credentials_note))
-            HorizontalDivider(Modifier.padding(top = 8.dp))
+            // Shared by several hosts: a group of their own, first. A wide window has them in its sidebar.
+            if (!model.isWide) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.tab_credentials)) },
+                    leadingContent = { Icon(Icons.Outlined.Key, contentDescription = null) },
+                    trailingContent = {
+                        val count = model.hosts.credentials.size
+                        if (count > 0) {
+                            Text("$count")
+                        }
+                    },
+                    modifier = Modifier.clickable { model.showingCredentials = true },
+                )
+                Footer(stringResource(R.string.settings_credentials_note))
+                HorizontalDivider(Modifier.padding(top = 8.dp))
+            }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.sync_title)) },
                 leadingContent = { Icon(Icons.Outlined.CloudSync, contentDescription = null) },

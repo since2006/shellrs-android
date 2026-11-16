@@ -61,6 +61,7 @@ import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SearchBar
+import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.deletingGroup
@@ -203,6 +204,7 @@ fun HostListScreen(model: AppModel) {
             } else {
                 TopAppBar(
                     title = { Text(stringResource(R.string.tab_hosts)) },
+                    navigationIcon = { SidebarButton(model) },
                     actions = {
                         if (!isEmpty) {
                             TextButton(onClick = { sorting = !sorting }) {

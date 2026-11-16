@@ -101,6 +101,7 @@ import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.Footer
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
+import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.HostRow
@@ -138,7 +139,7 @@ fun StatusScreen(model: AppModel) {
  */
 @Composable
 fun StatusPage(model: AppModel, monitor: HostMonitor? = null) {
-    val covered = model.shownSession != null
+    val covered = model.terminalCoversTabs
     DisposableEffect(covered, monitor) {
         if (!covered) {
             model.status.pageAppeared()
@@ -150,15 +151,6 @@ fun StatusPage(model: AppModel, monitor: HostMonitor? = null) {
                 model.status.pageDisappeared()
             }
         }
-    }
-}
-
-/** Opens a terminal on [host], as a tap on it in the hosts does; why not otherwise. */
-fun AppModel.openTerminal(host: Host, failed: (String) -> Unit) {
-    try {
-        connect(host)
-    } catch (e: Exception) {
-        failed(Describe.store(e))
     }
 }
 
@@ -179,6 +171,7 @@ private fun StatusList(model: AppModel) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_status)) },
+                navigationIcon = { SidebarButton(model) },
                 actions = {
                     if (status.candidates.isNotEmpty()) {
                         IconButton(onClick = { choosing = true }) {
@@ -279,7 +272,8 @@ private fun StatusCard(model: AppModel, host: Host, monitor: HostMonitor, onFail
                     .clip(shape)
                     .combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
             ) {
-                HostStatusCard(model, monitor, Modifier.padding(16.dp), onFailure = onFailure)
+                // Its rings a little bigger where there is room: a wide window's grid.
+                HostStatusCard(model, monitor, Modifier.padding(16.dp), ring = if (model.isWide) 56.dp else 48.dp, onFailure = onFailure)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 MenuItem(R.string.hosts_connect, Icons.Outlined.Terminal) {
@@ -404,7 +398,7 @@ fun HostStatusCard(model: AppModel, monitor: HostMonitor, modifier: Modifier = M
         }
     }
     if (showsProcesses) {
-        ProcessSheet(model, monitor) { showsProcesses = false }
+        ProcessSheet(model, monitor, asDialog = model.isWide) { showsProcesses = false }
     }
 }
 

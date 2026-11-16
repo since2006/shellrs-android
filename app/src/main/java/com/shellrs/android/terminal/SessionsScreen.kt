@@ -43,6 +43,7 @@ import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.MenuItem
+import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.app.warningColor
 import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.title
@@ -51,7 +52,7 @@ import com.shellrs.android.hosts.title
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(model: AppModel) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) }, navigationIcon = { SidebarButton(model) }) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             if (model.sessions.isEmpty()) {
                 EmptyState(
@@ -102,7 +103,7 @@ private fun SessionButton(model: AppModel, session: TerminalSession) {
     Box {
         SessionRow(
             session,
-            Modifier.combinedClickable(onClick = { model.shownSession = session }, onLongClick = { menu = true }),
+            Modifier.combinedClickable(onClick = { model.show(session) }, onLongClick = { menu = true }),
         )
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (session.isClosed) {

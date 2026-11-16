@@ -6,6 +6,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -22,54 +26,83 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.shellrs.android.R
+import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.attention
 import com.shellrs.android.hosts.HostListScreen
 import com.shellrs.android.status.StatusScreen
 import com.shellrs.android.terminal.SessionsScreen
 import com.shellrs.android.terminal.TerminalScreen
+import com.shellrs.android.terminal.TerminalWorkspace
 
-/** The app's tabs, with the terminal shown over them. */
+/**
+ * The window: the phone's tabs with the terminal shown over them, or, on a wide window, a sidebar of
+ * pages and the page chosen beside it, as an admin console. The layout follows the window's room,
+ * never the device's kind, and changes as it folds, unfolds or is resized. The page is at the same
+ * place in either, so what it holds stays: the terminals, the files, a form half filled.
+ */
 @Composable
 fun RootScreen(model: AppModel, settings: LocalSettings) {
     val tabs = rememberSaveableStateHolder()
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val measured = AppLayout(maxWidth.value, maxHeight.value)
+        SideEffect {
+            if (model.layout != measured) {
+                model.updateLayout(measured)
+            }
+        }
+        val wide = model.isWide
         Scaffold(
             bottomBar = {
-                NavigationBar {
-                    TabItem(model, AppTab.STATUS, R.string.tab_status, Icons.Outlined.Speed)
-                    TabItem(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
-                    TabItem(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, model.sessions.size)
-                    TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.sync.attention != null)
+                if (!wide) {
+                    NavigationBar {
+                        TabItem(model, AppTab.STATUS, R.string.tab_status, Icons.Outlined.Speed)
+                        TabItem(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
+                        TabItem(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, model.sessions.size)
+                        TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.sync.attention != null)
+                    }
                 }
             },
         ) { padding ->
-            Box(Modifier.padding(padding)) {
-                // Each tab keeps what it showed while another is in front, as iOS's tabs do.
-                tabs.SaveableStateProvider(model.tab) {
-                    when (model.tab) {
-                        AppTab.STATUS -> StatusScreen(model)
-                        AppTab.HOSTS -> HostListScreen(model)
-                        AppTab.TERMINALS -> SessionsScreen(model)
-                        AppTab.SETTINGS -> SettingsScreen(model)
+            Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                if (wide && model.sidebarVisible) {
+                    Sidebar(model)
+                    VerticalDivider()
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    // Each page keeps what it showed while another is in front, as iOS's tabs do.
+                    tabs.SaveableStateProvider(model.tab) {
+                        when (model.tab) {
+                            AppTab.STATUS -> StatusScreen(model)
+                            AppTab.HOSTS -> HostListScreen(model)
+                            AppTab.TERMINALS -> if (wide) TerminalWorkspace(model) else SessionsScreen(model)
+                            AppTab.CREDENTIALS -> CredentialListScreen(model)
+                            AppTab.SETTINGS -> SettingsScreen(model)
+                        }
                     }
                 }
             }
         }
-        model.shownSession?.let { session ->
-            BackHandler { model.shownSession = null }
+        // A wide window shows its terminal on the terminals' page.
+        val session = model.shownSession
+        if (!wide && model.terminalShown && session != null) {
+            BackHandler { model.hideTerminal() }
             TerminalScreen(model, session)
         }
     }
     AskForNotifications(model, settings)
-    SyncNotice(model)
+    if (!model.isWide) {
+        SyncNotice(model)
+    }
 }
 
 @Composable
@@ -109,7 +142,7 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(
 private fun SyncNotice(model: AppModel) {
     val sync = model.sync
     val notice = sync.notice
-    if (notice == null || sync.pageShown || model.shownSession != null) {
+    if (notice == null || sync.pageShown || model.terminalShown) {
         return
     }
     AlertDialog(

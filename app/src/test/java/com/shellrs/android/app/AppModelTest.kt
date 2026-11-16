@@ -80,7 +80,8 @@ class AppModelTest {
     /** The credentials are in the settings, as iOS has them: no tab of their own. */
     @Test
     fun theCredentialsAreInTheSettings() = TestMain.run {
-        assertEquals(listOf(AppTab.STATUS, AppTab.HOSTS, AppTab.TERMINALS, AppTab.SETTINGS), AppTab.entries)
+        // The credentials' page is a wide window's sidebar's only (see WideLayoutTest).
+        assertEquals(listOf(AppTab.STATUS, AppTab.HOSTS, AppTab.TERMINALS, AppTab.CREDENTIALS, AppTab.SETTINGS), AppTab.entries)
         model.tab = AppTab.SETTINGS
         model.showingCredentials = true
         model.showingCredentials = false

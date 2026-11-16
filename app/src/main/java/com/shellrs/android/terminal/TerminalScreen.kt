@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -61,12 +62,25 @@ import com.shellrs.android.files.FilesScreen
 import com.shellrs.android.hosts.title
 import com.termux.view.TerminalView
 
-/** A terminal over the whole screen, with its bar. It is dark whatever the system's appearance. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/** A terminal over the whole screen of a narrow window, with its bar; its files open over it. */
 @Composable
 fun TerminalScreen(model: AppModel, session: TerminalSession) {
-    val keys = remember(session) { ExtraKeysState() }
     var showingFiles by remember(session) { mutableStateOf(false) }
+    TerminalPane(model, session, filesShown = false, onFiles = { showingFiles = true })
+    // In the app's own appearance, not the terminal's.
+    if (showingFiles) {
+        FilesScreen(model, session.openFiles(model.folders)) { showingFiles = false }
+    }
+}
+
+/**
+ * A terminal with its bar: 收起 puts it away, back to the list; the folder shows its host's files
+ * ([filesShown] while they are). It is dark whatever the system's appearance.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun TerminalPane(model: AppModel, session: TerminalSession, filesShown: Boolean, onFiles: () -> Unit) {
+    val keys = remember(session) { ExtraKeysState() }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Scaffold(
             containerColor = Color.Black,
@@ -77,7 +91,7 @@ fun TerminalScreen(model: AppModel, session: TerminalSession) {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black),
                     navigationIcon = {
-                        IconButton(onClick = { model.shownSession = null }) {
+                        IconButton(onClick = model::hideTerminal) {
                             Icon(Icons.Default.ExpandMore, contentDescription = stringResource(R.string.terminal_hide))
                         }
                     },
@@ -85,10 +99,13 @@ fun TerminalScreen(model: AppModel, session: TerminalSession) {
                     actions = {
                         // The host's files, on the terminal's connection: once opened, still there for its transfers after it closed.
                         IconButton(
-                            onClick = { showingFiles = true },
+                            onClick = onFiles,
                             enabled = session.files != null || !session.isClosed,
                         ) {
-                            Icon(Icons.Outlined.Folder, contentDescription = stringResource(R.string.files_title))
+                            Icon(
+                                if (filesShown) Icons.Filled.Folder else Icons.Outlined.Folder,
+                                contentDescription = stringResource(R.string.files_title),
+                            )
                         }
                         TerminalMenu(model, session)
                     },
@@ -120,10 +137,6 @@ fun TerminalScreen(model: AppModel, session: TerminalSession) {
                 PromptDialog(prompt, session::answer)
             }
         }
-    }
-    // In the app's own appearance, not the terminal's.
-    if (showingFiles) {
-        FilesScreen(model, session.openFiles(model.folders)) { showingFiles = false }
     }
 }
 

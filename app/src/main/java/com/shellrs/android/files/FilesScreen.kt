@@ -1,5 +1,6 @@
 package com.shellrs.android.files
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +82,20 @@ sealed interface FilesPage {
  */
 @Composable
 fun FilesScreen(model: AppModel, files: FilesModel, onClose: () -> Unit) {
+    Files(model, files, onClose, beside = false)
+}
+
+/**
+ * The same beside the terminal, as a wide window shows them: the system's back goes up a folder or
+ * back from a page, and is the window's once at `/`.
+ */
+@Composable
+fun FilesPane(model: AppModel, files: FilesModel, onClose: () -> Unit) {
+    Files(model, files, onClose, beside = true)
+}
+
+@Composable
+private fun Files(model: AppModel, files: FilesModel, onClose: () -> Unit, beside: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pages = remember { mutableStateListOf<FilesPage>() }
@@ -119,15 +134,7 @@ fun FilesScreen(model: AppModel, files: FilesModel, onClose: () -> Unit) {
     // The system's Files app lists them again.
     LaunchedEffect(files.downloads) { DownloadsProvider.changed(context) }
 
-    Dialog(
-        onDismissRequest = ::back,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        DialogBars()
+    val content: @Composable () -> Unit = {
         val actions = FilesActions(
             close = onClose,
             show = { pages += it },
@@ -171,6 +178,22 @@ fun FilesScreen(model: AppModel, files: FilesModel, onClose: () -> Unit) {
                 },
                 dismissButton = { TextButton(onClick = { noApp = null }) { Text(stringResource(R.string.cancel)) } },
             )
+        }
+    }
+    if (beside) {
+        BackHandler(enabled = pages.isNotEmpty() || files.path.isNotEmpty(), onBack = ::back)
+        content()
+    } else {
+        Dialog(
+            onDismissRequest = ::back,
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnClickOutside = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            DialogBars()
+            content()
         }
     }
 }

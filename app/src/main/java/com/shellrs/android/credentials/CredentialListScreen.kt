@@ -56,6 +56,7 @@ import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SearchBar
+import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.app.copyText
 import com.shellrs.android.describe.Describe
@@ -111,6 +112,8 @@ fun CredentialListScreen(model: AppModel, onBack: (() -> Unit)? = null) {
                             IconButton(onClick = onBack) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                             }
+                        } else {
+                            SidebarButton(model)
                         }
                     },
                     actions = {

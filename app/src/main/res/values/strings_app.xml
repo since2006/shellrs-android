@@ -26,6 +26,8 @@
     <string name="tab_terminals">终端</string>
     <string name="tab_credentials">凭据</string>
     <string name="tab_settings">设置</string>
+    <string name="sidebar_hide">收起侧栏</string>
+    <string name="sidebar_show">显示侧栏</string>
 
     <string name="settings_terminal">终端</string>
     <string name="settings_credentials_note">用户名和密码或私钥，多台主机可以共用。</string>

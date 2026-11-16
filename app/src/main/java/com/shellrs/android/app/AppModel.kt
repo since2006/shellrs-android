@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.hosts.isSsh
@@ -17,11 +18,19 @@ import com.shellrs.core.StoreException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** The app's tabs. The credentials have none: they are in the settings. */
+/**
+ * What the window shows: a narrow one's tabs, or the page chosen in the sidebar of a wide one, as
+ * an admin console's menu. A narrow window has no tab for the credentials: they are in its settings.
+ */
 enum class AppTab {
     STATUS,
     HOSTS,
+
+    /** The terminals open, one of them shown in their place until 收起; on a wide window the hosts connected lately while none is open. */
     TERMINALS,
+
+    /** A wide window's only. */
+    CREDENTIALS,
     SETTINGS,
 }
 
@@ -91,8 +100,140 @@ class AppModel(
     val sessions: List<TerminalSession>
         get() = openSessions
 
-    /** The terminal shown over everything else, if any. */
-    var shownSession by mutableStateOf<TerminalSession?>(null)
+    private var chosen by mutableStateOf<TerminalSession?>(null)
+
+    /**
+     * The terminal chosen last: over the tabs of a narrow window, in the place of the list on a wide
+     * window's terminals' page.
+     */
+    var shownSession: TerminalSession?
+        get() = chosen
+        set(value) {
+            if (value !== chosen) {
+                chosen = value
+                terminalPresented = value != null
+                // A wide window shows it on its terminals' page.
+                if (isWide && value != null) {
+                    tab = AppTab.TERMINALS
+                }
+            }
+        }
+
+    /** Whether the terminal chosen is shown rather than the list of them, in either layout. The choice survives 收起 and changes of layout. */
+    var terminalPresented by mutableStateOf(false)
+
+    /** The window's room, measured by the root screen. */
+    var layout by mutableStateOf(AppLayout.COMPACT)
+        private set
+
+    /** Whether the window has been measured: the first time, a wide one opens on its terminals. */
+    private var laidOut = false
+
+    /** Whether the window is a wide one: a sidebar and the page chosen in it beside, rather than the phone's tabs. */
+    val isWide: Boolean
+        get() = layout.isWide
+
+    /** Whether a wide window shows its sidebar, as asked; hidden, the page has the width. */
+    var sidebarShown by mutableStateOf(true)
+        private set
+
+    /**
+     * The hosts whose files show beside their terminal on a wide window, while the app runs, as the
+     * desktop keeps its right sidebar: a terminal shown shows them if its host's were shown.
+     */
+    private var filesShown by mutableStateOf(emptySet<ULong>())
+
+    /** Whether the files of the terminal shown are shown beside it. */
+    var showsFiles: Boolean
+        get() = shownSession?.let { it.host.id in filesShown } ?: false
+        set(value) {
+            val host = shownSession?.host?.id ?: return
+            filesShown = if (value) filesShown + host else filesShown - host
+        }
+
+    /** The window measured: wide or narrow, the page stays the same one. */
+    fun updateLayout(layout: AppLayout) {
+        val wasWide = isWide
+        val first = !laidOut
+        laidOut = true
+        this.layout = layout
+        if (first && isWide) {
+            // As the desktop's start page: the hosts connected lately.
+            tab = AppTab.TERMINALS
+        } else if (wasWide && !isWide) {
+            // The terminal over the tabs only if it was the page shown.
+            terminalPresented = terminalPresented && shownSession != null && tab == AppTab.TERMINALS
+            if (tab == AppTab.CREDENTIALS) {
+                tab = AppTab.SETTINGS
+                showingCredentials = true
+            }
+        } else if (!wasWide && isWide) {
+            if (terminalPresented) {
+                tab = AppTab.TERMINALS
+            } else if (tab == AppTab.SETTINGS && showingCredentials) {
+                tab = AppTab.CREDENTIALS
+                showingCredentials = false
+            }
+        }
+    }
+
+    /** Shows [session] in the place of the list, as a tap on it does. */
+    fun show(session: TerminalSession) {
+        shownSession = session
+        terminalsForward()
+    }
+
+    /** 收起: back to the list, the terminal still chosen and connected. */
+    fun hideTerminal() {
+        terminalPresented = false
+    }
+
+    /** Whether the terminal chosen is in sight: over a narrow window's tabs, or on a wide window's terminals' page. */
+    val terminalShown: Boolean
+        get() = shownSession != null && terminalPresented && (!isWide || tab == AppTab.TERMINALS)
+
+    /** Whether the terminal covers the tabs, as on a narrow window: the pages under it are not in sight. */
+    val terminalCoversTabs: Boolean
+        get() = !isWide && terminalShown
+
+    /** Whether the sidebar is in sight: put away for the files where there is no room for both. */
+    val sidebarVisible: Boolean
+        get() = layout.showsSidebar(sidebarShown, showsFiles && terminalShown)
+
+    /** Whether the files take the whole window: a terminal and its files do not fit side by side. */
+    val filesCoverTerminal: Boolean
+        get() = showsFiles && terminalShown && !layout.fitsFilesBesideTerminal
+
+    /** The sidebar, shown or put away. Shown where there is no room for it beside the files, the files go. */
+    fun setSidebarVisible(visible: Boolean) {
+        // Making room for the files is for now, not a change of mind.
+        val filesBeside = showsFiles && terminalShown
+        if (!visible && filesBeside && !layout.fitsThreeColumns) {
+            return
+        }
+        if (visible && filesBeside && !layout.fitsThreeColumns) {
+            showsFiles = false
+        }
+        sidebarShown = visible
+    }
+
+    /** The files beside the terminal shown on a wide window. */
+    fun toggleFiles() {
+        if (isWide && terminalShown) {
+            showsFiles = !showsFiles
+        }
+    }
+
+    /** A terminal chosen is shown, even the one chosen already: over a narrow window's tabs, on a wide window's terminals' page. */
+    private fun terminalsForward() {
+        if (shownSession == null) {
+            return
+        }
+        terminalPresented = true
+        if (isWide) {
+            tab = AppTab.TERMINALS
+        }
+    }
 
     private var size by mutableFloatStateOf(settings.fontSize.takeIf { it in FONT_SIZES } ?: DEFAULT_FONT_SIZE)
 
@@ -133,8 +274,17 @@ class AppModel(
         val session = TerminalSession(host, core, scope)
         session.onClose = { close(session) }
         openSessions += session
-        shownSession = session
+        show(session)
         session.start()
+    }
+
+    /** Opens a terminal on [host], as a tap on it in the hosts does; [failed] says why not. */
+    fun openTerminal(host: Host, failed: (String) -> Unit) {
+        try {
+            connect(host)
+        } catch (e: Exception) {
+            failed(Describe.store(e))
+        }
     }
 
     /** The app started or came back to the foreground: the connections may have died while it was away, and sync may be due. */
@@ -164,7 +314,7 @@ class AppModel(
         }
     }
 
-    /** Ends [session] and forgets it; the terminal shown goes back to the list. */
+    /** Ends [session] and forgets it. Closing the terminal shown goes back to the list, in either layout. */
     fun close(session: TerminalSession) {
         if (!openSessions.remove(session)) {
             return

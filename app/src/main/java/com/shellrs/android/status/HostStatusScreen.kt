@@ -128,7 +128,7 @@ fun HostStatusScreen(model: AppModel, monitor: HostMonitor, onBack: () -> Unit) 
         }
     }
     if (showsProcesses) {
-        ProcessSheet(model, monitor) { showsProcesses = false }
+        ProcessSheet(model, monitor, asDialog = model.isWide) { showsProcesses = false }
     }
     ProblemDialog(failure) { failure = null }
 }
