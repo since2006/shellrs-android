@@ -25,6 +25,9 @@
     <string name="sync_other_place">You can sign in again only to the location sync uses.</string>
     <string name="sync_no_such_device">That device isn’t in sync.</string>
     <string name="sync_location_not_saved">Sync is set up, but where it goes couldn’t be saved, so it’s off the next time ShellRS opens: %1$s</string>
+    <string name="sync_bad_setup_code">That’s not a valid setup code. It may not have been copied whole.</string>
+    <string name="sync_setup_code_too_new">This setup code is from a newer ShellRS. Update to use it.</string>
+    <string name="sync_setup_code_wrong_password">That’s not the sync password, or the setup code was made before the password was changed.</string>
     <string name="storage_not_found">A file sync needs isn’t in the sync folder.</string>
     <string name="storage_precondition_failed">Another device just changed the files in the sync folder. Try again later.</string>
     <string name="storage_too_large">A file in the sync folder is unusually large.</string>

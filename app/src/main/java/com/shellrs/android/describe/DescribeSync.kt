@@ -43,6 +43,9 @@ fun Describe.sync(error: Throwable): String {
         is SyncFailure.OtherPlace -> w(R.string.sync_other_place)
         is SyncFailure.NoSuchDevice -> w(R.string.sync_no_such_device)
         is SyncFailure.LocationNotSaved -> w(R.string.sync_location_not_saved, error.detail)
+        is SyncFailure.BadSetupCode -> w(R.string.sync_bad_setup_code)
+        is SyncFailure.SetupCodeTooNew -> w(R.string.sync_setup_code_too_new)
+        is SyncFailure.SetupCodeWrongPassword -> w(R.string.sync_setup_code_wrong_password)
         is SyncFailure.Closed -> w(R.string.closed)
         is SyncFailure.Internal -> error.detail
     }

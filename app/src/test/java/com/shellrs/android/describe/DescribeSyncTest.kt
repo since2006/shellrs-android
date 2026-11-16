@@ -88,6 +88,7 @@ class DescribeSyncTest {
             SyncFailure.VaultReplaced(), SyncFailure.StateUnreadable("d"), SyncFailure.MassDelete(1u, 2u),
             SyncFailure.ReadOnly(9u), SyncFailure.Random(), SyncFailure.Password(PasswordProblem.MISMATCH),
             SyncFailure.OtherPlace(), SyncFailure.NoSuchDevice(), SyncFailure.LocationNotSaved("d"), SyncFailure.Closed(),
+            SyncFailure.BadSetupCode(), SyncFailure.SetupCodeTooNew(), SyncFailure.SetupCodeWrongPassword(),
         ) + listOf(
             StorageProblem.NotFound, StorageProblem.PreconditionFailed, StorageProblem.TooLarge, StorageProblem.Timeout,
             StorageProblem.Unauthorized, StorageProblem.Unavailable("d"), StorageProblem.Io("d"),
