@@ -169,6 +169,24 @@ class SyncModel(
         }
     }
 
+    /**
+     * The hold [goingToBackground] asked for has started ([SyncWorker]): it holds while a round
+     * runs, or one waits to run after a job. It asks for no hold of its own, being one: each would
+     * ask for the next, back to back for as long as the rounds fail and what changed stays. Nor
+     * does it run the round again when it has already ended, failed as it may have; only in a
+     * process that has run none, the one the system started again for it after stopping the app.
+     */
+    fun holdStarted() {
+        when {
+            round != null -> holding = true
+            holding -> {}
+            lastRoundAt == null && location != null && attention == null && service.status().hasChanges -> {
+                holding = true
+                startRound()
+            }
+        }
+    }
+
     /** The user agreed to the deletions the round would make. */
     fun allowMassDeletes() {
         allowMassDelete = true

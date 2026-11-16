@@ -208,4 +208,45 @@ class SyncModelTest {
         two.sync.cameForward()
         waitUntil("two has db") { two.hosts.hosts.size == 2 }
     }
+
+    @Test
+    fun theJobKeepingTheAppRunningAsksForNoOtherAndRunsTheRoundOnce() = TestMain.run {
+        setUpBoth()
+        // The server out of reach: every round fails at once, what changed still to go out.
+        val folder = File(location.path)
+        val aside = File(folder.path + ".aside")
+        check(folder.renameTo(aside))
+        folder.writeText("not a folder")
+        one.sync.editPause = Duration.INFINITE
+        one.addHost("db")
+        one.sync.goingToBackground()
+        assertEquals(1, one.holds)
+        waitUntil("the round failed") { !one.sync.holding }
+        assertTrue("${one.sync.phase}", one.sync.phase is SyncModel.Phase.Failed)
+        assertTrue(one.sync.service.status().hasChanges)
+
+        // The job that hold asked for starts after the round: it asks for no other (each would
+        // ask for the next, rounds back to back while the server is out of reach), nor runs the
+        // round again.
+        one.sync.holdStarted()
+        assertEquals(1, one.holds)
+        assertFalse(one.sync.syncing)
+        assertFalse(one.sync.holding)
+
+        // The system stopped the app before the round: the job, in a process started again for
+        // it, runs that round, holding for it, and still asks for no other.
+        check(folder.delete() && aside.renameTo(folder))
+        val restarted = SyncModel(one.test.core.sync(), "one", one.test.scope) { fail("the job asked for another") }
+        restarted.holdStarted()
+        assertTrue(restarted.holding)
+        assertTrue(restarted.syncing)
+        waitUntil("restarted let go") { !restarted.holding }
+        assertTrue("${restarted.phase}", restarted.phase is SyncModel.Phase.Synced)
+        assertFalse(restarted.service.status().hasChanges)
+        restarted.holdStarted()
+        assertFalse("once", restarted.syncing)
+
+        two.sync.cameForward()
+        waitUntil("two has db") { two.hosts.hosts.size == 2 }
+    }
 }

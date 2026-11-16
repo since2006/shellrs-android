@@ -41,7 +41,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             }
         }
         val sync = app.model?.sync ?: return@withContext Result.success()
-        sync.goingToBackground()
+        // Not goingToBackground: that asks for a hold, which is this job, and another would follow it.
+        sync.holdStarted()
         withTimeoutOrNull(HOLDING) {
             while (sync.holding) {
                 delay(POLL)
