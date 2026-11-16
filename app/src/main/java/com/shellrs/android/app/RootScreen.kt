@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -31,6 +32,7 @@ import com.shellrs.android.R
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.attention
 import com.shellrs.android.hosts.HostListScreen
+import com.shellrs.android.status.StatusScreen
 import com.shellrs.android.terminal.SessionsScreen
 import com.shellrs.android.terminal.TerminalScreen
 
@@ -42,6 +44,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
         Scaffold(
             bottomBar = {
                 NavigationBar {
+                    TabItem(model, AppTab.STATUS, R.string.tab_status, Icons.Outlined.Speed)
                     TabItem(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
                     TabItem(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, model.sessions.size)
                     TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.sync.attention != null)
@@ -52,6 +55,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
                 // Each tab keeps what it showed while another is in front, as iOS's tabs do.
                 tabs.SaveableStateProvider(model.tab) {
                     when (model.tab) {
+                        AppTab.STATUS -> StatusScreen(model)
                         AppTab.HOSTS -> HostListScreen(model)
                         AppTab.TERMINALS -> SessionsScreen(model)
                         AppTab.SETTINGS -> SettingsScreen(model)

@@ -38,7 +38,7 @@ JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
 - 凭据：密码和口令只进钥匙串；粘贴的私钥连同公钥保存，公钥当私钥贴进来不收；生成的密钥可以加口令，保留原密钥时也能改口令；删掉凭据后，用它的主机保留用户名、改问密码；搜索按名称、用户名、种类找。
 - 文件：传输队列一次跑一批，停下的那批占着队首直到继续或移出，丢失会话的那批停下、下次重新交给引擎；每种状态的文字；远程路径、名称校验、名称排序（数字按大小、不分大小写）；下载按服务器上的完整路径放进主机的文件夹，「同一份」看位置、大小和时间（到秒）；没连上时说原因、队列留着；选来上传的文件先拷一份，一批上去，结束时连拷贝一起清掉；读不了的选择说原因、不留东西；已下载的文件文件夹在前、不列隐藏文件和下载中的 `.filepart`。SFTP 的失败链在「自带原因」的那一节截止，服务器的原话只在多说了什么时显示（`DescribeSftpTest`）。
 - 同步：两个 `Core` 经同步文件夹（`SyncLocation.Folder`，不连网）同步，等待时间调短：一台保存的另一台自己拿到（改动后停一会儿同步、回到前台同步）；同步密码错了说「同步密码不对。」；别的设备改了同步密码后等这台输入新密码，期间改动、回到前台、进后台都不同步，输入后改动再出去；被别的设备移出后等用户同意重新加入；关闭后数据留着、不再同步、钥匙串里没有同步的密钥；进后台前有改动才要求保活，一轮只要一次，这一轮结束就放开。同步的文案：密码和登录信息的校验、存储的原话，每种失败和待处理事项在两种语言里各有各的话（`DescribeSyncTest`）。
-- 状态页的读数（`HostReadingTest`，样例同 iOS）：命令在各种登录 shell 下原样交给 `sh`（没有单引号、`!`、换行），只读负载时不起别的进程；样例输出读全（名字带空格和括号的进程、不算内核线程、容器挂进来的 `/etc/hosts` 不算磁盘），没要的部分不出现，没有 systemd 时没有「服务」这一节，不是 Linux 时说是什么系统；速率和上一次读数比，隔太久、计数回退不算；本机的 `sh` 在一份假的 `/proc` 上真跑一次命令，每节都在。状态页的主机（`StatusModelTest`）：按 publicId 存在本机，按主机列表的顺序，删掉的、Telnet 的不显示；没有页面开着不连；连没人监听的端口说「连接被拒绝」那一句，不进「最近连接」；详情页和进程浮窗按计数读详情。
+- 状态页的读数（`HostReadingTest`，样例同 iOS）：命令在各种登录 shell 下原样交给 `sh`（没有单引号、`!`、换行），只读负载时不起别的进程；样例输出读全（名字带空格和括号的进程、不算内核线程、容器挂进来的 `/etc/hosts` 不算磁盘），没要的部分不出现，没有 systemd 时没有「服务」这一节，不是 Linux 时说是什么系统；速率和上一次读数比，隔太久、计数回退不算；本机的 `sh` 在一份假的 `/proc` 上真跑一次命令，每节都在。状态页的主机（`StatusModelTest`）：按 publicId 存在本机，按主机列表的顺序，删掉的、Telnet 的不显示；没有页面开着不连；连没人监听的端口说「连接被拒绝」那一句，不进「最近连接」；详情页和进程浮窗按计数读详情。状态页的画法（`StatusPartsTest`）：每个核的细柱 100 核排成三行 34 根、手机宽度 128 核 4 行、核少时一行更宽，点到的是哪一根；卡片上的网速最多四个字符（999.5 B/s 进成 1 K/s），运行时长取最大的两个单位；选了主机后启动先到「状态」，翻过来的圆环下次启动还是翻着的（`AppModelTest`）。
 - 系统图标和核心给的系统一一对应（`HostMarkTest`）：每个 `HostOs.key` 都有 `os_<key>` 图标，没有多余的。
 - 中英两份文案的键、复数和占位符一致（`StringsTest`）。
 - 开源许可（`OpenSourceTest`）：`licenses.json` 和 AboutLibraries 插件给这个变体生成的清单合起来，有 Termux、russh、tokio、UniFFI、jni、JNA、AndroidX、Simple Icons，没有 shell-rs 自己的 crate、BOM 和 verifier 的 AAR（它作为 crate 列出），每一项都有许可证和全文；JNA 的 POM 列了 LGPL 和 Apache，取 Apache-2.0；按名称或许可证搜。
@@ -95,7 +95,7 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、打开的终端列表（登录在等回答的行尾有钥匙，长按断开或重新连接、关闭）。
 - `…/files`：`FilesModel`（SFTP 会话、浏览和改动、传输的先后、续传）、`TransferQueue`（批次和它们的状态）、`RemotePath`（远程路径、名称校验、排序）、`LocalFiles`（已下载的文件、上传前的拷贝）、文件页（`FilesScreen`：目录、文件简介、传输队列、已下载的文件、预览，传输问答）、`Opening`（交给别的 App 打开、分享，`FileProvider` 只给 `Downloads/`）、`DownloadsProvider`（系统「文件」App 里的 ShellRS，可读可删）。
 - `…/sync`：`SyncModel`（什么时候同步、等用户处理的事、建立和加入等操作）、`SyncWorker`（进后台前那一轮的保活）、云同步页、WebDAV / S3 的登录表单、同步密码（创建、加入、更换）。
-- `…/status`：状态页。`HostReading`（读数的一条命令和它的解析，`ReadingTracker` 和上一次读数比出速率）、`StatusModel`（选了哪些主机、什么时候连）和每台主机的 `HostMonitor`（`watchHost` 的连接、每 3 秒一次读数、最近 3 分钟的曲线）。
+- `…/status`：状态页。`HostReading`（读数的一条命令和它的解析，`ReadingTracker` 和上一次读数比出速率）、`StatusModel`（选了哪些主机、什么时候连）和每台主机的 `HostMonitor`（`watchHost` 的连接、每 3 秒一次读数、最近 3 分钟的曲线）；列表和卡片（`StatusScreen`：圆环、翻面、网速和负载，选择主机）、详情页（`HostStatusScreen`）、进程浮窗（`ProcessSheet`）、画图的零件（`StatusParts`：圆环、细条、每个核的细柱、曲线，颜色集中在 `StatusColors`）和数字格式（`StatusFormat`）。
 - `…/about`：开源许可（`OpenSource`：两份清单合成一份、搜索；许可证页）。
 - `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`，同步的在 `DescribeSync.kt`），删除前说的连带，大小、时长、权限的格式。
 - `app/src/main/res/drawable/os_<key>.xml`：系统图标，从电脑版的 `assets/icons/os` 转成 VectorDrawable，按核心的 `HostOs.key` 命名（Simple Icons，CC0）；核心加了系统就照样补一个。

@@ -70,6 +70,34 @@ class StatusModel(
     /** The monitors', made before them or after: they read it at each turn. */
     val timing = MonitorTiming()
 
+    private var load by mutableStateOf(settings.statusShowsLoad)
+    private var swap by mutableStateOf(settings.statusShowsSwap)
+    private var diskBusy by mutableStateOf(settings.statusShowsDiskBusy)
+
+    /** The load's three rings in the CPU's place, on every card: a tap on either swaps them, and it stays so. */
+    var showsLoad: Boolean
+        get() = load
+        set(value) {
+            load = value
+            settings.statusShowsLoad = value
+        }
+
+    /** The swap's ring in the memory's, so too: where there is swap. */
+    var showsSwap: Boolean
+        get() = swap
+        set(value) {
+            swap = value
+            settings.statusShowsSwap = value
+        }
+
+    /** How busy the disks are in the place of how full the main one is. */
+    var showsDiskBusy: Boolean
+        get() = diskBusy
+        set(value) {
+            diskBusy = value
+            settings.statusShowsDiskBusy = value
+        }
+
     /** Whether 状态 shows [host]. */
     fun isShown(host: Host): Boolean = host.publicId in shown
 

@@ -52,6 +52,9 @@ class MemorySettings : LocalSettings {
     override var askedForNotifications = false
     override var showHidden = false
     override var statusHosts = emptySet<String>()
+    override var statusShowsLoad = false
+    override var statusShowsSwap = false
+    override var statusShowsDiskBusy = false
 }
 
 /**

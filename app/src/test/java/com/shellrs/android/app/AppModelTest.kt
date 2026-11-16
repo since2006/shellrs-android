@@ -58,10 +58,29 @@ class AppModelTest {
         assertNull(model.shownSession)
     }
 
+    /** 状态 first, once it has hosts to show; the hosts until then. */
+    @Test
+    fun theAppStartsOnStatusOnceItHasHosts() = TestMain.run {
+        assertEquals(AppTab.HOSTS, model.tab)
+        val id = model.hosts.save(null, draft(name = "web", auth = HostAuth.NoPassword), SecretChange.Keep)
+        model.status.setShown(true, model.hosts.host(id)!!)
+        assertEquals(AppTab.STATUS, AppModel(test.core, settings, test.scope, test.files, "Test").tab)
+    }
+
+    /** All the cards' rings turn over together, and stay so at the next launch. */
+    @Test
+    fun theRingsStayTurnedOver() = TestMain.run {
+        model.status.showsLoad = true
+        model.status.showsDiskBusy = true
+        val again = AppModel(test.core, settings, test.scope, test.files, "Test").status
+        assertTrue(again.showsLoad && again.showsDiskBusy)
+        assertFalse(again.showsSwap)
+    }
+
     /** The credentials are in the settings, as iOS has them: no tab of their own. */
     @Test
     fun theCredentialsAreInTheSettings() = TestMain.run {
-        assertEquals(listOf(AppTab.HOSTS, AppTab.TERMINALS, AppTab.SETTINGS), AppTab.entries)
+        assertEquals(listOf(AppTab.STATUS, AppTab.HOSTS, AppTab.TERMINALS, AppTab.SETTINGS), AppTab.entries)
         model.tab = AppTab.SETTINGS
         model.showingCredentials = true
         model.showingCredentials = false

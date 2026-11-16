@@ -20,6 +20,7 @@
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
     <string name="launch_failed">ShellRS can’t start</string>
+    <string name="tab_status">Status</string>
     <string name="tab_hosts">Hosts</string>
     <string name="tab_terminals">Terminals</string>
     <string name="tab_credentials">Credentials</string>

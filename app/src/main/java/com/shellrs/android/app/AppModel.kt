@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 
 /** The app's tabs. The credentials have none: they are in the settings. */
 enum class AppTab {
+    STATUS,
     HOSTS,
     TERMINALS,
     SETTINGS,
@@ -37,6 +38,11 @@ interface LocalSettings {
 
     /** The public ids of the hosts 状态 shows: this device's choice, not synced. */
     var statusHosts: Set<String>
+
+    /** Whether 状态's cards show the load where the CPU is, the swap for the memory, how busy the disks are for how full. */
+    var statusShowsLoad: Boolean
+    var statusShowsSwap: Boolean
+    var statusShowsDiskBusy: Boolean
 }
 
 /**
@@ -59,7 +65,12 @@ class AppModel(
 
     /** 状态's hosts and their monitors. Its connections are not terminals: they never keep the app running. */
     val status = StatusModel(core, hosts, settings, scope)
-    var tab by mutableStateOf(AppTab.HOSTS)
+
+    /** 状态 first, once it has hosts to show; the hosts until then. */
+    var tab by mutableStateOf(if (status.shownHosts.isNotEmpty()) AppTab.STATUS else AppTab.HOSTS)
+
+    /** The host whose details 状态 shows over its list, by its public id. */
+    var statusHost by mutableStateOf<String?>(null)
 
     /** The sync page, over the settings. */
     var showingSync by mutableStateOf(false)

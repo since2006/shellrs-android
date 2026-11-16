@@ -21,6 +21,7 @@
     <string name="hide_password">隐藏密码</string>
 
     <string name="launch_failed">ShellRS 无法启动</string>
+    <string name="tab_status">状态</string>
     <string name="tab_hosts">主机</string>
     <string name="tab_terminals">终端</string>
     <string name="tab_credentials">凭据</string>
