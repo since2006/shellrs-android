@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
+import com.shellrs.android.app.Footer
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SettingsHeader
@@ -395,19 +396,6 @@ private fun ActionRow(text: String, enabled: Boolean, destructive: Boolean = fal
     ListItem(
         headlineContent = { Text(text, color = color) },
         modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
-    )
-}
-
-/** What a section says under it. */
-@Composable
-private fun Footer(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }
 

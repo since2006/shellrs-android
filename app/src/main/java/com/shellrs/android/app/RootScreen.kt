@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.shellrs.android.R
-import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.attention
 import com.shellrs.android.hosts.HostListScreen
@@ -46,7 +44,6 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
                 NavigationBar {
                     TabItem(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
                     TabItem(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, model.sessions.size)
-                    TabItem(model, AppTab.CREDENTIALS, R.string.tab_credentials, Icons.Outlined.Key)
                     TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.sync.attention != null)
                 }
             },
@@ -57,7 +54,6 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
                     when (model.tab) {
                         AppTab.HOSTS -> HostListScreen(model)
                         AppTab.TERMINALS -> SessionsScreen(model)
-                        AppTab.CREDENTIALS -> CredentialListScreen(model)
                         AppTab.SETTINGS -> SettingsScreen(model)
                     }
                 }

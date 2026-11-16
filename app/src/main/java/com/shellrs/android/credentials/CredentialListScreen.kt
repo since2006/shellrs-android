@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -66,12 +67,12 @@ import com.shellrs.core.CredentialKind
 import kotlinx.coroutines.launch
 
 /**
- * The 凭据 tab: the saved credentials, a username with a password or a private key that several
- * hosts share. Tap one to edit it.
+ * 凭据: the saved credentials, a username with a password or a private key that several hosts
+ * share. Tap one to edit it. Over the settings, it goes back to them with [onBack].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CredentialListScreen(model: AppModel) {
+fun CredentialListScreen(model: AppModel, onBack: (() -> Unit)? = null) {
     val hosts = model.hosts
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -105,6 +106,13 @@ fun CredentialListScreen(model: AppModel) {
             } else {
                 TopAppBar(
                     title = { Text(stringResource(R.string.tab_credentials)) },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                            }
+                        }
+                    },
                     actions = {
                         IconButton(onClick = { searchShown = true }) {
                             Icon(Icons.Default.Search, contentDescription = stringResource(R.string.credentials_search))

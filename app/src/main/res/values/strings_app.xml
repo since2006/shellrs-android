@@ -27,6 +27,7 @@
     <string name="tab_settings">设置</string>
 
     <string name="settings_terminal">终端</string>
+    <string name="settings_credentials_note">用户名和密码或私钥，多台主机可以共用。</string>
     <string name="settings_font_size">字号</string>
     <string name="settings_font_size_value">%1$d pt</string>
     <string name="settings_smaller">缩小</string>

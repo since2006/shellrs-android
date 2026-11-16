@@ -45,8 +45,8 @@
     <string name="host_credential_option">%1$s (%2$s)</string>
     <string name="host_credential_password_note">Logs in as %1$s with the password saved in the credential</string>
     <string name="host_credential_key_note">Logs in as %1$s with the private key ShellRS keeps</string>
-    <string name="host_no_credentials">No credentials yet. Create one in the Credentials tab</string>
-    <string name="host_no_password_credentials">No password credentials yet. Create one in the Credentials tab</string>
+    <string name="host_no_credentials">No credentials yet. Create one in Settings › Credentials</string>
+    <string name="host_no_password_credentials">No password credentials yet. Create one in Settings › Credentials</string>
     <string name="host_telnet_auto_login">Log in automatically</string>
     <string name="host_telnet_password_placeholder">Optional; type it after connecting if left empty</string>
     <string name="host_telnet_user_prompt">Username prompt</string>

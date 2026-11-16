@@ -1,7 +1,8 @@
 package com.shellrs.android.terminal
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +30,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,10 +42,12 @@ import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
+import com.shellrs.android.app.MenuItem
+import com.shellrs.android.app.warningColor
 import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.title
 
-/** The terminals open: tap one to show it, swipe to close it. */
+/** The terminals open: tap one to show it, swipe or hold it to close it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(model: AppModel) {
@@ -73,7 +84,7 @@ fun SessionsScreen(model: AppModel) {
                             },
                         ) {
                             Surface {
-                                SessionRow(session, Modifier.clickable { model.shownSession = session })
+                                SessionButton(model, session)
                             }
                         }
                     }
@@ -83,7 +94,40 @@ fun SessionsScreen(model: AppModel) {
     }
 }
 
-/** A terminal in the list: its host's mark, colored while it is online and gray otherwise. */
+/** A terminal in the list: a tap shows it, and holding it offers what the terminal's menu does. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SessionButton(model: AppModel, session: TerminalSession) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        SessionRow(
+            session,
+            Modifier.combinedClickable(onClick = { model.shownSession = session }, onLongClick = { menu = true }),
+        )
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (session.isClosed) {
+                MenuItem(R.string.terminal_reconnect, Icons.Default.Refresh) {
+                    menu = false
+                    session.start()
+                }
+            } else {
+                MenuItem(R.string.terminal_disconnect, Icons.Default.LinkOff) {
+                    menu = false
+                    session.disconnect()
+                }
+            }
+            MenuItem(R.string.close, Icons.Default.Close, destructive = true) {
+                menu = false
+                model.close(session)
+            }
+        }
+    }
+}
+
+/**
+ * A terminal in the list: its host's mark, colored while it is online and gray otherwise, and a
+ * key while its login waits for an answer.
+ */
 @Composable
 private fun SessionRow(session: TerminalSession, modifier: Modifier = Modifier) {
     val state = session.state
@@ -109,6 +153,9 @@ private fun SessionRow(session: TerminalSession, modifier: Modifier = Modifier) 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (session.prompt != null) {
+            Icon(Icons.Filled.Key, contentDescription = stringResource(R.string.sessions_waiting), tint = warningColor())
         }
     }
 }

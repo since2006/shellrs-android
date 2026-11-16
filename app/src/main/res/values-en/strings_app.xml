@@ -25,6 +25,7 @@
     <string name="tab_credentials">Credentials</string>
     <string name="tab_settings">Settings</string>
     <string name="settings_terminal">Terminal</string>
+    <string name="settings_credentials_note">A user name with a password or a private key, which several hosts can share.</string>
     <string name="settings_font_size">Font size</string>
     <string name="settings_font_size_value">%1$d pt</string>
     <string name="settings_smaller">Smaller</string>

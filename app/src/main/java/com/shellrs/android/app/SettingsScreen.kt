@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,10 +38,14 @@ import androidx.core.net.toUri
 import com.shellrs.android.BuildConfig
 import com.shellrs.android.R
 import com.shellrs.android.about.LicensesScreen
+import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.sync.SyncScreen
 
-/** The settings: sync, the terminal's text size, and what the app is. The sync and licenses pages open over them. */
+/**
+ * The settings: the credentials, sync, the terminal's text size, and what the app is. The
+ * credentials, sync and licenses pages open over them.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(model: AppModel) {
@@ -48,6 +53,11 @@ fun SettingsScreen(model: AppModel) {
     if (model.showingSync) {
         BackHandler { model.showingSync = false }
         SyncScreen(model) { model.showingSync = false }
+        return
+    }
+    if (model.showingCredentials) {
+        BackHandler { model.showingCredentials = false }
+        CredentialListScreen(model, onBack = { model.showingCredentials = false })
         return
     }
     if (showingLicenses) {
@@ -63,6 +73,20 @@ fun SettingsScreen(model: AppModel) {
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            // Shared by several hosts: a group of their own, first.
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.tab_credentials)) },
+                leadingContent = { Icon(Icons.Outlined.Key, contentDescription = null) },
+                trailingContent = {
+                    val count = model.hosts.credentials.size
+                    if (count > 0) {
+                        Text("$count")
+                    }
+                },
+                modifier = Modifier.clickable { model.showingCredentials = true },
+            )
+            Footer(stringResource(R.string.settings_credentials_note))
+            HorizontalDivider(Modifier.padding(top = 8.dp))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.sync_title)) },
                 leadingContent = { Icon(Icons.Outlined.CloudSync, contentDescription = null) },

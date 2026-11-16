@@ -16,6 +16,7 @@
     <string name="sessions_connecting">正在连接…</string>
     <string name="sessions_connected">已连接</string>
     <string name="sessions_connected_latency">已连接 · %1$s ms</string>
+    <string name="sessions_waiting">等待输入</string>
 
     <!-- 登录时的问答 -->
     <string name="prompt_unknown_host">首次连接此主机</string>

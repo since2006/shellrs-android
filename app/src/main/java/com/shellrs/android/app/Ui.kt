@@ -500,6 +500,19 @@ fun SwipeRow(
     }
 }
 
+/** What a section of a list says under it. */
+@Composable
+fun Footer(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
 /** The green iOS says something works in, dark on a light surface and light on a dark one. */
 @Composable
 fun goodColor(): Color =

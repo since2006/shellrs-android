@@ -48,8 +48,8 @@
     <string name="host_credential_option">%1$s（%2$s）</string>
     <string name="host_credential_password_note">以 %1$s 登录，使用凭据保存的密码</string>
     <string name="host_credential_key_note">以 %1$s 登录，使用 ShellRS 保存的私钥</string>
-    <string name="host_no_credentials">还没有凭据，可在「凭据」页新建</string>
-    <string name="host_no_password_credentials">还没有密码凭据，可在「凭据」页新建</string>
+    <string name="host_no_credentials">还没有凭据，可在「设置 › 凭据」新建</string>
+    <string name="host_no_password_credentials">还没有密码凭据，可在「设置 › 凭据」新建</string>
     <string name="host_telnet_auto_login">Telnet 自动登录</string>
     <string name="host_telnet_password_placeholder">可选，留空则连接后自己输入</string>
     <string name="host_telnet_user_prompt">用户名提示文本</string>

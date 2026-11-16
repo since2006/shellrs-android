@@ -14,6 +14,7 @@
     <string name="sessions_connecting">Connecting…</string>
     <string name="sessions_connected">Connected</string>
     <string name="sessions_connected_latency">Connected · %1$s ms</string>
+    <string name="sessions_waiting">Waiting for input</string>
     <string name="prompt_unknown_host">First connection to this host</string>
     <string name="prompt_host_key_changed">Server host key changed</string>
     <string name="prompt_ssh_login">SSH login</string>

@@ -16,11 +16,10 @@ import com.shellrs.core.StoreException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** The app's tabs. */
+/** The app's tabs. The credentials have none: they are in the settings. */
 enum class AppTab {
     HOSTS,
     TERMINALS,
-    CREDENTIALS,
     SETTINGS,
 }
 
@@ -57,6 +56,9 @@ class AppModel(
 
     /** The sync page, over the settings. */
     var showingSync by mutableStateOf(false)
+
+    /** The credentials, over the settings. */
+    var showingCredentials by mutableStateOf(false)
 
     init {
         hosts.onChange = { sync.storeChanged() }

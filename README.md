@@ -88,10 +88,10 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 
 ## 目录
 
-- `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接、进后台时同步）、`AppModel`（主机、同步、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（底部标签、盖在上面的终端页、同步的提示框）、设置页（云同步、终端字号、关于、开源许可）、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
+- `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接、进后台时同步）、`AppModel`（主机、同步、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（底部标签、盖在上面的终端页、同步的提示框）、设置页（凭据、云同步、终端字号、关于、开源许可）、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
 - `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机列表、主机表单（认证、跳板、代理、分组）、分组表单、主机标记（`HostMark`：系统图标加品牌色，认不出系统时用名称首字）。
-- `…/credentials`：凭据列表（搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
-- `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、打开的终端列表。
+- `…/credentials`：凭据列表（在「设置」里，不占标签；搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
+- `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、打开的终端列表（登录在等回答的行尾有钥匙，长按断开或重新连接、关闭）。
 - `…/files`：`FilesModel`（SFTP 会话、浏览和改动、传输的先后、续传）、`TransferQueue`（批次和它们的状态）、`RemotePath`（远程路径、名称校验、排序）、`LocalFiles`（已下载的文件、上传前的拷贝）、文件页（`FilesScreen`：目录、文件简介、传输队列、已下载的文件、预览，传输问答）、`Opening`（交给别的 App 打开、分享，`FileProvider` 只给 `Downloads/`）、`DownloadsProvider`（系统「文件」App 里的 ShellRS，可读可删）。
 - `…/sync`：`SyncModel`（什么时候同步、等用户处理的事、建立和加入等操作）、`SyncWorker`（进后台前那一轮的保活）、云同步页、WebDAV / S3 的登录表单、同步密码（创建、加入、更换）。
 - `…/about`：开源许可（`OpenSource`：两份清单合成一份、搜索；许可证页）。

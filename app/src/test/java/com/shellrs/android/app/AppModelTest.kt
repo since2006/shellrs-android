@@ -12,6 +12,7 @@ import com.shellrs.core.SecretChange
 import com.shellrs.core.StoreException
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -55,6 +56,18 @@ class AppModelTest {
         session.surface.screen.write(" ")
         assertTrue(model.sessions.isEmpty())
         assertNull(model.shownSession)
+    }
+
+    /** The credentials are in the settings, as iOS has them: no tab of their own. */
+    @Test
+    fun theCredentialsAreInTheSettings() = TestMain.run {
+        assertEquals(listOf(AppTab.HOSTS, AppTab.TERMINALS, AppTab.SETTINGS), AppTab.entries)
+        model.tab = AppTab.SETTINGS
+        model.showingCredentials = true
+        model.showingCredentials = false
+        // Back where they were opened from.
+        assertEquals(AppTab.SETTINGS, model.tab)
+        assertFalse(model.showingSync)
     }
 
     @Test
