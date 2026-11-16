@@ -50,6 +50,13 @@
     <string name="host_credential_key_note">以 %1$s 登录，使用 ShellRS 保存的私钥</string>
     <string name="host_no_credentials">还没有凭据，可在「设置 › 凭据」新建</string>
     <string name="host_no_password_credentials">还没有密码凭据，可在「设置 › 凭据」新建</string>
+    <string name="host_test">测试连接</string>
+    <string name="host_test_stop">停止</string>
+    <string name="host_test_note">用表单里现在的设置登录一次，不保存主机。</string>
+    <string name="host_test_connected">连接成功</string>
+    <string name="host_test_connected_latency">连接成功，延迟 %1$s ms</string>
+    <string name="host_show_on_status">在状态页面中显示</string>
+    <string name="host_show_on_status_note">在「状态」页查看这台主机的 CPU、内存、网络和磁盘，只支持 Linux 主机。只保存在这台设备上，不同步。</string>
     <string name="host_telnet_auto_login">Telnet 自动登录</string>
     <string name="host_telnet_password_placeholder">可选，留空则连接后自己输入</string>
     <string name="host_telnet_user_prompt">用户名提示文本</string>

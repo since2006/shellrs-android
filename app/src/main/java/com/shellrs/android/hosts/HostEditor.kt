@@ -1,14 +1,22 @@
 package com.shellrs.android.hosts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.NetworkCheck
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -17,14 +25,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,7 +52,9 @@ import com.shellrs.android.app.FormSection
 import com.shellrs.android.app.LabeledField
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SegmentedChoice
+import com.shellrs.android.app.goodColor
 import com.shellrs.android.describe.Describe
+import com.shellrs.android.terminal.PromptDialog
 import com.shellrs.core.CredentialKind
 import com.shellrs.core.Host
 import com.shellrs.core.HostAuth
@@ -51,6 +65,7 @@ import com.shellrs.core.HostRoute
 import com.shellrs.core.ProxyKind
 import com.shellrs.core.SavedSecret
 import com.shellrs.core.SecretChange
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** What the host form is for. */
@@ -143,6 +158,12 @@ private class HostForm(host: Host?, group: ULong?) {
         notes = notes.trim(),
     )
 
+    /** What the form logs in with: a change to any of it makes the last test's outcome stale. */
+    fun loginFields(): List<Any?> = listOf(
+        kind, address, port, user, auth, credential, password, routeKind, jumps.toList(),
+        proxyKind, proxyAddress, proxyPort, proxyUser, proxyPassword,
+    )
+
     /** The other protocol's usual port follows the switch. */
     fun switch(to: Kind) {
         if (port == defaultPort(kind).toString()) {
@@ -173,6 +194,31 @@ fun HostEditor(model: AppModel, subject: HostSubject, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val chooseCredential = stringResource(R.string.host_choose_credential)
     val proxyUserNeeded = stringResource(R.string.host_proxy_user_needed)
+    val test = remember { ConnectionTest(model.scope) }
+
+    /** Whether 状态 shows the host, once switched here; it says so as it did until then. */
+    var showsStatus by remember { mutableStateOf<Boolean?>(null) }
+
+    // What was tried is not what the form holds any more.
+    LaunchedEffect(form) {
+        snapshotFlow { form.loginFields() }.drop(1).collect { test.reset() }
+    }
+    DisposableEffect(test) {
+        onDispose { test.stop() }
+    }
+
+    fun runTest() {
+        if (form.auth == Auth.CREDENTIAL && form.credential == null) {
+            test.fail(chooseCredential)
+            return
+        }
+        test.run(
+            model.core,
+            host?.id,
+            form.draft(),
+            password = form.password.takeIf { form.auth == Auth.PASSWORD && it.isNotEmpty() },
+        )
+    }
 
     LaunchedEffect(host) {
         host ?: return@LaunchedEffect
@@ -198,7 +244,7 @@ fun HostEditor(model: AppModel, subject: HostSubject, onDone: () -> Unit) {
         saving = true
         scope.launch {
             try {
-                model.hosts.save(
+                val id = model.hosts.save(
                     host?.id,
                     form.draft(),
                     password = HostForm.change(form.password, form.savedPassword, form.auth == Auth.PASSWORD),
@@ -208,6 +254,10 @@ fun HostEditor(model: AppModel, subject: HostSubject, onDone: () -> Unit) {
                         form.routeKind == RouteKind.PROXY && form.proxyUser.isNotBlank(),
                     ),
                 )
+                // This device's own, taken once the host is saved: cancelling the form changes nothing.
+                showsStatus?.let { shows ->
+                    model.hosts.host(id)?.let { model.status.setShown(shows && it.isSsh, it) }
+                }
                 onDone()
             } catch (e: Exception) {
                 problem = Describe.store(e)
@@ -253,6 +303,17 @@ fun HostEditor(model: AppModel, subject: HostSubject, onDone: () -> Unit) {
             Kind.TELNET -> TelnetLogin(model, form)
         }
         Route(model, form, host)
+        if (form.kind == Kind.SSH) {
+            TestSection(test, ::runTest)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.host_show_on_status), modifier = Modifier.weight(1f))
+                Switch(
+                    checked = showsStatus ?: host?.let(model.status::isShown) ?: false,
+                    onCheckedChange = { showsStatus = it },
+                )
+            }
+            FormNote(stringResource(R.string.host_show_on_status_note))
+        }
         val groups = listOf<Pair<ULong?, String>>(null to stringResource(R.string.host_no_group)) +
             HostTree.groupOptions(model.hosts.groups).map { it.id to it.path }
         ChoiceField(stringResource(R.string.host_group), groups, form.group, { form.group = it })
@@ -269,6 +330,47 @@ fun HostEditor(model: AppModel, subject: HostSubject, onDone: () -> Unit) {
         }
     }
     ProblemDialog(problem, title = stringResource(R.string.cannot_save)) { problem = null }
+    test.prompt?.let { prompt ->
+        // Put away, the login is cancelled: the test with it.
+        key(prompt.id) { PromptDialog(prompt, test::answer) }
+    }
+}
+
+/** 测试连接, as the desktop's host form has it: log in with what the form holds, saving nothing. */
+@Composable
+private fun TestSection(test: ConnectionTest, onRun: () -> Unit) {
+    if (test.running) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(stringResource(R.string.sessions_connecting), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            TextButton(onClick = test::stop) { Text(stringResource(R.string.host_test_stop)) }
+        }
+    } else {
+        OutlinedButton(onClick = onRun) {
+            Icon(Icons.Outlined.NetworkCheck, contentDescription = null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.host_test))
+        }
+    }
+    when (val outcome = test.outcome) {
+        is ConnectionTest.Outcome.Connected -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = goodColor())
+            Text(
+                outcome.latency?.let { stringResource(R.string.host_test_connected_latency, it.toString()) }
+                    ?: stringResource(R.string.host_test_connected),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        is ConnectionTest.Outcome.Failed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            // A long press selects it, to copy.
+            SelectionContainer {
+                Text(outcome.reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        null -> Unit
+    }
+    FormNote(stringResource(R.string.host_test_note))
 }
 
 @Composable

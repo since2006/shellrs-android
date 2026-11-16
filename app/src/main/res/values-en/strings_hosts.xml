@@ -47,6 +47,13 @@
     <string name="host_credential_key_note">Logs in as %1$s with the private key ShellRS keeps</string>
     <string name="host_no_credentials">No credentials yet. Create one in Settings › Credentials</string>
     <string name="host_no_password_credentials">No password credentials yet. Create one in Settings › Credentials</string>
+    <string name="host_test">Test Connection</string>
+    <string name="host_test_stop">Stop</string>
+    <string name="host_test_note">Logs in once with the settings above, without saving the host.</string>
+    <string name="host_test_connected">Connected</string>
+    <string name="host_test_connected_latency">Connected, %1$s ms round trip</string>
+    <string name="host_show_on_status">Show on Status</string>
+    <string name="host_show_on_status_note">See this host’s CPU, memory, network and disks in the Status tab. Linux hosts only. Kept on this device, not synced.</string>
     <string name="host_telnet_auto_login">Log in automatically</string>
     <string name="host_telnet_password_placeholder">Optional; type it after connecting if left empty</string>
     <string name="host_telnet_user_prompt">Username prompt</string>

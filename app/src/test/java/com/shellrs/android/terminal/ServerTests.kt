@@ -10,6 +10,7 @@ import com.shellrs.android.files.PickedFile
 import com.shellrs.android.files.RemotePath
 import com.shellrs.android.files.TransferEntry
 import com.shellrs.android.files.isFolder
+import com.shellrs.android.hosts.ConnectionTest
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.status.HostMonitor
 import com.shellrs.android.status.HostReading
@@ -402,6 +403,27 @@ class ServerTests {
         val output = connection.exec(HostReading.command(ReadingParts(disks = true))).stdout.decodeToString()
         assertTrue(output, output.substringAfter("@@df\n").lines().any { it.startsWith("Filesystem") })
         connection.disconnect()
+    }
+
+    /**
+     * 测试连接 on the test server: the key asked about and trusted, the password as typed, in, and
+     * the round trip measured. Nothing is saved, and the typed password only lives in memory.
+     */
+    @Test
+    fun aTestLogsInOnceAndSavesNothing() = TestMain.run {
+        val server = TestServer.address!!
+        val connectionTest = ConnectionTest(test.scope)
+        connectionTest.run(test.core, null, draft(address = server.host, port = server.port, user = TestServer.user), TestServer.password)
+        waitUntil("the server's key is asked about") { connectionTest.prompt != null }
+        assertTrue("asked ${connectionTest.prompt?.kind}", connectionTest.prompt?.kind is PromptKind.UnknownHost)
+        connectionTest.answer(PromptReply.TrustAndSave)
+        waitUntil("the test ends", 30_000) { !connectionTest.running }
+        val outcome = connectionTest.outcome
+        assertTrue("$outcome", outcome is ConnectionTest.Outcome.Connected)
+        assertNotNull((outcome as ConnectionTest.Outcome.Connected).latency)
+        assertTrue(test.core.store().hosts().isEmpty())
+        assertTrue(test.core.store().recentHosts().isEmpty())
+        assertTrue(test.keychain.all.isEmpty())
     }
 
     /** A terminal on the test server, its password saved. */
