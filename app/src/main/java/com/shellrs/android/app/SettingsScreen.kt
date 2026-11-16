@@ -123,6 +123,8 @@ fun SettingsScreen(model: AppModel) {
                 headlineContent = { Text(stringResource(R.string.settings_version)) },
                 trailingContent = { Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") },
             )
+            // The copy from shellrs.com: checking for a newer one.
+            model.updates?.SettingsItem()
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_website)) },
                 trailingContent = { Text("shellrs.com") },

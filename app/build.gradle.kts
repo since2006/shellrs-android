@@ -1,10 +1,39 @@
 import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.aboutlibraries)
 }
+
+/**
+ * The release key, never in the repository: from the environment (a release workflow's secrets),
+ * else from keystore.properties beside this project (storeFile, storePassword, keyAlias,
+ * keyPassword). Both distributions are signed with it, so that a copy from one updates over the
+ * other; Google Play App Signing is given the same key. Without one, a release build is
+ * debug-signed, only to install it and check R8.
+ */
+val releaseKey: Map<String, String>? = run {
+    val environment = mapOf(
+        "storeFile" to System.getenv("SHELLRS_KEYSTORE"),
+        "storePassword" to System.getenv("SHELLRS_KEYSTORE_PASSWORD"),
+        "keyAlias" to System.getenv("SHELLRS_KEY_ALIAS"),
+        "keyPassword" to System.getenv("SHELLRS_KEY_PASSWORD"),
+    )
+    if (environment.values.all { !it.isNullOrEmpty() }) {
+        return@run environment.mapValues { it.value!! }
+    }
+    val file = rootProject.file("keystore.properties")
+    if (!file.exists()) {
+        return@run null
+    }
+    val properties = Properties().apply { file.inputStream().use(::load) }
+    listOf("storeFile", "storePassword", "keyAlias", "keyPassword").associateWith { properties.getProperty(it) ?: error("keystore.properties lacks $it") }
+}
+
+/** A Gradle property, as `-Pshellrs.<name>=…` sets it. */
+fun setting(name: String): String? = (findProperty("shellrs.$name") as String?)?.takeIf { it.isNotEmpty() }
 
 android {
     namespace = "com.shellrs.android"
@@ -15,11 +44,23 @@ android {
         applicationId = "com.shellrs.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // A release workflow sets both; versionName is a semantic version, as the update manifest's
+        versionCode = setting("versionCode")?.toInt() ?: 1
+        versionName = setting("versionName") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKey.getValue("storeFile"))
+                storePassword = releaseKey.getValue("storePassword")
+                keyAlias = releaseKey.getValue("keyAlias")
+                keyPassword = releaseKey.getValue("keyPassword")
+            }
         }
     }
 
@@ -28,8 +69,31 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // No release signing yet: a local release build is debug-signed, only to install it and check R8
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
+            buildConfigField("String", "UPDATE_URL", "\"\"")
+            buildConfigField("String", "UPDATE_TEST_KEY", "\"\"")
+        }
+        debug {
+            // To try updating against a server of one's own: a manifest address in place of
+            // dl.shellrs.com's, and the minisign public key it is signed with. A release build
+            // has neither.
+            buildConfigField("String", "UPDATE_URL", "\"${setting("updateUrl") ?: ""}\"")
+            buildConfigField("String", "UPDATE_TEST_KEY", "\"${setting("updateTestKey") ?: ""}\"")
+        }
+    }
+
+    // Where a copy comes from. The same app either way (one applicationId, one key), so either
+    // updates over the other and nothing is lost switching.
+    flavorDimensions += "distribution"
+    productFlavors {
+        // Google Play: it updates the app itself, and allows no other way; this copy has no code
+        // that downloads or installs packages, nor the permission to.
+        create("play") {
+            dimension = "distribution"
+        }
+        // shellrs.com or GitHub: updates itself from dl.shellrs.com, as the desktop does.
+        create("direct") {
+            dimension = "distribution"
         }
     }
 

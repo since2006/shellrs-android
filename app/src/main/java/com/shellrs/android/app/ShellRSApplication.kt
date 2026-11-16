@@ -87,6 +87,7 @@ class ShellRSApplication : Application() {
             ?: Build.MODEL
 
     private fun started(model: AppModel) {
+        model.updates = AppUpdates.of(this, model)
         Keepalive(this, model, scope)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = model.cameForward()

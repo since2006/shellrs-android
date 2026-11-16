@@ -68,7 +68,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
                         TabItem(model, AppTab.STATUS, R.string.tab_status, Icons.Outlined.Speed)
                         TabItem(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
                         TabItem(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, model.sessions.size)
-                        TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.sync.attention != null)
+                        TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.settingsAttention)
                     }
                 }
             },
@@ -103,6 +103,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
     if (!model.isWide) {
         SyncNotice(model)
     }
+    model.updates?.Notice()
 }
 
 @Composable

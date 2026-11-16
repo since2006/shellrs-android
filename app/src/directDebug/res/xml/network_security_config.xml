@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A debug build of the copy from shellrs.com may try updating against a server of its own on the
+    computer (-Pshellrs.updateUrl=http://10.0.2.2:8000/update/android/v1/stable.json), which is plain
+    HTTP. This replaces, in that build only, the config rustls-platform-verifier's AAR brings, which
+    allows plain HTTP only for the certificate authorities' revocation lists; a release build keeps it.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

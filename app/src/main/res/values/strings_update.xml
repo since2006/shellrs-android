@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 直装版（不走 Google Play）的自动更新 -->
+    <string name="update_check">检查更新</string>
+    <string name="update_checking">正在检查更新…</string>
+    <string name="update_up_to_date">已是最新版本</string>
+    <string name="update_up_to_date_at">已是最新版本 · %1$s 检查</string>
+    <string name="update_available">有新版本 %1$s，轻点更新</string>
+    <string name="update_downloading">正在下载 %1$s / %2$s</string>
+    <string name="update_ready">已下载 %1$s，轻点安装</string>
+    <string name="update_needs_permission">要安装更新，需要在系统设置里允许 ShellRS 安装应用。</string>
+    <string name="update_installing">正在安装…</string>
+    <string name="update_manual">新版本 %1$s 需要到官网下载安装</string>
+    <string name="update_failed">未能更新：%1$s</string>
+    <string name="update_notice_title">有新版本 %1$s</string>
+    <string name="update_notice_manual">这个版本不能在 App 里更新，请到官网下载安装。</string>
+    <string name="update_now">更新</string>
+    <string name="update_later">以后</string>
+    <string name="update_install">安装</string>
+    <string name="update_open_website">打开官网</string>
+    <string name="update_open_settings">打开设置</string>
+    <string name="update_failure_network">连不上更新服务器：%1$s</string>
+    <string name="update_failure_signature">更新信息的签名不对，没有使用它。</string>
+    <string name="update_failure_manifest">读不懂更新信息：%1$s</string>
+    <string name="update_failure_corrupt">下载的安装包不完整或已损坏。</string>
+    <string name="update_failure_not_ours">下载的安装包不是这个 ShellRS 的新版本：名称、签名或版本不对。</string>
+    <string name="update_failure_install">安装没有完成：%1$s</string>
+    <string name="update_failure_cancelled">安装已取消。</string>
+    <plurals name="update_notice_terminals">
+        <item quantity="other">安装时 ShellRS 会重新启动，%1$d 个终端会断开。</item>
+    </plurals>
+</resources>

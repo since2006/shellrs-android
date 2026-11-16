@@ -18,17 +18,33 @@ rustup target add aarch64-linux-android x86_64-linux-android
 3. 用 Android Studio 打开，或命令行：
 
 ```sh
-./gradlew :app:installDebug      # 装到连着的设备或模拟器
-./gradlew :app:assembleRelease   # 开 R8；还没有发布签名，先用调试密钥签
+./gradlew :app:installPlayDebug          # 装到连着的设备或模拟器
+./gradlew :app:assemblePlayRelease       # 上 Google Play 的，开 R8
+./gradlew :app:assembleDirectRelease     # 官网和 GitHub 下载的，开 R8，自己更新
 ```
 
 只编了 arm64-v8a 和 x86_64 两种 ABI：真机都是 64 位 ARM，模拟器按电脑选。
 
+### 两个渠道
+
+`distribution` 一个维度、两个 flavor，applicationId 和签名都一样，所以是同一个 App，两边互相覆盖安装、数据都在：
+
+- `play`：上 Google Play。更新交给 Play 商店（Play 不许 App 用别的方式更新自己），没有下载、安装安装包的代码，也没有 `REQUEST_INSTALL_PACKAGES` 权限。
+- `direct`：放在 shellrs.com 和 GitHub Releases 上。同电脑版那样自己更新：读 `https://dl.shellrs.com/update/android/v1/<渠道>.json`，签名由核心校验，用户点了才下载，交给系统的安装程序、用户确认后装上。见「约定」里的「自更新」。
+
+渠道之间不同的代码只在 `app/src/play` 和 `app/src/direct` 里，`main` 只经 `AppUpdates` 接口用它（Play 版是 `null`）。
+
+### 发布签名和版本号
+
+发布密钥不进库。从环境变量 `SHELLRS_KEYSTORE`、`SHELLRS_KEYSTORE_PASSWORD`、`SHELLRS_KEY_ALIAS`、`SHELLRS_KEY_PASSWORD`（发布流程的 secrets）读，没有时读仓库根目录的 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`，已在 `.gitignore` 里）；两样都没有时 release 包用调试密钥签，只用来装上看 R8。两个渠道必须用同一把密钥签：Google Play 的应用签名（Play App Signing）上传这把密钥，而不是让 Play 生成一把，否则 Play 版和官网版签名不同，互相装不上，官网版也不认 Play 装的那份是自己。
+
+版本号由发布流程给：`-Pshellrs.versionName=1.2.0 -Pshellrs.versionCode=12`。`versionName` 是语义化版本，和更新清单里的 `version` 一致；`versionCode` 只增不减，自更新只装比装着的大的。
+
 ## 测试
 
 ```sh
-./gradlew :terminal:testDebugUnitTest :app:testDebugUnitTest   # JVM 上跑，不用模拟器
-./gradlew :app:connectedDebugAndroidTest                       # 模拟器或真机上跑
+./gradlew :terminal:testDebugUnitTest :app:testPlayDebugUnitTest :app:testDirectDebugUnitTest   # JVM 上跑，不用模拟器
+./gradlew :app:connectedPlayDebugAndroidTest                                                     # 模拟器或真机上跑
 ```
 
 JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
@@ -43,6 +59,7 @@ JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
 - 系统图标和核心给的系统一一对应（`HostMarkTest`）：每个 `HostOs.key` 都有 `os_<key>` 图标，没有多余的。
 - 宽布局（`WideLayoutTest`，同 iOS）：手机竖屏、横屏和半个平板是窄的，平板和展开的折叠屏是宽的；两种布局下关掉显示的终端都回到列表；宽布局终端页在点开一个之前是列表，收起后、换页回来还是列表，从别的页连接或点开会切回终端页；第一次量到宽就到终端页；从别的页变窄终端不盖上来；窄布局凭据在设置里，宽窄来回在设置里的凭据和侧栏的凭据页之间搬，同步页留在原处；文件按主机记着开没开，三栏放不下时侧栏让位、手动打开侧栏收起文件；来回折叠五次终端、它的屏幕和文件都还是原来的。
 - 中英两份文案的键、复数和占位符一致（`StringsTest`）。
+- 自更新（`src/testDirect`，只在 `direct` 里跑；清单用测试自己的 minisign 密钥签，放在 `resources/update`）：有新版本时提示、从第二个地址下载、交给安装程序；只信可信密钥签的清单，签名后改过的、内置密钥没签过的都不用；大小或 SHA-256 不对的安装包不装、不留半截；包名不对、签名不含装着的那把、版本号不更大的不装，换过密钥（新包的签名历史里有旧的）照装；没有安装权限时等用户去系统设置里允许；在系统确认框里取消后再试不重新下载；说了「以后」的版本不再提示，设置里还在；回到前台每 6 小时最多看一次，分批发布的随机数抽一次记住；要求最低版本的发到官网；上次下好的安装包下次启动还在，旧的和半截的清掉（`UpdaterTest`）。HTTP 用本机的服务器：带 User-Agent、按百分比报进度、在调用方的线程上、404 是失败（`HttpFeedTest`）。
 - 开源许可（`OpenSourceTest`）：`licenses.json` 和 AboutLibraries 插件给这个变体生成的清单合起来，有 Termux、russh、tokio、UniFFI、jni、JNA、AndroidX、Simple Icons，没有 shell-rs 自己的 crate、BOM 和 verifier 的 AAR（它作为 crate 列出），每一项都有许可证和全文；JNA 的 POM 列了 LGPL 和 Apache，取 Apache-2.0；按名称或许可证搜。
 
 `ServerTests` 连真的 SSH 服务器，只在给了服务器时跑：信任主机密钥、密码问答、命令输出出现在终端屏幕上、检查连接、断开后 Enter 重连；密钥凭据登录（服务器要信任 `Support.kt` 里的测试密钥 `TEST_KEY`，和 iOS 的是同一把）；给了目标机时经 SSH 跳板连它，再给了 SOCKS5 代理时经代理连它；SFTP 开在终端自己的连接上：浏览、新建、上传、下载、同名时问、预览（同一份直接显示，不同的问保留还是覆盖）、重命名、删除，终端断开后文件跟着断、重连后回来；96 MiB 的上传停在半路后继续，终端断开打断的那批在终端回来后自己续传、不再问，下载回来逐字节比对，误开的预览在半路放弃、不留东西；主机表单的测试连接问主机密钥、用填的密码登进去并量出延迟，什么都不保存；状态页读这台 Alpine：第二次读数有 CPU，有内存、网卡、负载、进程，没有 systemd 就没有服务，BusyBox 的 `df` 没有 `-l` 时退回 `df -kP`。用 Docker 起一台跳板和一台只在 Docker 网络里的目标机，再经跳板开一个 SOCKS5 代理（密码 `shellrs-test`）：
@@ -63,7 +80,7 @@ SHELLRS_TEST_SSH=127.0.0.1:2222 \
 SHELLRS_TEST_SSH_PASSWORD=shellrs-test \
 SHELLRS_TEST_SSH_TARGET=target:22 \
 SHELLRS_TEST_SOCKS=127.0.0.1:1080 \
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testPlayDebugUnitTest
 ```
 
 （Gradle 把 `SHELLRS_TEST_` 开头的变量交给测试；用户名用 `SHELLRS_TEST_SSH_USER`，默认 root；目标机和代理不给就跳过那两个测试。代理在跳板上解析 `target`。）手动试时，模拟器里的 `10.0.2.2:2222` 就是电脑上的 `127.0.0.1:2222`；镜像里装了 htop 和 vim，用来看终端显示。
@@ -81,6 +98,23 @@ SHELLRS_TEST_SOCKS=127.0.0.1:1080 \
 - https：测试连接到公网的 `https://example.com/…`，服务器回 405，证书经 Android 的 TrustManager 校验通过。真正的 https WebDAV 服务（比如 Nextcloud）还要找一个验证一次。
 - 开源许可页：搜索、看全文、返回时列表停在原处；桌面和系统「文件」App 里的图标。
 - release 包（R8）：连终端、SFTP 简介、开源许可、云同步页、https 测试连接都正常；mapping 里 `SyncWorker`（WorkManager 按类名反射）、JNA、`com.shellrs.core`、verifier 的类名都保留了。
+- 自更新，用电脑上的服务器（见下）：0.1.0 启动时弹出 0.2.0 的更新说明，「以后」后不再弹、设置标签有圆点、设置里「检查更新」那一行还在；点了下载、显示进度，校验后要求在系统设置里允许安装，允许后回来直接交给安装程序；在系统确认框里取消说「安装已取消。」，再点不重新下载；确认后装上 0.2.0，它说已是最新、下载的安装包清掉。Play Protect 没见过的 App 会先弹「建议扫描应用」，只能送去 Google 扫描或不装（不装也说「安装已取消。」）；测试时可以在模拟器上关掉它（`adb shell settings put global package_verifier_enable 0`，用完 `settings delete` 恢复）。`direct` 的 release 包连到 `dl.shellrs.com`，`play` 的 release 包没有「检查更新」、没有安装权限，两个渠道互相覆盖安装数据都在。
+
+自更新的手动测试：模拟器经 `10.0.2.2` 连电脑上的服务器，debug 包可以把清单地址和信任的公钥换成自己的（release 包不行），`directDebug` 允许明文 HTTP。测试密钥用 `minisign -G -W -p test.pub -s test.key` 生成（`-W`：不设密码）：
+
+```sh
+KEY=$(tail -1 test.pub)
+URL=http://10.0.2.2:8000/update/android/v1/stable.json
+./gradlew :app:assembleDirectDebug -Pshellrs.updateUrl=$URL -Pshellrs.updateTestKey=$KEY \
+  -Pshellrs.versionName=0.2.0 -Pshellrs.versionCode=2
+mkdir -p www/releases/android/0.2.0 www/update/android/v1
+cp app/build/outputs/apk/direct/debug/app-direct-debug.apk www/releases/android/0.2.0/ShellRS-0.2.0-android.apk
+MINISIGN_KEY_FILE=test.key SHELLRS_ANDROID_BASE=http://10.0.2.2:8000/releases/android/0.2.0 \
+  scripts/make-update-manifest.sh 0.2.0 stable notes.md \
+  www/releases/android/0.2.0/ShellRS-0.2.0-android.apk www/update/android/v1/stable.json
+./gradlew :app:installDirectDebug -Pshellrs.updateUrl=$URL -Pshellrs.updateTestKey=$KEY   # 0.1.0
+python3 -m http.server 8000 --bind 127.0.0.1 --directory www
+```
 
 ```sh
 docker run -d --rm --name shellrs-android-webdav -p 127.0.0.1:8080:8080 rclone/rclone:1.71 \
@@ -103,10 +137,11 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - `app/src/main/res/drawable/os_<key>.xml`：系统图标，从电脑版的 `assets/icons/os` 转成 VectorDrawable，按核心的 `HostOs.key` 命名（Simple Icons，CC0）；核心加了系统就照样补一个。
 - `app/src/main/res/values`：中文文案（源语言，也是兜底），`values-en` 是英文。
 - App 图标：`res/mipmap-anydpi/ic_launcher.xml`（自适应图标），前景和单色版在 `res/drawable/ic_launcher_*.xml`，底色在 `res/values/ic_launcher.xml`，都由 `scripts/app_icon.py` 生成，不手改。
+- `app/src/play`、`app/src/direct`：两个渠道各自的 `Distribution`（`main` 经 `AppUpdates` 用它）。`direct` 里还有 `…/update`：`Updater`（什么时候看、下载、校验、交给安装程序，不碰 Android）、`HttpFeed`（清单和安装包的 HTTP）、`DirectUpdates`（接上 Android：系统的安装程序 `PackageInstaller`、它的结果 `InstallReceiver`、本机的设置，设置里那一行和更新提示）；它的 `AndroidManifest.xml` 加了安装权限和接收器。`app/src/directDebug`：只给 debug 包放开明文 HTTP，测试用电脑上的服务器。`app/src/testDirect`：自更新的测试和签好的样例清单。
 - `app/src/main/assets`：开源许可的清单 `licenses.json`（`scripts/licenses.py` 生成，不手改）和标准全文 `license-texts/`（crate 没带许可证文件时、Gradle 依赖的许可证都用它）。
 - `core`：核心的 Android library，生成的接口和 `jniLibs` 由 `scripts/build-core.sh` 放进来；`core-revision` 记着对应的 shell-rs 提交。
 - `terminal`：Termux 两个模块的副本，改了什么见 `terminal/UPSTREAM.md`。
-- `scripts`：`build-core.sh`（编核心）、`licenses.py`（开源许可的清单）、`app_icon.py`（App 图标）。
+- `scripts`：`build-core.sh`（编核心）、`licenses.py`（开源许可的清单）、`app_icon.py`（App 图标）、`make-update-manifest.sh`（官网版的更新清单，签名同电脑版）。
 
 ## 约定
 
@@ -121,10 +156,13 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - **宽布局**（同 iOS 的后台管理式布局）：按窗口的可用宽度判断，不看设备型号：放得下 220 的侧栏加 400 的终端、且高度至少 480 时用宽布局（高度这条是安卓的取舍：手机横屏和大多数 iPhone 横屏一样留在标签布局），否则是手机的标签布局；折叠、展开、分屏、调窗口大小时在两者之间切换。两种外壳是同一棵树，页面在里面的位置不变，所以终端、文件、没填完的表单都留着。侧栏是菜单（状态、主机、终端、凭据、设置，可以收起；同步要处理的事在侧栏底部的横幅，不弹提示）；凭据在宽布局里是侧栏的一页、设置里不再列，变窄时转到设置里的凭据列表，变宽再回来。「终端」页没有标签条：点一行在原处显示终端，左上角收起回到列表，一个都没开时是最近连接，启动时默认在这一页。文件开在终端旁边（320 宽），三栏放不下时临时收起侧栏，两栏都放不下时全屏显示。状态页的卡片网格每张至少 320 宽，圆环大一点（56），进程浮窗是对话框。侧栏没有用 Material 的 `NavigationSuiteScaffold`：它放不下标题、收起按钮和同步横幅。
 - **状态页只在有人看时连**（同 iOS）：列表、详情、进程浮窗各算一个页面，最后一个关掉后连接再留 30 秒，进后台马上断开；连接用核心的 `watchHost`，不进「最近连接」、不重新探测系统；网络断的 15 秒后重连，要用户回答的（主机密钥、密码）在卡片上等。读数在主机上只跑一条 `sh -c '…'`，只读不写；磁盘和失败的服务每 30 秒读一次，详情（TCP、进程、服务）只在详情页或进程浮窗开着时读。这些连接不算进前台服务：没人在看的连接不该耗电、耗流量，也不该挂一条通知。
 - **配置码**（同电脑版和 iOS，格式在 shell-rs 的 `crates/shellrs-sync/FORMAT.md`）：开着同步的设备显示一段文本和它的二维码（白底黑码，深色模式下也是，纠错 M），里面是同步位置和登录密钥，用同步密码加密；另一台设备扫码或粘贴后只输同步密码。解开和加入都在核心里（`joinWithSetupCode`），App 只用 `isSyncSetupCode` 认出扫到的是不是配置码（别的二维码不理会）、用 `checkSyncSetupCode` 在问密码前说出问题。配置码等于登录信息：不进日志、不写成 data class，复制时标成敏感内容（Android 13 起剪贴板预览里不露出来）。扫码用 CameraX 加 ZXing，不用 Google 的扫码器或 ML Kit（依赖 Google 服务，许可证也不是开源的）；相机权限进扫码页时才要，拒绝了可以去系统设置里开，粘贴照常可用，没有相机的设备也能装（`uses-feature` 不是必需）。
+- **两个渠道只差在更新上**：同一个 applicationId、同一把签名密钥，功能一样；不同的只有 `play` 和 `direct` 两个源码目录。Play 版不提示更新、不带任何下载安装包的代码和权限（Play 的政策：不许用 Play 以外的方式更新自己，`REQUEST_INSTALL_PACKAGES` 不能用来自更新），也不依赖 Play 的应用内更新库。
+- **自更新**（`direct`，照电脑版的更新器）：清单的格式和签名同电脑版（shell-rs 的 `src/update`、`packaging/make-manifest.sh`）：`{manifest, signature}` 信封，minisign 签名，同样两把可信公钥；平台键 `android`，签名的可信注释是 `shellrs-android-manifest <渠道> <版本>`，防止把电脑版或别的渠道的清单拿来用。校验在核心里（`checkAndroidUpdate`，`crates/shellrs-mobile/src/update.rs`）：签名、注释、`schema`、比装着的新、分批发布（每台设备抽一次随机数记在本机）、`minimum_version`。App 再查下载的安装包：大小和 SHA-256 同清单，包名相同、签名历史里有装着的那把、`versionCode` 更大，才交给 `PackageInstaller`，系统还会再问用户一次。启动和回到前台时看，6 小时最多一次；只在用户点了「更新」后下载，不在后台用流量；终端连着时提示里说更新会断开它们，终端页盖着时不弹。装不了的（`minimum_version` 比装着的高）只打开固定的 `https://shellrs.com/download`，不打开清单给的地址。下载在 `cacheDir/Updates`，启动时清掉不比装着的新的。Play Protect 没见过的 APK 会先建议扫描。Google 的 Android 开发者验证 2026-09-30 起在巴西、印尼、新加坡、泰国生效、之后推广到其他地区：经认证的设备上只装验证过的开发者的 App，Play 以外发布的要在 Android Developer Console 完成验证、登记这个 App，官网版发布前要办好。
 - **回到前台、网络变了时检查每个终端的连接**（`checkAlive`）：在后台时被系统关掉的马上显示断开条；没回应的不主动断开，只是不显示延迟。
 - **终端各自记着打开时的主机**（同电脑版）：编辑、删除主机不碰已打开的终端；重新连接时按保存的主机再连。断开的终端按 Enter 重连、按 Space 关闭，也有按钮。
 - **文件开在终端的连接上**（同 iOS）：终端断开时 SFTP 会话放下、停在半路的那批记着，终端重连后自己续传。下载放在 `filesDir/Downloads/<主机文件夹>/<服务器上的完整路径>`，两台主机、两个文件夹里的同名文件不会相撞；点文件先出简介，不直接下载。文本（UTF-8、不超过 1 MiB）和图片在 App 里看，别的交给系统里能打开它的 App，类型认不出或没有 App 就提示分享；超过 20 MB 的预览先问。选来上传的文件先拷进 `cacheDir/Uploads`，那批结束或移出时删掉，启动时清掉上次留下的。
 - 终端回滚 2000 行，黑底；程序经 OSC 52 只能写剪贴板、不能读；双指缩放改的是设置里的终端字号。外接键盘直接打进终端，软键盘点终端才出来，回到 App 时保持离开时的样子。
 - **开源许可**：Gradle 依赖由 AboutLibraries 插件在构建时列出（`offlineMode`，构建时不联网；BOM 不列）；Rust crate、Termux 的副本和 Simple Icons 由 `scripts/licenses.py` 列进 `licenses.json`，规则同 iOS：shellrs-mobile 在 arm64-v8a 和 x86_64 上的普通依赖，不含过程宏和 shell-rs 自己的 crate；可以选的（`MIT OR Apache-2.0`）列选用的那个，MIT 优先，没带许可证文件的取有标准全文的那个（MIT 的原文要写版权人，没有通用全文）。POM 列了几个许可证的照 Maven 的说法是任选其一，取法同上。离线时插件只给许可证的名字，全文取 `assets/license-texts`；加的 Gradle 依赖用了那里没有的许可证，`OpenSourceTest` 会挂，补上全文。升级依赖后重跑 `scripts/build-core.sh`，`licenses.json` 跟着改动一起提交。
 - **图标**：自适应图标，底色是标志的底色，前景是标志的三笔（提示符、光标、RS），离中心最远处 30dp，在各家遮罩都保留的 66dp 圆里、圆形遮罩下也留着边；单色版给 Android 13 起的主题图标。标志改了重跑 `scripts/app_icon.py`（读 shell-rs 的 `assets/logo/shellrs.svg`）。
+- **发布官网版**：用发布密钥编 `assembleDirectRelease`（带版本号），先把 APK 以 `ShellRS-<版本>-android.apk` 传到 `https://dl.shellrs.com/releases/android/<版本>/`（和 GitHub Release），再用 `scripts/make-update-manifest.sh` 生成清单（`MINISIGN_KEY_FILE` 是电脑版那把签名私钥，`SHELLRS_MIRROR_BASE` 给 GitHub 的下载地址），最后替换 `update/android/v1/stable.json`。清单最后换：换了它，用户就会来下载。Play 版用同一个版本号编 `bundlePlayRelease` 上传 Play Console。
 - 核心接口缺东西就改 shell-rs 的 `crates/shellrs-mobile`（单独提交、照那边的规矩测），再更新 `core/core-revision`、重跑 `scripts/build-core.sh`。

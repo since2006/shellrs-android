@@ -87,6 +87,9 @@ class AppModel(
     /** The credentials, over the settings. */
     var showingCredentials by mutableStateOf(false)
 
+    /** The copy from shellrs.com updating itself; none from Google Play, nor in the tests. */
+    var updates: AppUpdates? = null
+
     init {
         hosts.onChange = {
             sync.storeChanged()
@@ -278,6 +281,10 @@ class AppModel(
         session.start()
     }
 
+    /** Whether the settings have something waiting for the user: sync to settle, a newer version. */
+    val settingsAttention: Boolean
+        get() = sync.attention != null || updates?.attention == true
+
     /** Opens a terminal on [host], as a tap on it in the hosts does; [failed] says why not. */
     fun openTerminal(host: Host, failed: (String) -> Unit) {
         try {
@@ -292,6 +299,7 @@ class AppModel(
         checkAlive()
         sync.cameForward()
         status.cameForward()
+        updates?.cameForward()
     }
 
     /** Gone to the background: sync's last round, and 状态 stops looking. */

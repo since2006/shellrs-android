@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 直装版（不走 Google Play）的自动更新 -->
+    <string name="update_check">Check for Updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">Up to date</string>
+    <string name="update_up_to_date_at">Up to date · checked %1$s</string>
+    <string name="update_available">Version %1$s is available: tap to update</string>
+    <string name="update_downloading">Downloading %1$s of %2$s</string>
+    <string name="update_ready">Version %1$s is downloaded: tap to install</string>
+    <string name="update_needs_permission">To install the update, allow ShellRS to install apps in Settings.</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_manual">Version %1$s has to be downloaded from the website</string>
+    <string name="update_failed">Couldn’t update: %1$s</string>
+    <string name="update_notice_title">ShellRS %1$s is available</string>
+    <string name="update_notice_manual">This version can’t be installed from the app. Download it from the website.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_install">Install</string>
+    <string name="update_open_website">Open Website</string>
+    <string name="update_open_settings">Open Settings</string>
+    <string name="update_failure_network">Couldn’t reach the update server: %1$s</string>
+    <string name="update_failure_signature">The update information’s signature didn’t check out, so it wasn’t used.</string>
+    <string name="update_failure_manifest">The update information couldn’t be read: %1$s</string>
+    <string name="update_failure_corrupt">The downloaded package is incomplete or damaged.</string>
+    <string name="update_failure_not_ours">The downloaded package isn’t a newer version of this ShellRS: its name, signature or version doesn’t match.</string>
+    <string name="update_failure_install">The installation didn’t finish: %1$s</string>
+    <string name="update_failure_cancelled">The installation was cancelled.</string>
+    <plurals name="update_notice_terminals">
+        <item quantity="one">Installing restarts ShellRS: %1$d terminal will be disconnected.</item>
+        <item quantity="other">Installing restarts ShellRS: %1$d terminals will be disconnected.</item>
+    </plurals>
+</resources>

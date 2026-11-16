@@ -15,3 +15,8 @@ captures/
 .cxx/
 
 .DS_Store
+
+# The release key, never committed (see app/build.gradle.kts)
+/keystore.properties
+*.jks
+*.keystore

@@ -67,7 +67,7 @@ fun Sidebar(model: AppModel) {
         Page(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
         Page(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, count = model.sessions.size)
         Page(model, AppTab.CREDENTIALS, R.string.tab_credentials, Icons.Outlined.Key)
-        Page(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.sync.attention != null)
+        Page(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.settingsAttention)
         Spacer(Modifier.weight(1f))
         // Where a narrow window would ask: a wide one usually has a terminal open, typed into.
         model.sync.attention?.let { SyncBanner(model, it) }

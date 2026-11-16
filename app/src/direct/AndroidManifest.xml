@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The copy from shellrs.com: it installs its own updates, which Google Play's may not. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only to hand a newer ShellRS to the system's installer; the user confirms each time -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <!-- What the package installer says of an update: confirm, done or failed -->
+        <receiver
+            android:name=".update.InstallReceiver"
+            android:exported="false" />
+    </application>
+</manifest>
