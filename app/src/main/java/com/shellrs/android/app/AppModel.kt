@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.hosts.isSsh
+import com.shellrs.android.status.StatusModel
 import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.core.Core
@@ -33,6 +34,9 @@ interface LocalSettings {
 
     /** Whether the files show the hidden ones, whose names start with a dot. */
     var showHidden: Boolean
+
+    /** The public ids of the hosts 状态 shows: this device's choice, not synced. */
+    var statusHosts: Set<String>
 }
 
 /**
@@ -52,6 +56,9 @@ class AppModel(
 ) {
     val hosts = HostsModel(core.store(), scope)
     val sync = SyncModel(core.sync(), deviceName, scope, holdForSync)
+
+    /** 状态's hosts and their monitors. Its connections are not terminals: they never keep the app running. */
+    val status = StatusModel(core, hosts, settings, scope)
     var tab by mutableStateOf(AppTab.HOSTS)
 
     /** The sync page, over the settings. */
@@ -61,7 +68,10 @@ class AppModel(
     var showingCredentials by mutableStateOf(false)
 
     init {
-        hosts.onChange = { sync.storeChanged() }
+        hosts.onChange = {
+            sync.storeChanged()
+            status.hostsChanged()
+        }
     }
 
     private val openSessions = mutableStateListOf<TerminalSession>()
@@ -120,6 +130,13 @@ class AppModel(
     fun cameForward() {
         checkAlive()
         sync.cameForward()
+        status.cameForward()
+    }
+
+    /** Gone to the background: sync's last round, and 状态 stops looking. */
+    fun wentToBackground() {
+        sync.goingToBackground()
+        status.wentToBackground()
     }
 
     /** Opens the sync page on what sync waits for the user to settle. */

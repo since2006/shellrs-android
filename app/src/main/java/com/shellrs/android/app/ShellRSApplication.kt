@@ -91,7 +91,7 @@ class ShellRSApplication : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = model.cameForward()
 
-            override fun onStop(owner: LifecycleOwner) = model.sync.goingToBackground()
+            override fun onStop(owner: LifecycleOwner) = model.wentToBackground()
         })
         // Another network the connections may not have survived, as the core's README asks.
         val connectivity = getSystemService(ConnectivityManager::class.java)
@@ -136,4 +136,9 @@ class PrefsSettings(context: Context) : LocalSettings {
     override var showHidden: Boolean
         get() = preferences.getBoolean("filesShowHidden", false)
         set(value) = preferences.edit { putBoolean("filesShowHidden", value) }
+
+    // A copy: the set the preferences give must not be changed.
+    override var statusHosts: Set<String>
+        get() = preferences.getStringSet("statusHosts", null)?.toSet() ?: emptySet()
+        set(value) = preferences.edit { putStringSet("statusHosts", value.toSet()) }
 }

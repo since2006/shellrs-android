@@ -1,5 +1,6 @@
 package com.shellrs.android.terminal
 
+import com.shellrs.android.MemorySettings
 import com.shellrs.android.TEST_KEY
 import com.shellrs.android.TestCore
 import com.shellrs.android.TestMain
@@ -9,7 +10,13 @@ import com.shellrs.android.files.PickedFile
 import com.shellrs.android.files.RemotePath
 import com.shellrs.android.files.TransferEntry
 import com.shellrs.android.files.isFolder
+import com.shellrs.android.hosts.HostsModel
+import com.shellrs.android.status.HostMonitor
+import com.shellrs.android.status.HostReading
+import com.shellrs.android.status.ReadingParts
+import com.shellrs.android.status.StatusModel
 import com.shellrs.android.waitUntil
+import com.shellrs.core.ConnectionEvent
 import com.shellrs.core.CredentialDraft
 import com.shellrs.core.CredentialKind
 import com.shellrs.core.HostAuth
@@ -35,6 +42,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Against a real SSH server, only when one is named: for example the openssh-server the README
@@ -342,6 +350,58 @@ class ServerTests {
         files.delete(listOf(name), files.home)
         files.end()
         session.disconnect()
+    }
+
+    /**
+     * 状态 reads the test server, an Alpine container: BusyBox's `sh` and `df`, no systemd. The CPU
+     * comes with the second reading; a container's own disks are its layers and the host's files,
+     * none a disk of its own, but `df` answers once `-l` is dropped.
+     */
+    @Test
+    fun aHostIsReadForStatus() = TestMain.run {
+        val server = TestServer.address!!
+        val hosts = HostsModel(test.core.store(), test.scope)
+        val id = hosts.save(null, draft(address = server.host, port = server.port, user = TestServer.user), SecretChange.Set(TestServer.password))
+        val host = hosts.host(id)!!
+        val status = StatusModel(test.core, hosts, MemorySettings(), test.scope)
+        status.timing.interval = 500.milliseconds
+        status.setShown(true, host)
+        val monitor = status.monitor(host)
+        monitor.showDetails()
+        status.pageAppeared()
+        waitUntil("the server's key is asked about") { monitor.state is HostMonitor.State.Asking }
+        monitor.answer(PromptReply.TrustAndSave)
+        waitUntil("a second reading", 30_000) { monitor.snapshot?.cpu != null }
+        assertEquals(HostMonitor.State.Live, monitor.state)
+        val snapshot = monitor.snapshot!!
+        assertTrue(snapshot.memory.total > 0uL)
+        assertNotNull(snapshot.mainInterface)
+        assertNotNull(snapshot.load)
+        assertTrue(snapshot.processes.orEmpty().isNotEmpty())
+        assertNotNull(monitor.system)
+        assertNotNull("the disks were read", monitor.disks)
+        assertNull("no systemd: no services at all", monitor.failedUnits)
+        assertTrue("a point a reading", monitor.history.size >= 2)
+        // Looking at it is not connecting to it.
+        hosts.reload()
+        assertTrue(hosts.recent.isEmpty())
+        monitor.hideDetails()
+        status.wentToBackground()
+        assertEquals(HostMonitor.State.Idle, monitor.state)
+
+        // BusyBox's df has no -l: the plain one answers.
+        val connection = test.core.watchHost(id)
+        while (true) {
+            val event = connection.nextEvent()
+            assertNotNull("the connection ended", event)
+            assertFalse("$event", event is ConnectionEvent.Prompt || event is ConnectionEvent.Closed)
+            if (event is ConnectionEvent.Connected) {
+                break
+            }
+        }
+        val output = connection.exec(HostReading.command(ReadingParts(disks = true))).stdout.decodeToString()
+        assertTrue(output, output.substringAfter("@@df\n").lines().any { it.startsWith("Filesystem") })
+        connection.disconnect()
     }
 
     /** A terminal on the test server, its password saved. */

@@ -51,6 +51,7 @@ class MemorySettings : LocalSettings {
     override var fontSize = 0f
     override var askedForNotifications = false
     override var showHidden = false
+    override var statusHosts = emptySet<String>()
 }
 
 /**
