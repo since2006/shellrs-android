@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AI 助手：设置、模型服务表单、终端旁的对话和它们的失败，说法同桌面的 locales/assistant.yml、settings.yml -->
+    <string name="assistant_title">AI 助手</string>
+    <!-- 模型回答用的语言，按英文名写给模型，不是界面上的字 -->
+    <string name="assistant_language">Simplified Chinese</string>
+    <string name="assistant_settings_on">已启用</string>
+    <string name="assistant_settings_off">未启用</string>
+    <string name="assistant_enabled">启用 AI 助手</string>
+    <string name="assistant_enabled_note">打开后才能在 SSH 终端旁使用 AI 助手：它读取终端，按批准方式在这台主机上执行命令、读取文件。</string>
+    <string name="assistant_default_model">默认模型</string>
+    <string name="assistant_default_model_note">新对话用这个模型，每个对话里也可以换。</string>
+    <string name="assistant_model_of">%1$s · %2$s</string>
+    <string name="assistant_providers">模型服务</string>
+    <string name="assistant_providers_note">模型服务和它们的 API Key 开启同步时会同步到其他设备。</string>
+    <string name="assistant_providers_empty">还没有模型服务。添加 Anthropic、OpenAI 或兼容它们的服务，如 DeepSeek、电脑上的 Ollama。</string>
+    <plurals name="assistant_provider_detail">
+        <item quantity="other">%1$s · %2$d 个模型 · %3$s</item>
+    </plurals>
+    <string name="assistant_new_provider">新建模型服务…</string>
+    <string name="assistant_approval">批准方式</string>
+    <string name="assistant_approval_ask">请求批准</string>
+    <string name="assistant_approval_ask_note">执行每条命令、读取每个文件前都先问。</string>
+    <string name="assistant_approval_approve_for_me">帮我批准</string>
+    <string name="assistant_approval_approve_for_me_note">直接执行，只有删除、改写、停止、重启这类危险的命令才问。</string>
+    <string name="assistant_approval_full_access">完全访问权限</string>
+    <string name="assistant_approval_full_access_note">什么都不问，危险的命令也直接执行。</string>
+    <string name="assistant_full_access_title">改为完全访问权限？</string>
+    <string name="assistant_full_access_message">模型执行任何命令、读取任何文件都不再询问，包括删除文件、停止服务和重启。服务器上的内容可能诱导模型做这些事。</string>
+    <string name="assistant_full_access_confirm">改为完全访问权限</string>
+    <string name="assistant_conversations">对话</string>
+    <string name="assistant_conversations_note">对话只存在这台设备上，不同步。</string>
+    <string name="assistant_delete_all">删除全部对话…</string>
+    <string name="assistant_delete_all_title">删除全部对话？</string>
+    <string name="assistant_delete_all_message">这台设备上保存的 AI 助手对话都会删除，不能恢复。</string>
+    <string name="assistant_delete_all_confirm">删除全部对话</string>
+    <string name="assistant_delete_provider_title">删除模型服务「%1$s」？</string>
+    <string name="assistant_delete_provider_message">它的 API Key 也会从钥匙串删除，开启同步时其他设备上的也会删除。用过它的对话还在。</string>
+
+    <!-- 模型服务表单 -->
+    <string name="assistant_provider_new">新建模型服务</string>
+    <string name="assistant_provider_edit">编辑模型服务</string>
+    <string name="assistant_name_placeholder">如 DeepSeek</string>
+    <string name="assistant_preset">预设</string>
+    <string name="assistant_preset_qwen">通义千问</string>
+    <string name="assistant_preset_glm">智谱 GLM</string>
+    <string name="assistant_preset_doubao">豆包</string>
+    <string name="assistant_preset_siliconflow">硅基流动</string>
+    <string name="assistant_preset_custom">自定义</string>
+    <string name="assistant_protocol">接口类型</string>
+    <string name="assistant_base_url">地址</string>
+    <string name="assistant_endpoint">请求发到 %1$s</string>
+    <string name="assistant_endpoint_path">请求发到地址后面加 %1$s；地址里已有版本号（如 /v1、/v4）时不再加 /v1</string>
+    <string name="assistant_key">API Key</string>
+    <string name="assistant_key_optional">本地服务可以不填</string>
+    <string name="assistant_key_keep">留空则保持原来的 API Key</string>
+    <string name="assistant_models">模型</string>
+    <string name="assistant_model_placeholder">模型名称</string>
+    <string name="assistant_no_models">还没有模型。点「添加模型」填写，或点「刷新模型」从服务读取。</string>
+    <string name="assistant_add_model">添加模型</string>
+    <string name="assistant_remove_model">删除这个模型</string>
+    <string name="assistant_fetch">刷新模型</string>
+    <string name="assistant_fetching">正在读取模型…</string>
+    <plurals name="assistant_fetched">
+        <item quantity="other">服务列出 %1$d 个模型，新加了 %2$d 个</item>
+    </plurals>
+    <plurals name="assistant_fetched_common">
+        <item quantity="other">服务列出 %1$d 个模型，只加常用系列的最新一代：%2$d 个里新加了 %3$d 个</item>
+    </plurals>
+    <plurals name="assistant_fetched_no_common">
+        <item quantity="other">服务列出 %1$d 个模型，没有常用系列的，请自己填写</item>
+    </plurals>
+    <string name="assistant_fetched_none">服务没有列出模型，请自己填写</string>
+    <string name="assistant_no_model_list">这个服务不提供模型列表，请自己填写</string>
+    <string name="assistant_check">测试连接</string>
+    <string name="assistant_checking">正在测试…</string>
+    <string name="assistant_check_passed">连接成功，%1$s 可以使用</string>
+    <string name="assistant_check_note">用第一个模型发一次简短的请求，不保存。</string>
+    <string name="assistant_problem_name">请填写名称</string>
+    <string name="assistant_problem_base_url">请填写以 http:// 或 https:// 开头的地址</string>
+    <string name="assistant_problem_model">请至少添加一个模型</string>
+
+    <!-- 模型服务和对话的失败 -->
+    <string name="assistant_error_key_rejected">API Key 被拒绝：检查 Key 是否正确、是否有权使用这个模型</string>
+    <string name="assistant_error_not_found">地址或模型名不对</string>
+    <string name="assistant_error_quota">账户余额或额度用完了</string>
+    <string name="assistant_error_rate_limited">请求太频繁，稍后再试</string>
+    <string name="assistant_error_overloaded">模型服务繁忙，稍后再试</string>
+    <string name="assistant_error_context">对话太长，模型装不下，请新建对话</string>
+    <string name="assistant_error_bad_request">模型服务拒绝了这个请求</string>
+    <string name="assistant_error_server">模型服务出错了</string>
+    <string name="assistant_error_network">连不上模型服务</string>
+    <string name="assistant_error_timeout">模型服务响应超时</string>
+    <string name="assistant_error_protocol">模型服务的回答看不懂：检查地址和接口类型</string>
+    <string name="assistant_error_with_detail">%1$s（%2$s）</string>
+    <string name="assistant_error_store">对话未能保存：%1$s</string>
+    <string name="assistant_error_conversation_gone">这个对话已经不在了</string>
+    <string name="assistant_error_no_provider">这个模型服务已经删除了，请换一个模型</string>
+    <string name="assistant_error_not_connected">终端没有连接</string>
+    <string name="assistant_error_unavailable">AI 助手现在不可用：%1$s</string>
+    <string name="assistant_turn_refused">模型拒绝了这个请求。</string>
+    <string name="assistant_turn_stopped">已停止。</string>
+    <string name="assistant_turn_step_limit">这一轮已经执行了很多步，要继续吗？</string>
+    <string name="assistant_turn_max_tokens">回答达到了长度上限，可以让它继续。</string>
+    <string name="assistant_turn_context_full">这个对话太长了，模型装不下。请新建一个对话。</string>
+    <!-- 终端旁的对话 -->
+    <string name="assistant_placeholder">问问这台主机的事…</string>
+    <string name="assistant_send">发送</string>
+    <string name="assistant_stop">停止</string>
+    <string name="assistant_thinking">正在思考…</string>
+    <string name="assistant_reasoning">推理过程</string>
+    <string name="assistant_new">新建对话</string>
+    <string name="assistant_new_title">新对话</string>
+    <string name="assistant_untitled">（未命名）</string>
+    <string name="assistant_history">历史对话</string>
+    <string name="assistant_history_empty">这台主机还没有对话</string>
+    <string name="assistant_delete_conversation_title">删除对话「%1$s」？</string>
+    <string name="assistant_delete_conversation_message">只删除这台设备上的这个对话，不能恢复。</string>
+    <string name="assistant_jump">跳到最新</string>
+    <string name="assistant_copy">复制</string>
+    <string name="assistant_disabled">AI 助手还没有启用。到「设置 › AI 助手」添加模型服务，再打开「启用 AI 助手」。</string>
+    <string name="assistant_open_settings">打开设置</string>
+    <string name="assistant_no_provider">还没有模型服务。添加一个，就能在这里问这台主机的事。</string>
+    <string name="assistant_add_provider">添加模型服务…</string>
+    <string name="assistant_edit_provider">编辑模型服务</string>
+    <string name="assistant_retrying">重试中（%1$d/%2$d）…</string>
+    <string name="assistant_approval_title">应如何批准 AI 助手的操作？</string>
+    <string name="assistant_continue">继续</string>
+    <string name="assistant_continue_message">继续</string>
+    <string name="assistant_usage">%1$s tokens</string>
+    <string name="assistant_usage_title">用量</string>
+    <string name="assistant_usage_unknown">这个模型服务没有返回用量</string>
+    <string name="assistant_usage_detail">输入 %1$s · 输出 %2$s · 缓存读取 %3$s · 缓存写入 %4$s</string>
+    <string name="assistant_usage_context">上下文 %1$s / %2$s</string>
+    <string name="assistant_not_connected_note">终端没有连接，连上后才能问</string>
+    <plurals name="assistant_call_read_terminal">
+        <item quantity="other">读取终端最后 %1$d 行</item>
+    </plurals>
+    <string name="assistant_call_read_file">读取文件 %1$s</string>
+    <string name="assistant_call_asking">等你确认</string>
+    <string name="assistant_call_running">执行中…</string>
+    <string name="assistant_call_done">完成</string>
+    <string name="assistant_call_failed">失败</string>
+    <string name="assistant_call_denied">已拒绝</string>
+    <string name="assistant_call_cancelled">已取消</string>
+    <string name="assistant_call_where">%1$s · 后台执行，另开一个通道，不打扰终端</string>
+    <string name="assistant_call_folder">目录：%1$s</string>
+    <string name="assistant_call_dangerous">这条命令可能删除、改写或停止服务器上的东西，请看清再执行。</string>
+    <string name="assistant_call_sensitive">这个文件可能有密码、密钥这类机密，请看清再读取。</string>
+    <string name="assistant_call_run">执行</string>
+    <string name="assistant_call_read">读取</string>
+    <string name="assistant_call_run_always_similar">执行，本对话不再问相似命令</string>
+    <string name="assistant_call_run_always_similar_tip">之后本对话里的 %1$s 命令都直接执行</string>
+    <string name="assistant_call_run_always_command">执行，本对话不再问这条命令</string>
+    <string name="assistant_call_run_always_file">读取，本对话不再问这个文件</string>
+    <string name="assistant_call_insert">插入终端</string>
+    <string name="assistant_call_deny">拒绝</string>
+    <string name="assistant_insert_full_screen">终端里正在运行全屏程序，先退出它</string>
+    <string name="assistant_insert_multiline">这是一条多行命令，在这个终端里不能插入，只能执行</string>
+    <string name="assistant_link_title">打开这个链接？</string>
+    <string name="assistant_link_open">打开</string>
+</resources>

@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.shellrs.android.R
 import com.shellrs.android.app.Words
+import com.shellrs.android.assistant.AssistantModel
+import com.shellrs.android.assistant.ChatModel
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.files.FilesModel
@@ -59,6 +61,10 @@ class TerminalSession(
 
     /** The host's files over SFTP on this terminal's connection, once asked for. */
     var files by mutableStateOf<FilesModel?>(null)
+        private set
+
+    /** AI 助手 beside this terminal, once asked for. */
+    var assistant by mutableStateOf<ChatModel?>(null)
         private set
 
     /** What to do when the user closes the terminal from its own keys. */
@@ -141,6 +147,11 @@ class TerminalSession(
         connection?.openSftp() ?: throw SshException.NotConnected()
     }.also { files = it }
 
+    /** AI 助手 beside this terminal: its sessions run on the terminal's connection, as it is when each starts. */
+    fun openAssistant(app: AssistantModel, savedHost: () -> Host?): ChatModel = assistant
+        ?: ChatModel(app, core, host, savedHost, surface, { connection.takeIf { state == State.Connected } }, scope)
+            .also { assistant = it }
+
     fun answer(reply: PromptReply) {
         val prompt = prompt ?: return
         this.prompt = null
@@ -178,6 +189,7 @@ class TerminalSession(
         this.terminal = terminal
         state = State.Connected
         files?.terminalConnected()
+        assistant?.terminalConnected()
         // The screen may have changed while the shell started.
         resize(surface.size)
         pump(terminal, attempt)
@@ -217,6 +229,7 @@ class TerminalSession(
         terminal = null
         connection = null
         files?.terminalClosed()
+        assistant?.terminalClosed()
         reason?.let(surface::notice)
         surface.notice(Words.get(R.string.terminal_closed_keys))
     }

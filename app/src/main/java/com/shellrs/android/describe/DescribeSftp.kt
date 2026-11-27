@@ -5,6 +5,7 @@ import com.shellrs.core.DownloadError
 import com.shellrs.core.EditError
 import com.shellrs.core.FailureLink
 import com.shellrs.core.JournalError
+import com.shellrs.core.RouteFailure
 import com.shellrs.core.SftpDisconnect
 import com.shellrs.core.SftpError
 import com.shellrs.core.SftpStatus
@@ -22,6 +23,11 @@ fun Describe.saysTheRest(link: FailureLink): Boolean = when (link) {
     is FailureLink.Upload -> link.error is UploadError.Failed
     is FailureLink.Download -> link.error is DownloadError.Failed
     is FailureLink.Edit -> link.error == EditError.INTERRUPTED
+    // A proxy command's own words, or its start's reason, say why.
+    is FailureLink.Route -> link.error.let {
+        it is RouteFailure.ProxyCommand || it is RouteFailure.ProxyCommandExited ||
+            it is RouteFailure.ProxyCommandUnsafe || it is RouteFailure.ProxyCommandUnsupported
+    }
     else -> false
 }
 

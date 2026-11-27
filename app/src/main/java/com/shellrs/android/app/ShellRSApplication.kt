@@ -154,4 +154,20 @@ class PrefsSettings(context: Context) : LocalSettings {
     override var statusShowsDiskBusy: Boolean
         get() = preferences.getBoolean("statusShowsDiskBusy", false)
         set(value) = preferences.edit { putBoolean("statusShowsDiskBusy", value) }
+
+    override var assistantEnabled: Boolean
+        get() = preferences.getBoolean("assistantEnabled", false)
+        set(value) = preferences.edit { putBoolean("assistantEnabled", value) }
+
+    override var assistantProvider: String?
+        get() = preferences.getString("assistantProvider", null)
+        set(value) = preferences.edit { putString("assistantProvider", value) }
+
+    override var assistantModel: String?
+        get() = preferences.getString("assistantModel", null)
+        set(value) = preferences.edit { putString("assistantModel", value) }
+
+    override var assistantApproval: String?
+        get() = preferences.getString("assistantApproval", null)
+        set(value) = preferences.edit { putString("assistantApproval", value) }
 }

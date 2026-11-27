@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,13 +39,14 @@ import androidx.core.net.toUri
 import com.shellrs.android.BuildConfig
 import com.shellrs.android.R
 import com.shellrs.android.about.LicensesScreen
+import com.shellrs.android.assistant.AssistantSettingsScreen
 import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.sync.SyncScreen
 
 /**
- * The settings: the credentials, sync, the terminal's text size, and what the app is. The
- * credentials, sync and licenses pages open over them.
+ * The settings: the credentials, sync, AI 助手, the terminal's text size, and what the app is. The
+ * credentials, sync, AI 助手 and licenses pages open over them.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +55,11 @@ fun SettingsScreen(model: AppModel) {
     if (model.showingSync) {
         BackHandler { model.showingSync = false }
         SyncScreen(model) { model.showingSync = false }
+        return
+    }
+    if (model.showingAssistant) {
+        BackHandler { model.showingAssistant = false }
+        AssistantSettingsScreen(model) { model.showingAssistant = false }
         return
     }
     if (model.showingCredentials) {
@@ -94,6 +101,15 @@ fun SettingsScreen(model: AppModel) {
                 leadingContent = { Icon(Icons.Outlined.CloudSync, contentDescription = null) },
                 trailingContent = { SyncSummary(model.sync) },
                 modifier = Modifier.clickable { model.showingSync = true },
+            )
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.assistant_title)) },
+                leadingContent = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
+                trailingContent = {
+                    Text(stringResource(if (model.assistant.enabled) R.string.assistant_settings_on else R.string.assistant_settings_off))
+                },
+                modifier = Modifier.clickable { model.showingAssistant = true },
             )
             HorizontalDivider()
             SettingsHeader(stringResource(R.string.settings_terminal))

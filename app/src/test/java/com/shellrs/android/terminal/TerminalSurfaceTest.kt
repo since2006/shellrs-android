@@ -2,6 +2,7 @@ package com.shellrs.android.terminal
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,6 +43,41 @@ class TerminalSurfaceTest {
         surface.feed("\u001b[?2004h".toByteArray())
         surface.paste("c")
         assertEquals("a\rb\u001b[200~c\u001b[201~", typed.joinToString(""))
+    }
+
+    /** AI 助手's read_terminal: the last lines, wrapped ones joined; a full-screen program's screen, said so. */
+    @Test
+    fun theRecentTextIsTheLastLinesWithWrapsJoined() {
+        surface.screen.updateSize(10, 6, 9, 18)
+        surface.feed("one\r\ntwo\r\n0123456789abcdef\r\n$ ".toByteArray())
+        assertEquals(TerminalSurface.Recent("two\n0123456789abcdef\n$", false), surface.recentText(3))
+        assertEquals("one\ntwo\n0123456789abcdef\n$", surface.recentText(200).text)
+        // Cleared, a row once wrapped is not joined to the next.
+        surface.feed("\u001b[2J\u001b[H".toByteArray())
+        surface.feed("x\r\ny".toByteArray())
+        assertTrue(surface.recentText(2).text, surface.recentText(2).text.endsWith("x\ny"))
+        // A full-screen program: its screen only.
+        surface.feed("\u001b[?1049h\u001b[Htop - 10:00".toByteArray())
+        assertEquals(TerminalSurface.Recent("top - 10:00", true), surface.recentText(50))
+    }
+
+    /** 插入终端: the command replaces what was typed, never runs, and is refused where it would. */
+    @Test
+    fun aCommandGoesOnTheLineOnlyWhereItCannotRun() {
+        val typed = mutableListOf<String>()
+        surface.onInput = { typed += String(it) }
+        assertNull(surface.insertCommand("df -h"))
+        assertEquals("\u0005\u0015df -h", typed.joinToString(""))
+        typed.clear()
+        // Several lines would run one by one unless the program takes a paste whole.
+        assertEquals(TerminalSurface.InsertProblem.MULTILINE, surface.insertCommand("cd /tmp\nls"))
+        surface.feed("\u001b[?2004h".toByteArray())
+        assertNull(surface.insertCommand("cd /tmp\nls"))
+        assertEquals("\u0005\u0015\u001b[200~cd /tmp\rls\u001b[201~", typed.joinToString(""))
+        typed.clear()
+        surface.feed("\u001b[?1049h".toByteArray())
+        assertEquals(TerminalSurface.InsertProblem.FULL_SCREEN, surface.insertCommand("ls"))
+        assertTrue(typed.isEmpty())
     }
 
     @Test

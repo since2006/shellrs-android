@@ -15,21 +15,30 @@ data class AppLayout(val width: Float, val height: Float) {
 
     /** The sidebar, a terminal and its files side by side. */
     val fitsThreeColumns: Boolean
-        get() = isWide && width >= SIDEBAR + TERMINAL + FILES + 2 * DIVIDER
+        get() = fitsThreeColumns(FILES)
 
     /** A terminal and its files side by side, the sidebar put away. */
     val fitsFilesBesideTerminal: Boolean
-        get() = isWide && width >= TERMINAL + FILES + DIVIDER
+        get() = fitsBesideTerminal(FILES)
 
-    /** Whether the sidebar shows: asked for, and with room for it beside the files where they show. */
-    fun showsSidebar(requested: Boolean, filesShown: Boolean): Boolean =
-        isWide && requested && (!filesShown || fitsThreeColumns)
+    /** The sidebar, a terminal and a pane [pane] wide beside it, side by side. */
+    fun fitsThreeColumns(pane: Float): Boolean = isWide && width >= SIDEBAR + TERMINAL + pane + 2 * DIVIDER
+
+    /** A terminal and a pane [pane] wide beside it, the sidebar put away. */
+    fun fitsBesideTerminal(pane: Float): Boolean = isWide && width >= TERMINAL + pane + DIVIDER
+
+    /** Whether the sidebar shows: asked for, and with room for it beside the pane [pane] wide that shows, if one does. */
+    fun showsSidebar(requested: Boolean, pane: Float?): Boolean =
+        isWide && requested && (pane == null || fitsThreeColumns(pane))
 
     companion object {
         /** A menu of pages, not the host list it once was. */
         const val SIDEBAR = 220f
         const val TERMINAL = 400f
         const val FILES = 320f
+
+        /** AI 助手 beside a terminal: wider than the files, as the desktop's. */
+        const val ASSISTANT = 360f
         const val DIVIDER = 1f
 
         /** Lower than this, a window keeps the phone's tabs however wide. */

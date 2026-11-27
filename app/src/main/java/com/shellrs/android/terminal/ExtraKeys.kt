@@ -175,6 +175,8 @@ class ViewClient(
 
     override fun onSingleTapUp(e: MotionEvent) {
         val view = view() ?: return
+        // Typed into AI 助手 beside it a moment ago, the keys come back here.
+        view.requestFocus()
         view.context.getSystemService(InputMethodManager::class.java).showSoftInput(view, 0)
     }
 

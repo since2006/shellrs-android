@@ -25,6 +25,8 @@
     <string name="host_problem_deleted_jump_host">Remove the deleted jump host</string>
     <string name="host_problem_proxy_address">Enter the proxy address</string>
     <string name="host_problem_proxy_port">The proxy port must be a number from 1 to 65535</string>
+    <string name="host_problem_proxy_command">Enter a proxy command</string>
+    <string name="host_problem_proxy_command_needs_ssh">Only SSH hosts can connect through a proxy command</string>
     <string name="key_problem_empty">Paste a private key</string>
     <string name="key_problem_public_key">This is a public key. Paste the private key</string>
     <string name="key_problem_unreadable">This private key isn’t recognized</string>
@@ -112,6 +114,13 @@
     <string name="route_forward_channel_failed">Jump host “%1$s” couldn’t connect to %2$s: couldn’t open a forwarding channel</string>
     <string name="route_proxy_unreachable">Couldn’t connect to the proxy %1$s:%2$s</string>
     <string name="route_proxy">Proxy</string>
+    <string name="route_proxy_command_start_failed">Couldn’t start the proxy command: %1$s</string>
+    <string name="route_proxy_command_exited">The proxy command exited with code %1$s: %2$s</string>
+    <string name="route_proxy_command_exited_silently">The proxy command exited with code %1$s and printed nothing</string>
+    <string name="route_proxy_command_ended">The proxy command was stopped: %1$s</string>
+    <string name="route_proxy_command_ended_silently">The proxy command was stopped and printed nothing</string>
+    <string name="route_proxy_command_unsafe">The address or username has spaces or special characters, so it can’t go into %1$s in the proxy command</string>
+    <string name="route_proxy_command_unsupported">This host connects through a proxy command, which can’t run on a phone: connect from a computer</string>
     <string name="missing_password_rejected">Incorrect username or password</string>
     <string name="missing_password">No password entered</string>
     <string name="missing_passphrase_rejected">Incorrect private key passphrase</string>
@@ -126,6 +135,7 @@
     <string name="channel_exec_send_failed">Couldn’t send the command</string>
     <string name="channel_exec_refused">The server refused to run the command</string>
     <string name="channel_exec_timeout">The command timed out</string>
+    <string name="channel_exec_lost">The connection closed before the command finished</string>
     <string name="channel_sftp_refused">The server doesn’t offer SFTP</string>
     <string name="channel_sftp_timeout">Opening SFTP timed out</string>
     <string name="channel_shell_only">This terminal was opened by a bastion host and can’t run commands beside the shell</string>

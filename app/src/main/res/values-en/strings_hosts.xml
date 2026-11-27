@@ -63,6 +63,9 @@
     <string name="host_route_direct">Direct</string>
     <string name="host_route_jump">Jump hosts</string>
     <string name="host_route_proxy">Proxy</string>
+    <string name="host_route_proxy_command">Proxy command</string>
+    <string name="host_proxy_command">Command</string>
+    <string name="host_proxy_command_note">Like OpenSSH’s ProxyCommand, set up on a computer. A phone can’t run proxy commands, so this host connects from a computer only.</string>
     <string name="host_add_jump">Add jump host</string>
     <string name="host_jump_title">%1$s (%2$s)</string>
     <string name="host_jump_deleted">Deleted host</string>

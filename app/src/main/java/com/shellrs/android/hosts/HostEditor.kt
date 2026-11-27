@@ -81,7 +81,8 @@ private enum class Kind { SSH, TELNET }
 /** How the host logs in. A Telnet host's automatic login is off with [NO_PASSWORD]. */
 private enum class Auth { PASSWORD, NO_PASSWORD, CREDENTIAL }
 
-private enum class RouteKind { DIRECT, JUMP, PROXY }
+/** A proxy command is the desktop's: a phone keeps one a host has, and offers none to a host without. */
+private enum class RouteKind { DIRECT, JUMP, PROXY, PROXY_COMMAND }
 
 /** The host form's fields, as typed so far. */
 private class HostForm(host: Host?, group: ULong?) {
@@ -109,8 +110,13 @@ private class HostForm(host: Host?, group: ULong?) {
             null, is HostRoute.Direct -> RouteKind.DIRECT
             is HostRoute.Jump -> RouteKind.JUMP
             is HostRoute.Proxy -> RouteKind.PROXY
+            is HostRoute.ProxyCommand -> RouteKind.PROXY_COMMAND
         },
     )
+
+    /** Whether the host had a proxy command when the form opened: only then is it offered. */
+    val hadProxyCommand = host?.route is HostRoute.ProxyCommand
+    var proxyCommand by mutableStateOf((host?.route as? HostRoute.ProxyCommand)?.command ?: "")
     val jumps = mutableStateListOf<ULong?>().apply { (host?.route as? HostRoute.Jump)?.let { addAll(it.hosts) } }
     private val proxy = (host?.route as? HostRoute.Proxy)?.proxy
     var proxyKind by mutableStateOf(proxy?.kind ?: ProxyKind.SOCKS5)
@@ -133,6 +139,7 @@ private class HostForm(host: Host?, group: ULong?) {
         get() = when (routeKind) {
             RouteKind.DIRECT -> HostRoute.Direct
             RouteKind.JUMP -> HostRoute.Jump(jumps.toList())
+            RouteKind.PROXY_COMMAND -> HostRoute.ProxyCommand(proxyCommand.trim())
             RouteKind.PROXY -> HostRoute.Proxy(
                 HostProxy(
                     kind = proxyKind,
@@ -515,10 +522,11 @@ private fun CredentialNote(model: AppModel, form: HostForm) {
 private fun Route(model: AppModel, form: HostForm, host: Host?) {
     ChoiceField(
         stringResource(R.string.host_route),
-        listOf(
+        listOfNotNull(
             RouteKind.DIRECT to stringResource(R.string.host_route_direct),
             RouteKind.JUMP to stringResource(R.string.host_route_jump),
             RouteKind.PROXY to stringResource(R.string.host_route_proxy),
+            (RouteKind.PROXY_COMMAND to stringResource(R.string.host_route_proxy_command)).takeIf { form.hadProxyCommand },
         ),
         form.routeKind,
         { form.routeKind = it },
@@ -526,6 +534,16 @@ private fun Route(model: AppModel, form: HostForm, host: Host?) {
     when (form.routeKind) {
         RouteKind.DIRECT -> {}
         RouteKind.JUMP -> Jumps(model, form, host)
+        RouteKind.PROXY_COMMAND -> {
+            LabeledField(
+                stringResource(R.string.host_proxy_command),
+                form.proxyCommand,
+                { form.proxyCommand = it },
+                kind = FieldKind.PLAIN,
+                singleLine = false,
+            )
+            FormNote(stringResource(R.string.host_proxy_command_note))
+        }
         RouteKind.PROXY -> {
             SegmentedChoice(
                 listOf(

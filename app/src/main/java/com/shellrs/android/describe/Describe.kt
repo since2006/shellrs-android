@@ -99,6 +99,7 @@ object Describe {
             is StoreException.NotSsh -> w(R.string.store_not_ssh)
             is StoreException.KeyNotSaved -> w(R.string.store_key_not_saved, error.detail)
             is StoreException.Secret -> secret(error.problem)
+            is StoreException.AiProvider -> aiProvider(error.problem)
             is StoreException.Closed -> w(R.string.closed)
             is StoreException.Internal -> error.detail
         }
@@ -112,6 +113,8 @@ object Describe {
         HostProblem.DELETED_JUMP_HOST -> w(R.string.host_problem_deleted_jump_host)
         HostProblem.PROXY_ADDRESS -> w(R.string.host_problem_proxy_address)
         HostProblem.PROXY_PORT -> w(R.string.host_problem_proxy_port)
+        HostProblem.PROXY_COMMAND -> w(R.string.host_problem_proxy_command)
+        HostProblem.PROXY_COMMAND_NEEDS_SSH -> w(R.string.host_problem_proxy_command_needs_ssh)
     }
 
     /** What is wrong with a private key's text. */
@@ -177,7 +180,7 @@ object Describe {
         is FailureLink.Auth -> auth(link.error)
         is FailureLink.Agent -> agent(link.error)
         is FailureLink.Proxy -> proxy(link.error)
-        is FailureLink.Route -> route(link.error)
+        is FailureLink.Route -> route(link.error, rest)
         is FailureLink.MissingCredential -> missing(link.need)
         is FailureLink.PasswordWanted -> w(R.string.link_password_wanted)
         is FailureLink.Channel -> channel(link.error)
@@ -265,7 +268,7 @@ object Describe {
     }
 
     /** Where on the way the connection failed; what went wrong there is the next link. */
-    private fun route(failure: RouteFailure): String = when (failure) {
+    private fun route(failure: RouteFailure, rest: List<FailureLink>): String = when (failure) {
         is RouteFailure.JumpDeleted -> w(R.string.route_jump_deleted, failure.number.toString())
         is RouteFailure.Jump -> w(R.string.route_jump, failure.name)
         is RouteFailure.JumpForward -> {
@@ -279,6 +282,20 @@ object Describe {
         }
         is RouteFailure.ProxyUnreachable -> w(R.string.route_proxy_unreachable, failure.host, failure.port.toString())
         is RouteFailure.Proxy -> w(R.string.route_proxy)
+        // What the command said is the reason; what the login made of its going away is not.
+        is RouteFailure.ProxyCommand -> w(R.string.route_proxy_command_start_failed, chain(rest))
+        is RouteFailure.ProxyCommandExited -> {
+            val code = failure.code
+            when {
+                code != null && failure.output.isNotEmpty() ->
+                    w(R.string.route_proxy_command_exited, code.toString(), failure.output)
+                code != null -> w(R.string.route_proxy_command_exited_silently, code.toString())
+                failure.output.isNotEmpty() -> w(R.string.route_proxy_command_ended, failure.output)
+                else -> w(R.string.route_proxy_command_ended_silently)
+            }
+        }
+        is RouteFailure.ProxyCommandUnsafe -> w(R.string.route_proxy_command_unsafe, "%" + failure.token)
+        is RouteFailure.ProxyCommandUnsupported -> w(R.string.route_proxy_command_unsupported)
     }
 
     private fun missing(need: MissingCredential): String = when (need) {
@@ -299,6 +316,7 @@ object Describe {
         ChannelError.EXEC_SEND_FAILED -> w(R.string.channel_exec_send_failed)
         ChannelError.EXEC_REFUSED -> w(R.string.channel_exec_refused)
         ChannelError.EXEC_TIMEOUT -> w(R.string.channel_exec_timeout)
+        ChannelError.EXEC_LOST -> w(R.string.channel_exec_lost)
         ChannelError.SFTP_REFUSED -> w(R.string.channel_sftp_refused)
         ChannelError.SFTP_TIMEOUT -> w(R.string.channel_sftp_timeout)
         ChannelError.SHELL_ONLY -> w(R.string.channel_shell_only)

@@ -55,6 +55,10 @@ class MemorySettings : LocalSettings {
     override var statusShowsLoad = false
     override var statusShowsSwap = false
     override var statusShowsDiskBusy = false
+    override var assistantEnabled = false
+    override var assistantProvider: String? = null
+    override var assistantModel: String? = null
+    override var assistantApproval: String? = null
 }
 
 /**

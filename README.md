@@ -1,6 +1,6 @@
 # ShellRS for Android
 
-ShellRS 的 Android 手机版：SSH 主机管理、终端、SFTP 文件和云同步。连接、主机库、同步都在 Rust 核心里（[shell-rs](https://github.com/since2006/shell-rs) 的 `crates/shellrs-mobile`，经 UniFFI 生成 Kotlin 接口），和电脑版、iOS 版共用同一套逻辑和数据格式；终端模拟用 [Termux](https://github.com/termux/termux-app) 的 terminal-emulator 和 terminal-view（Apache-2.0，副本在 `terminal/`）。
+ShellRS 的 Android 手机版：SSH 主机管理、终端、SFTP 文件、云同步和 AI 助手。连接、主机库、同步、AI 助手的对话都在 Rust 核心里（[shell-rs](https://github.com/since2006/shell-rs) 的 `crates/shellrs-mobile`，经 UniFFI 生成 Kotlin 接口），和电脑版、iOS 版共用同一套逻辑和数据格式；终端模拟用 [Termux](https://github.com/termux/termux-app) 的 terminal-emulator 和 terminal-view（Apache-2.0，副本在 `terminal/`）。
 
 最低 Android 8.0（API 26），applicationId `com.shellrs.android`（AndroidKeyStore 里的密钥跟它绑定，发布后不能改）。
 
@@ -58,11 +58,13 @@ JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
 - 状态页的读数（`HostReadingTest`，样例同 iOS）：命令在各种登录 shell 下原样交给 `sh`（没有单引号、`!`、换行），只读负载时不起别的进程；样例输出读全（名字带空格和括号的进程、不算内核线程、容器挂进来的 `/etc/hosts` 不算磁盘），没要的部分不出现，没有 systemd 时没有「服务」这一节，不是 Linux 时说是什么系统；速率和上一次读数比，隔太久、计数回退不算；本机的 `sh` 在一份假的 `/proc` 上真跑一次命令，每节都在。状态页的主机（`StatusModelTest`）：按 publicId 存在本机，按主机列表的顺序，删掉的、Telnet 的不显示；没有页面开着不连；连没人监听的端口说「连接被拒绝」那一句，不进「最近连接」；详情页和进程浮窗按计数读详情。状态页的画法（`StatusPartsTest`）：每个核的细柱 100 核排成三行 34 根、手机宽度 128 核 4 行、核少时一行更宽，点到的是哪一根；卡片上的网速最多四个字符（999.5 B/s 进成 1 K/s），运行时长取最大的两个单位；选了主机后启动先到「状态」，翻过来的圆环下次启动还是翻着的（`AppModelTest`）。
 - 系统图标和核心给的系统一一对应（`HostMarkTest`）：每个 `HostOs.key` 都有 `os_<key>` 图标，没有多余的。
 - 宽布局（`WideLayoutTest`，同 iOS）：手机竖屏、横屏和半个平板是窄的，平板和展开的折叠屏是宽的；两种布局下关掉显示的终端都回到列表；宽布局终端页在点开一个之前是列表，收起后、换页回来还是列表，从别的页连接或点开会切回终端页；第一次量到宽就到终端页；从别的页变窄终端不盖上来；窄布局凭据在设置里，宽窄来回在设置里的凭据和侧栏的凭据页之间搬，同步页留在原处；文件按主机记着开没开，三栏放不下时侧栏让位、手动打开侧栏收起文件；来回折叠五次终端、它的屏幕和文件都还是原来的。
+- AI 助手的模型服务（`AssistantProvidersTest`）：真的核心对本机的假模型服务（`FakeModelService`，JDK 的 `HttpServer`，讲 OpenAI 的 Chat Completions，不连网）。Key 只进钥匙串的 `ai_key:<id>`、数据文件夹里找不到，编辑时不填 Key 原来的留着，删掉服务连 Key 一起删；表单的三种问题各有话；默认模型没设、服务或模型删了时退回第一个服务的第一个；预设填好接口类型和地址、输入的地址认出预设、用户自己起的名称不动；刷新模型对 OpenAI 的地址只加常用系列的最新一代，本地的全加，服务没有模型列表时是 404；测试连接用填的 Key，没填用保存的，Key 被拒说「API Key 被拒绝」。
+- AI 助手的对话（`ChatModelTest`，同上，连接连到没人监听的端口：开会话不要求已登录）：流式回答成为消息，标题、用量、请求里的模型和回答用的语言；读终端读的是屏幕上的字；请求批准下命令显示卡片、拒绝后结果是已拒绝；帮我批准下只问危险的；停止；另一个终端打开旧对话，消息、用量、模型和单独设的批准方式都在，全局的批准方式不变；换模型后接着同一个对话、请求用新模型；Key 被拒时可以去改服务；没启用、没有模型服务时什么都不发；删除全部对话后正在显示的重新开始；结束会话后再发是新会话。终端的文字（`TerminalSurfaceTest`）：最后几行、折行接好、清屏后不接，全屏程序给当前画面；插入终端先 Ctrl+E Ctrl+U 再粘贴，多行命令只在程序开了括号粘贴时插，全屏程序时不插。文件和 AI 助手在宽布局的终端旁二选一、按主机记，AI 助手 360 宽，放不下时盖住终端，折叠五次对话还是那个（`WideLayoutTest`）。失败的说法两种语言各不相同（`DescribeAssistantTest`、`DescribeRouteTest`）。
 - 中英两份文案的键、复数和占位符一致（`StringsTest`）。
 - 自更新（`src/testDirect`，只在 `direct` 里跑；清单用测试自己的 minisign 密钥签，放在 `resources/update`）：有新版本时提示、从第二个地址下载、交给安装程序；只信可信密钥签的清单，签名后改过的、内置密钥没签过的都不用；大小或 SHA-256 不对的安装包不装、不留半截；包名不对、签名不含装着的那把、版本号不更大的不装，换过密钥（新包的签名历史里有旧的）照装；没有安装权限时等用户去系统设置里允许；在系统确认框里取消后再试不重新下载；说了「以后」的版本不再提示，设置里还在；回到前台每 6 小时最多看一次，分批发布的随机数抽一次记住；要求最低版本的发到官网；上次下好的安装包下次启动还在，旧的和半截的清掉（`UpdaterTest`）。HTTP 用本机的服务器：带 User-Agent、按百分比报进度、在调用方的线程上、404 是失败（`HttpFeedTest`）。
 - 开源许可（`OpenSourceTest`）：`licenses.json` 和 AboutLibraries 插件给这个变体生成的清单合起来，有 Termux、russh、tokio、UniFFI、jni、JNA、AndroidX、Simple Icons，没有 shell-rs 自己的 crate、BOM 和 verifier 的 AAR（它作为 crate 列出），每一项都有许可证和全文；JNA 的 POM 列了 LGPL 和 Apache，取 Apache-2.0；按名称或许可证搜。
 
-`ServerTests` 连真的 SSH 服务器，只在给了服务器时跑：信任主机密钥、密码问答、命令输出出现在终端屏幕上、检查连接、断开后 Enter 重连；密钥凭据登录（服务器要信任 `Support.kt` 里的测试密钥 `TEST_KEY`，和 iOS 的是同一把）；给了目标机时经 SSH 跳板连它，再给了 SOCKS5 代理时经代理连它；SFTP 开在终端自己的连接上：浏览、新建、上传、下载、同名时问、预览（同一份直接显示，不同的问保留还是覆盖）、重命名、删除，终端断开后文件跟着断、重连后回来；96 MiB 的上传停在半路后继续，终端断开打断的那批在终端回来后自己续传、不再问，下载回来逐字节比对，误开的预览在半路放弃、不留东西；主机表单的测试连接问主机密钥、用填的密码登进去并量出延迟，什么都不保存；状态页读这台 Alpine：第二次读数有 CPU，有内存、网卡、负载、进程，没有 systemd 就没有服务，BusyBox 的 `df` 没有 `-l` 时退回 `df -kP`。用 Docker 起一台跳板和一台只在 Docker 网络里的目标机，再经跳板开一个 SOCKS5 代理（密码 `shellrs-test`）：
+`ServerTests` 连真的 SSH 服务器，只在给了服务器时跑：信任主机密钥、密码问答、命令输出出现在终端屏幕上、检查连接、断开后 Enter 重连；密钥凭据登录（服务器要信任 `Support.kt` 里的测试密钥 `TEST_KEY`，和 iOS 的是同一把）；给了目标机时经 SSH 跳板连它，再给了 SOCKS5 代理时经代理连它；SFTP 开在终端自己的连接上：浏览、新建、上传、下载、同名时问、预览（同一份直接显示，不同的问保留还是覆盖）、重命名、删除，终端断开后文件跟着断、重连后回来；96 MiB 的上传停在半路后继续，终端断开打断的那批在终端回来后自己续传、不再问，下载回来逐字节比对，误开的预览在半路放弃、不留东西；主机表单的测试连接问主机密钥、用填的密码登进去并量出延迟，什么都不保存；状态页读这台 Alpine：第二次读数有 CPU，有内存、网卡、负载、进程，没有 systemd 就没有服务，BusyBox 的 `df` 没有 `-l` 时退回 `df -kP`；AI 助手在终端的连接上（模型是 `FakeModelService`，按脚本调用工具）：命令在旁边的通道里、按要的目录执行，stdout、stderr、退出码交给模型，终端里看不到；帮我批准下删除要问，选了「不再问相似命令」后下一条 `rm` 不问；经 SFTP 读文件；停止中止正在跑的 `sleep 30`；终端断开再连上后会话重开，接着同一个对话。用 Docker 起一台跳板和一台只在 Docker 网络里的目标机，再经跳板开一个 SOCKS5 代理（密码 `shellrs-test`）：
 
 ```sh
 docker network create shellrs-android-test
@@ -97,6 +99,7 @@ SHELLRS_TEST_SOCKS=127.0.0.1:1080 \
 - 云同步，用 Docker 里的 WebDAV（模拟器里的地址是 `http://10.0.2.2:8080/ShellRS`，用户 `shellrs`，密码 `shellrs-test`）：表单校验、测试连接、创建同步（生成随机密码）；另一台设备（JVM 上的核心）加入同一个文件夹后，手机拿到它加的主机、列出它；被它移出后，回到前台时弹提示、设置标签有圆点，「处理…」直接打开同步页问是否重新加入；重新登录的表单、长按设备移除、关闭同步并删除这台设备的同步文件。进后台前那一轮：没有终端连着时由 WorkManager 的加急任务撑着，服务器卡住（`docker pause`）期间任务一直在跑，这一轮结束才返回。
 - https：测试连接到公网的 `https://example.com/…`，服务器回 405，证书经 Android 的 TrustManager 校验通过。真正的 https WebDAV 服务（比如 Nextcloud）还要找一个验证一次。
 - 开源许可页：搜索、看全文、返回时列表停在原处；桌面和系统「文件」App 里的图标。
+- AI 助手，模型用 `scripts/fake-model.py`（电脑上跑，模拟器里的地址是 `http://10.0.2.2:11435/v1`，接口类型选 OpenAI；它按问话里的词调用工具，见脚本开头）：设置页、新建模型服务、刷新模型、测试连接、默认模型、完全访问权限和删除全部前的确认；手机上全屏、平板上在终端右边三栏；读终端、后台执行、危险命令的确认卡片、插入终端、停止（服务器上的进程也没了）、历史对话打开和删除、Markdown、代码块复制、点链接先问；在 AI 助手里打字时终端下面不出附加键，点终端后键盘回到终端；release 包（R8）里同样能用。真的模型服务（Claude、DeepSeek 这类 OpenAI 兼容的、电脑上的 Ollama `http://10.0.2.2:11434/v1`）还要各走一遍：手机上的 https 证书经 Android 的 TrustManager 校验。
 - release 包（R8）：连终端、SFTP 简介、开源许可、云同步页、https 测试连接都正常；mapping 里 `SyncWorker`（WorkManager 按类名反射）、JNA、`com.shellrs.core`、verifier 的类名都保留了。
 - 自更新，用电脑上的服务器（见下）：0.1.0 启动时弹出 0.2.0 的更新说明，「以后」后不再弹、设置标签有圆点、设置里「检查更新」那一行还在；点了下载、显示进度，校验后要求在系统设置里允许安装，允许后回来直接交给安装程序；在系统确认框里取消说「安装已取消。」，再点不重新下载；确认后装上 0.2.0，它说已是最新、下载的安装包清掉。Play Protect 没见过的 App 会先弹「建议扫描应用」，只能送去 Google 扫描或不装（不装也说「安装已取消。」）；测试时可以在模拟器上关掉它（`adb shell settings put global package_verifier_enable 0`，用完 `settings delete` 恢复）。`direct` 的 release 包连到 `dl.shellrs.com`，`play` 的 release 包没有「检查更新」、没有安装权限，两个渠道互相覆盖安装数据都在。
 
@@ -128,12 +131,13 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接、进后台时同步）、`AppModel`（主机、同步、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（按窗口宽窄选布局：窄的是底部标签、盖在上面的终端页、同步的提示框，宽的是 `Sidebar` 侧栏菜单和旁边的页面，判断在 `AppLayout`）、设置页（凭据、云同步、终端字号、关于、开源许可）、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
 - `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机列表、主机表单（认证、跳板、代理、分组，SSH 主机的测试连接 `ConnectionTest` 和「在状态页面中显示」）、分组表单、主机标记（`HostMark`：系统图标加品牌色，认不出系统时用名称首字）。
 - `…/credentials`：凭据列表（在「设置」里，不占标签；搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
-- `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、宽布局的终端页（`TerminalWorkspace`：列表或在原处显示的终端，文件在旁边；没开终端时是最近连接 `StartView`）、打开的终端列表（登录在等回答的行尾有钥匙，长按断开或重新连接、关闭）。
+- `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件和 AI 助手）、`TerminalSurface`（Termux 的屏幕和它的回调）、终端页、附加键（`ExtraKeys`）、问答、宽布局的终端页（`TerminalWorkspace`：列表或在原处显示的终端，文件或 AI 助手在旁边；没开终端时是最近连接 `StartView`）、打开的终端列表（登录在等回答的行尾有钥匙，长按断开或重新连接、关闭）。
 - `…/files`：`FilesModel`（SFTP 会话、浏览和改动、传输的先后、续传）、`TransferQueue`（批次和它们的状态）、`RemotePath`（远程路径、名称校验、排序）、`LocalFiles`（已下载的文件、上传前的拷贝）、文件页（`FilesScreen`：目录、文件简介、传输队列、已下载的文件、预览，传输问答）、`Opening`（交给别的 App 打开、分享，`FileProvider` 只给 `Downloads/`）、`DownloadsProvider`（系统「文件」App 里的 ShellRS，可读可删）。
 - `…/sync`：`SyncModel`（什么时候同步、等用户处理的事、建立和加入等操作）、`SyncWorker`（进后台前那一轮的保活）、云同步页、WebDAV / S3 的登录表单、同步密码（创建、加入、更换）、配置码（`SyncCodeShow` 显示、`SyncCodeScan` 扫码或粘贴后加入，`CodeScanner` 是唯一碰相机的地方，`QrCode` 用 ZXing 生成和识别）。
 - `…/status`：状态页。`HostReading`（读数的一条命令和它的解析，`ReadingTracker` 和上一次读数比出速率）、`StatusModel`（选了哪些主机、什么时候连）和每台主机的 `HostMonitor`（`watchHost` 的连接、每 3 秒一次读数、最近 3 分钟的曲线）；列表和卡片（`StatusScreen`：圆环、翻面、网速和负载，选择主机）、详情页（`HostStatusScreen`）、进程浮窗（`ProcessSheet`）、画图的零件（`StatusParts`：圆环、细条、每个核的细柱、曲线，颜色集中在 `StatusColors`）和数字格式（`StatusFormat`）。
 - `…/about`：开源许可（`OpenSource`：两份清单合成一份、搜索；许可证页）。
-- `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`，同步的在 `DescribeSync.kt`），删除前说的连带，大小、时长、权限的格式。
+- `…/assistant`：AI 助手。`AssistantModel`（模型服务和这台设备的选择：启用、默认模型、批准方式）、设置页（`AssistantSettingsScreen`）、模型服务表单（`ProviderEditor`，状态和预设、刷新模型的逻辑在 `ProviderForm`）、每个终端一份的对话（`ChatModel`：会话、事件、工具调用）和它的页面（`AssistantPane`：消息、Markdown、工具调用和确认卡片、输入框、历史；手机上全屏的是 `AssistantScreen`）。
+- `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`，同步的在 `DescribeSync.kt`，AI 助手的在 `DescribeAssistant.kt`），删除前说的连带，大小、时长、权限的格式。
 - `app/src/main/res/drawable/os_<key>.xml`：系统图标，从电脑版的 `assets/icons/os` 转成 VectorDrawable，按核心的 `HostOs.key` 命名（Simple Icons，CC0）；核心加了系统就照样补一个。
 - `app/src/main/res/values`：中文文案（源语言，也是兜底），`values-en` 是英文。
 - App 图标：`res/mipmap-anydpi/ic_launcher.xml`（自适应图标），前景和单色版在 `res/drawable/ic_launcher_*.xml`，底色在 `res/values/ic_launcher.xml`，都由 `scripts/app_icon.py` 生成，不手改。
@@ -141,7 +145,7 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - `app/src/main/assets`：开源许可的清单 `licenses.json`（`scripts/licenses.py` 生成，不手改）和标准全文 `license-texts/`（crate 没带许可证文件时、Gradle 依赖的许可证都用它）。
 - `core`：核心的 Android library，生成的接口和 `jniLibs` 由 `scripts/build-core.sh` 放进来；`core-revision` 记着对应的 shell-rs 提交。
 - `terminal`：Termux 两个模块的副本，改了什么见 `terminal/UPSTREAM.md`。
-- `scripts`：`build-core.sh`（编核心）、`licenses.py`（开源许可的清单）、`app_icon.py`（App 图标）、`make-update-manifest.sh`（官网版的更新清单，签名同电脑版）。
+- `scripts`：`build-core.sh`（编核心）、`licenses.py`（开源许可的清单）、`app_icon.py`（App 图标）、`make-update-manifest.sh`（官网版的更新清单，签名同电脑版）、`fake-model.py`（手动试 AI 助手用的假模型服务）。
 
 ## 约定
 
@@ -158,6 +162,7 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - **配置码**（同电脑版和 iOS，格式在 shell-rs 的 `crates/shellrs-sync/FORMAT.md`）：开着同步的设备显示一段文本和它的二维码（白底黑码，深色模式下也是，纠错 M），里面是同步位置和登录密钥，用同步密码加密；另一台设备扫码或粘贴后只输同步密码。解开和加入都在核心里（`joinWithSetupCode`），App 只用 `isSyncSetupCode` 认出扫到的是不是配置码（别的二维码不理会）、用 `checkSyncSetupCode` 在问密码前说出问题。配置码等于登录信息：不进日志、不写成 data class，复制时标成敏感内容（Android 13 起剪贴板预览里不露出来）。扫码用 CameraX 加 ZXing，不用 Google 的扫码器或 ML Kit（依赖 Google 服务，许可证也不是开源的）；相机权限进扫码页时才要，拒绝了可以去系统设置里开，粘贴照常可用，没有相机的设备也能装（`uses-feature` 不是必需）。
 - **两个渠道只差在更新上**：同一个 applicationId、同一把签名密钥，功能一样；不同的只有 `play` 和 `direct` 两个源码目录。Play 版不提示更新、不带任何下载安装包的代码和权限（Play 的政策：不许用 Play 以外的方式更新自己，`REQUEST_INSTALL_PACKAGES` 不能用来自更新），也不依赖 Play 的应用内更新库。
 - **自更新**（`direct`，照电脑版的更新器）：清单的格式和签名同电脑版（shell-rs 的 `src/update`、`packaging/make-manifest.sh`）：`{manifest, signature}` 信封，minisign 签名，同样两把可信公钥；平台键 `android`，签名的可信注释是 `shellrs-android-manifest <渠道> <版本>`，防止把电脑版或别的渠道的清单拿来用。校验在核心里（`checkAndroidUpdate`，`crates/shellrs-mobile/src/update.rs`）：签名、注释、`schema`、比装着的新、分批发布（每台设备抽一次随机数记在本机）、`minimum_version`。App 再查下载的安装包：大小和 SHA-256 同清单，包名相同、签名历史里有装着的那把、`versionCode` 更大，才交给 `PackageInstaller`，系统还会再问用户一次。启动和回到前台时看，6 小时最多一次；只在用户点了「更新」后下载，不在后台用流量；终端连着时提示里说更新会断开它们，终端页盖着时不弹。装不了的（`minimum_version` 比装着的高）只打开固定的 `https://shellrs.com/download`，不打开清单给的地址。下载在 `cacheDir/Updates`，启动时清掉不比装着的新的。Play Protect 没见过的 APK 会先建议扫描。Google 的 Android 开发者验证 2026-09-30 起在巴西、印尼、新加坡、泰国生效、之后推广到其他地区：经认证的设备上只装验证过的开发者的 App，Play 以外发布的要在 Android Developer Console 完成验证、登记这个 App，官网版发布前要办好。
+- **AI 助手**（同电脑版，计划见 shell-rs 的 `docs/ai-assistant.md`；核心是 `crates/shellrs-assistant`，经 `shellrs-mobile` 用）：「启用 AI 助手」出厂关着，关着时按钮照样在、页面只说去设置。模型服务（接口类型、地址、模型）和 API Key 跟着同步，Key 只进钥匙串（`ai_key:<PublicId>`）；启用、默认模型、批准方式是这台设备自己的，批准方式的值同电脑版（`ask` / `approve_for_me` / `full_access`），出厂「帮我批准」，切到「完全访问权限」前确认。对话存在数据文件夹的 `assistant.db`，不同步。手机上只有「后台执行」（终端连接上另开一个通道，核心还没有「在终端中执行」），没有执行方式的设置。按钮在终端工具栏「文件」后面：手机上全屏，同「文件」；宽布局放在终端右边（360 宽），和「文件」二选一、按主机记，放不下时盖住终端。每个终端一份对话，第一条消息时开会话，挂在终端当时的连接上；换模型、终端重连后会话结束，下一条在同一个对话上重开（只接着存过的对话：一轮没存就结束的，下一条是新对话）。`read_terminal` 由 App 读 Termux 的屏幕回答（最后 N 行，折行接好；全屏程序给当前画面）。「插入终端」同电脑版：先 Ctrl+E Ctrl+U 清掉这一行再粘贴，全屏程序时不插，多行命令只在程序开了括号粘贴时插（不然每行都会被执行）。回答的 Markdown 用 mikepenz 的 multiplatform-markdown-renderer，不带它的图片模块，所以不加载任何图片；点链接先显示地址再打开。键盘在 AI 助手里时，终端下面不显示终端的附加键（只在终端有焦点时显示）。
 - **回到前台、网络变了时检查每个终端的连接**（`checkAlive`）：在后台时被系统关掉的马上显示断开条；没回应的不主动断开，只是不显示延迟。
 - **终端各自记着打开时的主机**（同电脑版）：编辑、删除主机不碰已打开的终端；重新连接时按保存的主机再连。断开的终端按 Enter 重连、按 Space 关闭，也有按钮。
 - **文件开在终端的连接上**（同 iOS）：终端断开时 SFTP 会话放下、停在半路的那批记着，终端重连后自己续传。下载放在 `filesDir/Downloads/<主机文件夹>/<服务器上的完整路径>`，两台主机、两个文件夹里的同名文件不会相撞；点文件先出简介，不直接下载。文本（UTF-8、不超过 1 MiB）和图片在 App 里看，别的交给系统里能打开它的 App，类型认不出或没有 App 就提示分享；超过 20 MB 的预览先问。选来上传的文件先拷进 `cacheDir/Uploads`，那批结束或移出时删掉，启动时清掉上次留下的。

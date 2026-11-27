@@ -3,6 +3,7 @@
  * java.util.Base64 instead of android.util.Base64, so the emulator runs on a
  * plain JVM in unit tests. Like android.util.Base64, it skips whitespace and
  * rejects anything else outside the alphabet, so a query (`?`) copies nothing.
+ * isBracketedPasteMode() is added, public.
  */
 package com.termux.terminal;
 
@@ -353,6 +354,11 @@ public final class TerminalEmulator {
 
     public boolean isAlternateBufferActive() {
         return mScreen == mAltBuffer;
+    }
+
+    /** Whether the program asked for pasted text to be bracketed (DECSET 2004). Added by ShellRS. */
+    public boolean isBracketedPasteMode() {
+        return isDecsetInternalBitSet(DECSET_BIT_BRACKETED_PASTE_MODE);
     }
 
     private int getTerminalTranscriptRows(Integer transcriptRows) {

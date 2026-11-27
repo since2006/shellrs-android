@@ -68,6 +68,44 @@ class TerminalSurface : TerminalSessionClient {
     val text: String
         get() = screen.emulator.screen.transcriptText
 
+    /** What a terminal shows, for AI 助手's `read_terminal`. */
+    data class Recent(val text: String, val fullScreen: Boolean)
+
+    /**
+     * The last [lines] lines as plain text, wrapped lines joined and the blank ones under the last
+     * left out. A full-screen program's screen is all there is: its buffer keeps nothing above.
+     */
+    fun recentText(lines: Int): Recent {
+        val emulator = screen.emulator
+        val buffer = emulator.screen
+        val all = buffer.getSelectedText(0, -buffer.activeTranscriptRows, emulator.mColumns, emulator.mRows)
+            .split('\n')
+            .map { it.trimEnd() }
+            .dropLastWhile { it.isEmpty() }
+        return Recent(all.takeLast(lines.coerceAtLeast(1)).joinToString("\n"), emulator.isAlternateBufferActive)
+    }
+
+    /** Why a command could not go on the shell's line. */
+    enum class InsertProblem { FULL_SCREEN, MULTILINE }
+
+    /**
+     * Puts [command] on the shell's line for the user to run, in place of what was typed there
+     * (Ctrl+E, Ctrl+U), as the desktop's 插入终端 does: not over a full-screen program, and not a
+     * command of several lines unless the program takes a paste whole. Null when it went in.
+     */
+    fun insertCommand(command: String): InsertProblem? {
+        val emulator = screen.emulator
+        if (emulator.isAlternateBufferActive) {
+            return InsertProblem.FULL_SCREEN
+        }
+        if (command.contains('\n') && !emulator.isBracketedPasteMode) {
+            return InsertProblem.MULTILINE
+        }
+        screen.write("\u0005\u0015")
+        paste(command)
+        return null
+    }
+
     // TerminalSessionClient
 
     override fun onTextChanged(changedSession: Screen) = onScreenChanged()

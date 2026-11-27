@@ -4,6 +4,10 @@ import com.shellrs.android.MemorySettings
 import com.shellrs.android.TEST_KEY
 import com.shellrs.android.TestCore
 import com.shellrs.android.TestMain
+import com.shellrs.android.assistant.AssistantModel
+import com.shellrs.android.assistant.ChatModel
+import com.shellrs.android.assistant.FakeModelService
+import com.shellrs.android.assistant.input
 import com.shellrs.android.draft
 import com.shellrs.android.files.FilesModel
 import com.shellrs.android.files.PickedFile
@@ -17,6 +21,10 @@ import com.shellrs.android.status.HostReading
 import com.shellrs.android.status.ReadingParts
 import com.shellrs.android.status.StatusModel
 import com.shellrs.android.waitUntil
+import com.shellrs.core.AiProtocol
+import com.shellrs.core.AiProviderDraft
+import com.shellrs.core.AssistantCall
+import com.shellrs.core.CallStatus
 import com.shellrs.core.ConnectionEvent
 import com.shellrs.core.CredentialDraft
 import com.shellrs.core.CredentialKind
@@ -30,6 +38,7 @@ import com.shellrs.core.ProxyKind
 import com.shellrs.core.SecretChange
 import com.shellrs.core.TransferChoice
 import com.shellrs.core.TransferQuestionKind
+import com.shellrs.core.TurnEnd
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -427,6 +436,81 @@ class ServerTests {
     }
 
     /** A terminal on the test server, its password saved. */
+    /**
+     * AI 助手 on the terminal's connection, with a model service on this computer calling the
+     * tools: a command runs beside the shell (nothing of it in the terminal) in the folder asked,
+     * a dangerous one is asked about and, remembered, the next of its programs is not, a file is
+     * read over SFTP, stopping ends a command running, and after a reconnect the conversation goes
+     * on with a new session on the new connection.
+     */
+    @Test
+    fun theAssistantRunsCommandsBesideTheShell() = TestMain.run {
+        val service = FakeModelService()
+        try {
+            val session = passwordSession()
+            trustEachKey(session)
+            waitUntil("the shell starts") { session.state == TerminalSession.State.Connected }
+            val settings = MemorySettings().apply { assistantEnabled = true }
+            val assistant = AssistantModel(test.core, test.core.store(), settings, test.scope)
+            assistant.save(null, AiProviderDraft("Fake", AiProtocol.OPEN_AI, service.baseUrl, listOf("fake")), null)
+            val chat = session.openAssistant(assistant) { null }
+
+            // Its output, not its words: printf writes what the command line does not say.
+            service.tool("c1", "run_command", input("command" to "pwd; printf 'out-%s\\n' 42; ls /no-such-folder", "cwd" to "/tmp"))
+            service.text("ok")
+            assertTrue(chat.send("where?"))
+            waitUntil("the turn ends") { !chat.busy }
+            val ran = service.requests[1].sent
+            assertTrue(ran, ran.contains("/tmp") && ran.contains("out-42") && ran.contains("no-such-folder") && ran.contains("exit code: 1"))
+            assertFalse(session.surface.text.contains("out-42"))
+
+            // 帮我批准: a deletion is asked about; remembered, the next deletion runs unasked.
+            service.tool("c2", "run_command", input("command" to "rm -f /tmp/shellrs-a"))
+            service.tool("c3", "run_command", input("command" to "rm -f /tmp/shellrs-b"))
+            service.text("cleaned")
+            assertTrue(chat.send("clean up"))
+            waitUntil("asked") { chat.calls.values.any { it.phase == ChatModel.Phase.ASKING } }
+            val asked = chat.calls.entries.single { it.value.phase == ChatModel.Phase.ASKING }
+            assertTrue(asked.value.dangerous)
+            chat.approve(asked.key, remember = true)
+            waitUntil("the turn ends") { !chat.busy }
+            val unasked = chat.calls.entries.single { (it.value.call as? AssistantCall.RunCommand)?.command == "rm -f /tmp/shellrs-b" }
+            assertFalse(unasked.value.needsApproval)
+            assertEquals(CallStatus.OK, chat.results()[unasked.key]?.status)
+
+            service.tool("c4", "read_file", input("path" to "/etc/os-release"))
+            service.text("Alpine it is")
+            assertTrue(chat.send("which system?"))
+            waitUntil("the turn ends") { !chat.busy }
+            val read = service.requests.last().sent
+            assertTrue(read, read.contains("Alpine Linux"))
+
+            service.tool("c5", "run_command", input("command" to "sleep 30", "timeout" to 120))
+            assertTrue(chat.send("wait a while"))
+            waitUntil("the command runs") { chat.calls.values.any { it.phase == ChatModel.Phase.RUNNING } }
+            chat.stop()
+            waitUntil("stopped") { !chat.busy }
+            assertEquals(TurnEnd.STOPPED, (chat.status as ChatModel.Status.Ended).end)
+            val slept = chat.messages.flatMap { it.calls }.single { it.input.contains("sleep 30") }
+            assertEquals(CallStatus.CANCELLED, chat.results()[slept.id]?.status)
+
+            // The terminal comes back on another connection: the conversation goes on there.
+            session.disconnect()
+            session.start()
+            waitUntil("the shell starts again") { session.state == TerminalSession.State.Connected }
+            service.tool("c6", "run_command", input("command" to "printf 'back-%s\\n' 42"))
+            service.text("still here")
+            assertTrue(chat.send("again"))
+            waitUntil("the turn ends") { !chat.busy }
+            assertTrue(service.requests[service.requests.size - 1].sent.contains("back-42"))
+            assertEquals("still here", chat.messages.last().text)
+            assertEquals(1, chat.history().size)
+            session.disconnect()
+        } finally {
+            service.close()
+        }
+    }
+
     private suspend fun passwordSession(): TerminalSession {
         val server = TestServer.address!!
         val store = test.core.store()

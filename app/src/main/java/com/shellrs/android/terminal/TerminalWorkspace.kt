@@ -14,8 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
-import com.shellrs.android.app.AppLayout
 import com.shellrs.android.app.AppModel
+import com.shellrs.android.app.SideTool
+import com.shellrs.android.assistant.AssistantPane
+import com.shellrs.android.assistant.AssistantScreen
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.files.FilesPane
 import com.shellrs.android.files.FilesScreen
@@ -31,24 +33,42 @@ fun TerminalWorkspace(model: AppModel) {
     val session = model.shownSession
     when {
         session != null && model.terminalShown -> {
+            val tool = model.sideTool
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    TerminalPane(model, session, filesShown = model.showsFiles, onFiles = model::toggleFiles)
+                    TerminalPane(model, session, shown = tool) { tool ->
+                        when (tool) {
+                            SideTool.FILES -> model.toggleFiles()
+                            SideTool.ASSISTANT -> model.toggleAssistant()
+                        }
+                    }
                 }
-                if (model.showsFiles && model.layout.fitsFilesBesideTerminal) {
+                if (tool != null && !model.sideToolCoversTerminal) {
                     VerticalDivider()
-                    Box(Modifier.width(AppLayout.FILES.dp).fillMaxHeight()) {
-                        // Another terminal's are other files: opened afresh, not these updated.
-                        key(session.id) { Files(model, session, beside = true) }
+                    Box(Modifier.width(tool.width.dp).fillMaxHeight()) {
+                        // Another terminal's are other files and another conversation: opened afresh, not these updated.
+                        key(session.id) { Tool(model, session, tool, beside = true) }
                     }
                 }
             }
-            if (model.filesCoverTerminal) {
-                key(session.id) { Files(model, session, beside = false) }
+            if (tool != null && model.sideToolCoversTerminal) {
+                key(session.id) { Tool(model, session, tool, beside = false) }
             }
         }
         model.sessions.isEmpty() -> StartView(model)
         else -> SessionsScreen(model)
+    }
+}
+
+/** What shows beside [session]: its files or AI 助手. */
+@Composable
+private fun Tool(model: AppModel, session: TerminalSession, tool: SideTool, beside: Boolean) {
+    when (tool) {
+        SideTool.FILES -> Files(model, session, beside)
+        SideTool.ASSISTANT -> {
+            val close = { model.showsAssistant = false }
+            if (beside) AssistantPane(model, session, close) else AssistantScreen(model, session, close)
+        }
     }
 }
 

@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,29 +60,36 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.doOnAttach
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
+import com.shellrs.android.app.SideTool
+import com.shellrs.android.assistant.AssistantScreen
 import com.shellrs.android.files.FilesScreen
 import com.shellrs.android.hosts.title
 import com.termux.view.TerminalView
 
-/** A terminal over the whole screen of a narrow window, with its bar; its files open over it. */
+/** A terminal over the whole screen of a narrow window, with its bar; its files and AI 助手 open over it. */
 @Composable
 fun TerminalScreen(model: AppModel, session: TerminalSession) {
-    var showingFiles by remember(session) { mutableStateOf(false) }
-    TerminalPane(model, session, filesShown = false, onFiles = { showingFiles = true })
+    var showing by remember(session) { mutableStateOf<SideTool?>(null) }
+    TerminalPane(model, session, shown = null, onTool = { showing = it })
     // In the app's own appearance, not the terminal's.
-    if (showingFiles) {
-        FilesScreen(model, session.openFiles(model.folders)) { showingFiles = false }
+    when (showing) {
+        SideTool.FILES -> FilesScreen(model, session.openFiles(model.folders)) { showing = null }
+        SideTool.ASSISTANT -> AssistantScreen(model, session) { showing = null }
+        null -> {}
     }
 }
 
 /**
  * A terminal with its bar: 收起 puts it away, back to the list; the folder shows its host's files
- * ([filesShown] while they are). It is dark whatever the system's appearance.
+ * and the next button AI 助手 ([shown] is the one beside it). It is dark whatever the system's
+ * appearance.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TerminalPane(model: AppModel, session: TerminalSession, filesShown: Boolean, onFiles: () -> Unit) {
+fun TerminalPane(model: AppModel, session: TerminalSession, shown: SideTool?, onTool: (SideTool) -> Unit) {
     val keys = remember(session) { ExtraKeysState() }
+    // The keyboard may be up for AI 助手 beside it: the terminal's own keys only while it takes the typing.
+    var focused by remember(session) { mutableStateOf(true) }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Scaffold(
             containerColor = Color.Black,
@@ -99,12 +108,22 @@ fun TerminalPane(model: AppModel, session: TerminalSession, filesShown: Boolean,
                     actions = {
                         // The host's files, on the terminal's connection: once opened, still there for its transfers after it closed.
                         IconButton(
-                            onClick = onFiles,
+                            onClick = { onTool(SideTool.FILES) },
                             enabled = session.files != null || !session.isClosed,
                         ) {
                             Icon(
-                                if (filesShown) Icons.Filled.Folder else Icons.Outlined.Folder,
+                                if (shown == SideTool.FILES) Icons.Filled.Folder else Icons.Outlined.Folder,
                                 contentDescription = stringResource(R.string.files_title),
+                            )
+                        }
+                        // AI 助手, after the files as on the desktop: its conversation stays after the terminal closed.
+                        IconButton(
+                            onClick = { onTool(SideTool.ASSISTANT) },
+                            enabled = session.assistant != null || !session.isClosed,
+                        ) {
+                            Icon(
+                                if (shown == SideTool.ASSISTANT) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
+                                contentDescription = stringResource(R.string.assistant_title),
                             )
                         }
                         TerminalMenu(model, session)
@@ -120,14 +139,14 @@ fun TerminalPane(model: AppModel, session: TerminalSession, filesShown: Boolean,
                     .imePadding(),
             ) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    key(session.id) { TerminalSurfaceView(model, session, keys) }
+                    key(session.id) { TerminalSurfaceView(model, session, keys) { focused = it } }
                     if (session.state == TerminalSession.State.Connecting && session.prompt == null) {
                         CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
                     }
                 }
                 if (session.isClosed) {
                     ClosedBar(model, session)
-                } else if (WindowInsets.isImeVisible) {
+                } else if (WindowInsets.isImeVisible && focused) {
                     ExtraKeys(session.surface.screen, keys)
                 }
             }
@@ -145,7 +164,7 @@ fun TerminalPane(model: AppModel, session: TerminalSession, filesShown: Boolean,
  * attaches to the same screen, so what was on it stays.
  */
 @Composable
-private fun TerminalSurfaceView(model: AppModel, session: TerminalSession, keys: ExtraKeysState) {
+private fun TerminalSurfaceView(model: AppModel, session: TerminalSession, keys: ExtraKeysState, onFocus: (Boolean) -> Unit) {
     val context = LocalContext.current
     var view by remember { mutableStateOf<TerminalView?>(null) }
     val surface = session.surface
@@ -160,6 +179,7 @@ private fun TerminalSurfaceView(model: AppModel, session: TerminalSession, keys:
                 setBackgroundColor(android.graphics.Color.BLACK)
                 isFocusable = true
                 isFocusableInTouchMode = true
+                setOnFocusChangeListener { _, focused -> onFocus(focused) }
                 attachSession(surface.screen)
                 view = this
                 // Once in the window it takes the keys, so a keyboard types straight into it rather

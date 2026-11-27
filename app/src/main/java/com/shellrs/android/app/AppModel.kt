@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.shellrs.android.assistant.AssistantModel
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.hosts.HostsModel
@@ -34,6 +35,15 @@ enum class AppTab {
     SETTINGS,
 }
 
+/** What shows beside a terminal on a wide window, one at a time, as the desktop's right sidebar. */
+enum class SideTool(
+    /** Its width, in dp. */
+    val width: Float,
+) {
+    FILES(AppLayout.FILES),
+    ASSISTANT(AppLayout.ASSISTANT),
+}
+
 /** This device's own settings, not synced. */
 interface LocalSettings {
     /** The terminals' text size in points; 0 when never set. */
@@ -52,6 +62,16 @@ interface LocalSettings {
     var statusShowsLoad: Boolean
     var statusShowsSwap: Boolean
     var statusShowsDiskBusy: Boolean
+
+    /** Whether AI 助手 is on: 设置 › AI 助手's first switch, off from the factory as on the desktop. */
+    var assistantEnabled: Boolean
+
+    /** The model new conversations use: a model service's public id and one of its models; null until chosen. */
+    var assistantProvider: String?
+    var assistantModel: String?
+
+    /** 批准方式, as the desktop writes it (`ask`, `approve_for_me`, `full_access`); null until chosen. */
+    var assistantApproval: String?
 }
 
 /**
@@ -75,6 +95,9 @@ class AppModel(
     /** 状态's hosts and their monitors. Its connections are not terminals: they never keep the app running. */
     val status = StatusModel(core, hosts, settings, scope)
 
+    /** AI 助手: the model services and this device's choices. */
+    val assistant = AssistantModel(core, hosts.store, settings, scope)
+
     /** 状态 first, once it has hosts to show; the hosts until then. */
     var tab by mutableStateOf(if (status.shownHosts.isNotEmpty()) AppTab.STATUS else AppTab.HOSTS)
 
@@ -87,13 +110,18 @@ class AppModel(
     /** The credentials, over the settings. */
     var showingCredentials by mutableStateOf(false)
 
+    /** 设置 › AI 助手, over the settings. */
+    var showingAssistant by mutableStateOf(false)
+
     /** The copy from shellrs.com updating itself; none from Google Play, nor in the tests. */
     var updates: AppUpdates? = null
 
     init {
+        assistant.onConversationDeleted = { id -> openSessions.forEach { it.assistant?.conversationGone(id) } }
         hosts.onChange = {
             sync.storeChanged()
             status.hostsChanged()
+            assistant.reload()
         }
     }
 
@@ -141,18 +169,36 @@ class AppModel(
         private set
 
     /**
-     * The hosts whose files show beside their terminal on a wide window, while the app runs, as the
-     * desktop keeps its right sidebar: a terminal shown shows them if its host's were shown.
+     * What shows beside each host's terminal on a wide window, while the app runs, as the desktop
+     * keeps its right sidebar: a terminal shown shows what its host's showed.
      */
-    private var filesShown by mutableStateOf(emptySet<ULong>())
+    private var sideTools by mutableStateOf(emptyMap<ULong, SideTool>())
+
+    /** What shows beside the terminal shown; none when nothing does. */
+    var sideTool: SideTool?
+        get() = shownSession?.let { sideTools[it.host.id] }
+        set(value) {
+            val host = shownSession?.host?.id ?: return
+            sideTools = if (value == null) sideTools - host else sideTools + (host to value)
+        }
 
     /** Whether the files of the terminal shown are shown beside it. */
     var showsFiles: Boolean
-        get() = shownSession?.let { it.host.id in filesShown } ?: false
-        set(value) {
-            val host = shownSession?.host?.id ?: return
-            filesShown = if (value) filesShown + host else filesShown - host
+        get() = sideTool == SideTool.FILES
+        set(value) = show(SideTool.FILES, value)
+
+    /** Whether AI 助手 is shown beside the terminal shown. */
+    var showsAssistant: Boolean
+        get() = sideTool == SideTool.ASSISTANT
+        set(value) = show(SideTool.ASSISTANT, value)
+
+    private fun show(tool: SideTool, shown: Boolean) {
+        if (shown) {
+            sideTool = tool
+        } else if (sideTool == tool) {
+            sideTool = null
         }
+    }
 
     /** The window measured: wide or narrow, the page stays the same one. */
     fun updateLayout(layout: AppLayout) {
@@ -199,31 +245,44 @@ class AppModel(
     val terminalCoversTabs: Boolean
         get() = !isWide && terminalShown
 
-    /** Whether the sidebar is in sight: put away for the files where there is no room for both. */
+    /** The tool beside the terminal in sight, if one is. */
+    private val toolInSight: SideTool?
+        get() = sideTool?.takeIf { terminalShown }
+
+    /** Whether the sidebar is in sight: put away for the tool beside the terminal where there is no room for both. */
     val sidebarVisible: Boolean
-        get() = layout.showsSidebar(sidebarShown, showsFiles && terminalShown)
+        get() = layout.showsSidebar(sidebarShown, toolInSight?.width)
+
+    /** Whether the tool beside the terminal takes the whole window: the two do not fit side by side. */
+    val sideToolCoversTerminal: Boolean
+        get() = toolInSight?.let { !layout.fitsBesideTerminal(it.width) } ?: false
 
     /** Whether the files take the whole window: a terminal and its files do not fit side by side. */
     val filesCoverTerminal: Boolean
-        get() = showsFiles && terminalShown && !layout.fitsFilesBesideTerminal
+        get() = showsFiles && sideToolCoversTerminal
 
-    /** The sidebar, shown or put away. Shown where there is no room for it beside the files, the files go. */
+    /** The sidebar, shown or put away. Shown where there is no room for it beside the tool shown, the tool goes. */
     fun setSidebarVisible(visible: Boolean) {
-        // Making room for the files is for now, not a change of mind.
-        val filesBeside = showsFiles && terminalShown
-        if (!visible && filesBeside && !layout.fitsThreeColumns) {
-            return
-        }
-        if (visible && filesBeside && !layout.fitsThreeColumns) {
-            showsFiles = false
+        // Making room for the tool is for now, not a change of mind.
+        val beside = toolInSight
+        if (beside != null && !layout.fitsThreeColumns(beside.width)) {
+            if (!visible) {
+                return
+            }
+            sideTool = null
         }
         sidebarShown = visible
     }
 
     /** The files beside the terminal shown on a wide window. */
-    fun toggleFiles() {
+    fun toggleFiles() = toggle(SideTool.FILES)
+
+    /** AI 助手 beside the terminal shown on a wide window. */
+    fun toggleAssistant() = toggle(SideTool.ASSISTANT)
+
+    private fun toggle(tool: SideTool) {
         if (isWide && terminalShown) {
-            showsFiles = !showsFiles
+            show(tool, sideTool != tool)
         }
     }
 
@@ -315,6 +374,15 @@ class AppModel(
         sync.reviewRequested = true
     }
 
+    /** Opens 设置 › AI 助手, as the panel beside a terminal does to set it up: a narrow window puts the terminal away first. */
+    fun openAssistantSettings() {
+        if (!isWide) {
+            hideTerminal()
+        }
+        tab = AppTab.SETTINGS
+        showingAssistant = true
+    }
+
     /** Asks each terminal's server whether the connection still stands, as after a network change. */
     fun checkAlive() {
         for (session in openSessions.toList()) {
@@ -328,6 +396,7 @@ class AppModel(
             return
         }
         session.files?.end()
+        session.assistant?.end()
         session.disconnect()
         if (shownSession === session) {
             shownSession = null

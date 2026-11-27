@@ -66,6 +66,9 @@
     <string name="host_route_direct">直接连接</string>
     <string name="host_route_jump">SSH 跳板</string>
     <string name="host_route_proxy">代理连接</string>
+    <string name="host_route_proxy_command">代理命令</string>
+    <string name="host_proxy_command">命令</string>
+    <string name="host_proxy_command_note">同 OpenSSH 的 ProxyCommand，在电脑上设置。手机上不能运行代理命令，这台主机只能在电脑上连接。</string>
     <string name="host_add_jump">添加跳板主机</string>
     <string name="host_jump_title">%1$s（%2$s）</string>
     <string name="host_jump_deleted">已删除的主机</string>

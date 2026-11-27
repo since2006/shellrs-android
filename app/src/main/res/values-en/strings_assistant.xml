@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AI 助手：设置、模型服务表单、终端旁的对话和它们的失败，说法同桌面的 locales/assistant.yml、settings.yml -->
+    <string name="assistant_title">AI assistant</string>
+    <!-- 模型回答用的语言，按英文名写给模型，不是界面上的字 -->
+    <string name="assistant_language">English</string>
+    <string name="assistant_settings_on">On</string>
+    <string name="assistant_settings_off">Off</string>
+    <string name="assistant_enabled">Enable AI assistant</string>
+    <string name="assistant_enabled_note">Turn on to use the AI assistant beside SSH terminals: it reads the terminal, and runs commands and reads files on the host as you approve.</string>
+    <string name="assistant_default_model">Default model</string>
+    <string name="assistant_default_model_note">New conversations use this model. Each conversation can change it.</string>
+    <string name="assistant_model_of">%1$s · %2$s</string>
+    <string name="assistant_providers">Model services</string>
+    <string name="assistant_providers_note">Model services and their API keys sync to your other devices with sync on.</string>
+    <string name="assistant_providers_empty">There’s no model service yet. Add Anthropic, OpenAI or a service compatible with them, such as DeepSeek or Ollama on a computer.</string>
+    <plurals name="assistant_provider_detail">
+        <item quantity="one">%1$s · %2$d model · %3$s</item>
+        <item quantity="other">%1$s · %2$d models · %3$s</item>
+    </plurals>
+    <string name="assistant_new_provider">New model service…</string>
+    <string name="assistant_approval">Approval</string>
+    <string name="assistant_approval_ask">Ask for approval</string>
+    <string name="assistant_approval_ask_note">Ask before every command and every file read.</string>
+    <string name="assistant_approval_approve_for_me">Approve for me</string>
+    <string name="assistant_approval_approve_for_me_note">Run without asking, except dangerous commands such as deleting, overwriting, stopping or rebooting.</string>
+    <string name="assistant_approval_full_access">Full access</string>
+    <string name="assistant_approval_full_access_note">Never ask, dangerous commands included.</string>
+    <string name="assistant_full_access_title">Switch to full access?</string>
+    <string name="assistant_full_access_message">The model then runs any command and reads any file without asking, deleting files, stopping services and rebooting included. What’s on the server can lead the model to do these things.</string>
+    <string name="assistant_full_access_confirm">Switch to full access</string>
+    <string name="assistant_conversations">Conversations</string>
+    <string name="assistant_conversations_note">Conversations are kept on this device only and don’t sync.</string>
+    <string name="assistant_delete_all">Delete all conversations…</string>
+    <string name="assistant_delete_all_title">Delete all conversations?</string>
+    <string name="assistant_delete_all_message">Every AI assistant conversation saved on this device is deleted. This can’t be undone.</string>
+    <string name="assistant_delete_all_confirm">Delete all conversations</string>
+    <string name="assistant_delete_provider_title">Delete the model service “%1$s”?</string>
+    <string name="assistant_delete_provider_message">Its API key is deleted from the keychain too, and from your other devices with sync on. Conversations that used it stay.</string>
+
+    <!-- 模型服务表单 -->
+    <string name="assistant_provider_new">New model service</string>
+    <string name="assistant_provider_edit">Edit model service</string>
+    <string name="assistant_name_placeholder">For example, DeepSeek</string>
+    <string name="assistant_preset">Preset</string>
+    <string name="assistant_preset_qwen">Qwen</string>
+    <string name="assistant_preset_glm">Zhipu GLM</string>
+    <string name="assistant_preset_doubao">Doubao</string>
+    <string name="assistant_preset_siliconflow">SiliconFlow</string>
+    <string name="assistant_preset_custom">Custom</string>
+    <string name="assistant_protocol">API type</string>
+    <string name="assistant_base_url">Address</string>
+    <string name="assistant_endpoint">Requests go to %1$s</string>
+    <string name="assistant_endpoint_path">Requests go to the address followed by %1$s, without its /v1 when the address already has a version such as /v1 or /v4</string>
+    <string name="assistant_key">API key</string>
+    <string name="assistant_key_optional">Not needed for a local service</string>
+    <string name="assistant_key_keep">Leave empty to keep the API key</string>
+    <string name="assistant_models">Models</string>
+    <string name="assistant_model_placeholder">Model name</string>
+    <string name="assistant_no_models">No models yet. Add one, or read them from the service with Refresh models.</string>
+    <string name="assistant_add_model">Add model</string>
+    <string name="assistant_remove_model">Delete this model</string>
+    <string name="assistant_fetch">Refresh models</string>
+    <string name="assistant_fetching">Loading models…</string>
+    <plurals name="assistant_fetched">
+        <item quantity="one">The service lists %1$d model. %2$d added</item>
+        <item quantity="other">The service lists %1$d models. %2$d added</item>
+    </plurals>
+    <plurals name="assistant_fetched_common">
+        <item quantity="one">The service lists %1$d model. Only the newest of common families are added; of %2$d, %3$d new</item>
+        <item quantity="other">The service lists %1$d models. Only the newest of common families are added; of %2$d, %3$d new</item>
+    </plurals>
+    <plurals name="assistant_fetched_no_common">
+        <item quantity="one">The service lists %1$d model, not of a common family. Type the ones you use</item>
+        <item quantity="other">The service lists %1$d models, none of a common family. Type the ones you use</item>
+    </plurals>
+    <string name="assistant_fetched_none">The service lists no models. Type the ones you use</string>
+    <string name="assistant_no_model_list">This service doesn’t list its models. Type the ones you use</string>
+    <string name="assistant_check">Test connection</string>
+    <string name="assistant_checking">Testing…</string>
+    <string name="assistant_check_passed">Connected. %1$s works</string>
+    <string name="assistant_check_note">Sends one short request with the first model, saving nothing.</string>
+    <string name="assistant_problem_name">Enter a name</string>
+    <string name="assistant_problem_base_url">Enter an address that starts with http:// or https://</string>
+    <string name="assistant_problem_model">Add at least one model</string>
+
+    <!-- 模型服务和对话的失败 -->
+    <string name="assistant_error_key_rejected">The API key was rejected. Check that it’s right and allowed to use this model</string>
+    <string name="assistant_error_not_found">The address or the model name is wrong</string>
+    <string name="assistant_error_quota">The account is out of balance or quota</string>
+    <string name="assistant_error_rate_limited">Too many requests. Try again later</string>
+    <string name="assistant_error_overloaded">The model service is busy. Try again later</string>
+    <string name="assistant_error_context">The conversation is too long for the model. Start a new conversation</string>
+    <string name="assistant_error_bad_request">The model service refused the request</string>
+    <string name="assistant_error_server">The model service failed</string>
+    <string name="assistant_error_network">Couldn’t reach the model service</string>
+    <string name="assistant_error_timeout">The model service took too long to answer</string>
+    <string name="assistant_error_protocol">The model service’s answer couldn’t be read. Check the address and the API type</string>
+    <string name="assistant_error_with_detail">%1$s (%2$s)</string>
+    <string name="assistant_error_store">Couldn’t save the conversation: %1$s</string>
+    <string name="assistant_error_conversation_gone">This conversation is gone</string>
+    <string name="assistant_error_no_provider">This model service was deleted. Choose another model</string>
+    <string name="assistant_error_not_connected">The terminal isn’t connected</string>
+    <string name="assistant_error_unavailable">AI assistant isn’t available now: %1$s</string>
+    <string name="assistant_turn_refused">The model declined this request.</string>
+    <string name="assistant_turn_stopped">Stopped.</string>
+    <string name="assistant_turn_step_limit">This turn has taken many steps. Continue?</string>
+    <string name="assistant_turn_max_tokens">The answer reached its length limit. You can let it continue.</string>
+    <string name="assistant_turn_context_full">This conversation is too long for the model. Start a new conversation.</string>
+    <!-- 终端旁的对话 -->
+    <string name="assistant_placeholder">Ask about this host…</string>
+    <string name="assistant_send">Send</string>
+    <string name="assistant_stop">Stop</string>
+    <string name="assistant_thinking">Thinking…</string>
+    <string name="assistant_reasoning">Reasoning</string>
+    <string name="assistant_new">New conversation</string>
+    <string name="assistant_new_title">New conversation</string>
+    <string name="assistant_untitled">(Untitled)</string>
+    <string name="assistant_history">Conversations</string>
+    <string name="assistant_history_empty">No conversations about this host yet</string>
+    <string name="assistant_delete_conversation_title">Delete the conversation “%1$s”?</string>
+    <string name="assistant_delete_conversation_message">Only this conversation on this device is deleted. This can’t be undone.</string>
+    <string name="assistant_jump">Jump to latest</string>
+    <string name="assistant_copy">Copy</string>
+    <string name="assistant_disabled">The AI assistant is off. In Settings › AI assistant, add a model service, then turn on Enable AI assistant.</string>
+    <string name="assistant_open_settings">Open settings</string>
+    <string name="assistant_no_provider">There’s no model service yet. Add one to ask about this host here.</string>
+    <string name="assistant_add_provider">Add model service…</string>
+    <string name="assistant_edit_provider">Edit model service</string>
+    <string name="assistant_retrying">Retrying (%1$d/%2$d)…</string>
+    <string name="assistant_approval_title">How should actions be approved?</string>
+    <string name="assistant_continue">Continue</string>
+    <string name="assistant_continue_message">Continue</string>
+    <string name="assistant_usage">%1$s tokens</string>
+    <string name="assistant_usage_title">Usage</string>
+    <string name="assistant_usage_unknown">This model service doesn’t report usage</string>
+    <string name="assistant_usage_detail">Input %1$s · output %2$s · cache read %3$s · cache write %4$s</string>
+    <string name="assistant_usage_context">Context %1$s / %2$s</string>
+    <string name="assistant_not_connected_note">The terminal isn’t connected. Connect it to ask</string>
+    <plurals name="assistant_call_read_terminal">
+        <item quantity="one">Read the terminal’s last %1$d line</item>
+        <item quantity="other">Read the terminal’s last %1$d lines</item>
+    </plurals>
+    <string name="assistant_call_read_file">Read %1$s</string>
+    <string name="assistant_call_asking">Waiting for you</string>
+    <string name="assistant_call_running">Running…</string>
+    <string name="assistant_call_done">Done</string>
+    <string name="assistant_call_failed">Failed</string>
+    <string name="assistant_call_denied">Declined</string>
+    <string name="assistant_call_cancelled">Cancelled</string>
+    <string name="assistant_call_where">%1$s · in the background, on a channel of its own beside the terminal</string>
+    <string name="assistant_call_folder">Folder: %1$s</string>
+    <string name="assistant_call_dangerous">This command may delete, overwrite or stop things on the server. Check it before you run it.</string>
+    <string name="assistant_call_sensitive">This file may hold secrets such as passwords or keys. Check it before it’s read.</string>
+    <string name="assistant_call_run">Run</string>
+    <string name="assistant_call_read">Read</string>
+    <string name="assistant_call_run_always_similar">Run and don’t ask again here about similar commands</string>
+    <string name="assistant_call_run_always_similar_tip">Later %1$s commands in this conversation run without asking</string>
+    <string name="assistant_call_run_always_command">Run and don’t ask again here about this command</string>
+    <string name="assistant_call_run_always_file">Read and don’t ask again here about this file</string>
+    <string name="assistant_call_insert">Insert into terminal</string>
+    <string name="assistant_call_deny">Decline</string>
+    <string name="assistant_insert_full_screen">A full-screen program is running in the terminal. Quit it first</string>
+    <string name="assistant_insert_multiline">This is a multi-line command, which this terminal can only run, not take on its line</string>
+    <string name="assistant_link_title">Open this link?</string>
+    <string name="assistant_link_open">Open</string>
+</resources>

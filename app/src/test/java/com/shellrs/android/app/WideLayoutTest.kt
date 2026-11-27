@@ -271,6 +271,78 @@ class WideLayoutTest {
         assertTrue(model.terminalPresented)
     }
 
+    /** AI 助手 beside a terminal takes the files' place, kept by host as they are. */
+    @Test
+    fun theAssistantOrTheFilesShowBesideATerminal() = TestMain.run {
+        model.updateLayout(WIDE)
+        val a = open("a")[0]
+        model.toggleFiles()
+        assertTrue(model.showsFiles)
+        model.toggleAssistant()
+        assertTrue(model.showsAssistant)
+        assertFalse(model.showsFiles)
+        assertEquals(SideTool.ASSISTANT, model.sideTool)
+        model.toggleAssistant()
+        assertNull(model.sideTool)
+
+        model.toggleAssistant()
+        val b = open("b")[1]
+        assertNull(model.sideTool)
+        model.shownSession = a
+        assertTrue(model.showsAssistant)
+        // Closed from its own button, only it goes.
+        model.showsFiles = false
+        assertTrue(model.showsAssistant)
+        model.showsAssistant = false
+        assertNull(model.sideTool)
+        model.shownSession = b
+
+        // A narrow window shows it over the terminal, from its button: what a wide one would show stays.
+        model.shownSession = a
+        model.toggleAssistant()
+        model.updateLayout(AppLayout.COMPACT)
+        model.toggleAssistant()
+        assertTrue(model.showsAssistant)
+    }
+
+    @Test
+    fun theAssistantIsWiderThanTheFiles() {
+        // Room for a terminal and its files, not for AI 助手 (400 + 360 + 1).
+        val between = AppLayout(740f, 900f)
+        assertTrue(between.fitsFilesBesideTerminal)
+        assertFalse(between.fitsBesideTerminal(AppLayout.ASSISTANT))
+        assertTrue(AppLayout(800f, 1280f).fitsBesideTerminal(AppLayout.ASSISTANT))
+        // The sidebar and both beside it: 220 + 400 + 360 + 2.
+        assertTrue(AppLayout(960f, 800f).fitsThreeColumns)
+        assertFalse(AppLayout(960f, 800f).fitsThreeColumns(AppLayout.ASSISTANT))
+        assertTrue(WIDE.fitsThreeColumns(AppLayout.ASSISTANT))
+    }
+
+    @Test
+    fun foldingKeepsTheConversation() = TestMain.run {
+        val folded = AppLayout(900f, 700f)
+        model.updateLayout(folded)
+        val session = open("a")[0]
+        val chat = session.openAssistant(model.assistant) { null }
+        model.showsAssistant = true
+        // Beside the terminal, the sidebar put away for it.
+        assertFalse(model.sideToolCoversTerminal)
+        assertFalse(model.sidebarVisible)
+        repeat(5) {
+            model.updateLayout(AppLayout.COMPACT)
+            assertTrue(model.showsAssistant)
+            model.updateLayout(folded)
+        }
+        assertSame(chat, session.openAssistant(model.assistant) { null })
+        // No room beside it: over the terminal.
+        model.updateLayout(AppLayout(740f, 900f))
+        assertTrue(model.sideToolCoversTerminal)
+        assertFalse(model.filesCoverTerminal)
+        // Closed, the conversation is still the terminal's.
+        model.close(session)
+        assertNull(model.shownSession)
+    }
+
     companion object {
         /** A tablet on its side: room for the sidebar, a terminal and its files. */
         val WIDE = AppLayout(1280f, 800f)
