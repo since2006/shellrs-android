@@ -38,7 +38,7 @@ rustup target add aarch64-linux-android x86_64-linux-android
 
 发布密钥不进库。从环境变量 `SHELLRS_KEYSTORE`、`SHELLRS_KEYSTORE_PASSWORD`、`SHELLRS_KEY_ALIAS`、`SHELLRS_KEY_PASSWORD`（发布流程的 secrets）读，没有时读仓库根目录的 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`，已在 `.gitignore` 里）；两样都没有时 release 包用调试密钥签，只用来装上看 R8。两个渠道必须用同一把密钥签：Google Play 的应用签名（Play App Signing）上传这把密钥，而不是让 Play 生成一把，否则 Play 版和官网版签名不同，互相装不上，官网版也不认 Play 装的那份是自己。
 
-版本号由发布流程给：`-Pshellrs.versionName=1.2.0 -Pshellrs.versionCode=12`。`versionName` 是语义化版本，和更新清单里的 `version` 一致；`versionCode` 只增不减，自更新只装比装着的大的。
+版本号在仓库根目录的 `version.properties`（同电脑版的 `Cargo.toml`、iOS 的 xcconfig）：`versionName` 是这一版的语义化版本，和更新清单里的 `version` 一致，发布的 tag 是 `v<versionName>`；`versionCode` 从 1 开始，每发一版（beta 也算）加一，自更新和 Google Play 都只装比装着的大的。版本号带 `-` 的是 beta（只用 `x.y.z-beta.n` 这种）：官网版跟 beta 通道（`update/android/v1/beta.json`），beta 通道也收到每个不落后于它的正式版；不带的跟 stable 通道，同电脑版。测试时可以用 `-Pshellrs.versionName`、`-Pshellrs.versionCode` 盖过它们。
 
 ## 测试
 
@@ -116,7 +116,8 @@ cp app/build/outputs/apk/direct/debug/app-direct-debug.apk www/releases/android/
 MINISIGN_KEY_FILE=test.key SHELLRS_ANDROID_BASE=http://10.0.2.2:8000/releases/android/0.2.0 \
   scripts/make-update-manifest.sh 0.2.0 stable notes.md \
   www/releases/android/0.2.0/ShellRS-0.2.0-android.apk www/update/android/v1/stable.json
-./gradlew :app:installDirectDebug -Pshellrs.updateUrl=$URL -Pshellrs.updateTestKey=$KEY   # 0.1.0
+./gradlew :app:installDirectDebug -Pshellrs.updateUrl=$URL -Pshellrs.updateTestKey=$KEY \
+  -Pshellrs.versionName=0.1.0 -Pshellrs.versionCode=1
 python3 -m http.server 8000 --bind 127.0.0.1 --directory www
 ```
 
@@ -171,5 +172,11 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - 终端回滚 2000 行，黑底；程序经 OSC 52 只能写剪贴板、不能读；双指缩放改的是设置里的终端字号。外接键盘直接打进终端，软键盘点终端才出来，回到 App 时保持离开时的样子。
 - **开源许可**：Gradle 依赖由 AboutLibraries 插件在构建时列出（`offlineMode`，构建时不联网；BOM 不列）；Rust crate、Termux 的副本和 Simple Icons 由 `scripts/licenses.py` 列进 `licenses.json`，规则同 iOS：shellrs-mobile 在 arm64-v8a 和 x86_64 上的普通依赖，不含过程宏和 shell-rs 自己的 crate；可以选的（`MIT OR Apache-2.0`）列选用的那个，MIT 优先，没带许可证文件的取有标准全文的那个（MIT 的原文要写版权人，没有通用全文）。POM 列了几个许可证的照 Maven 的说法是任选其一，取法同上。离线时插件只给许可证的名字，全文取 `assets/license-texts`；加的 Gradle 依赖用了那里没有的许可证，`OpenSourceTest` 会挂，补上全文。升级依赖后重跑 `scripts/build-core.sh`，`licenses.json` 跟着改动一起提交。
 - **图标**：自适应图标，底色是标志的底色，前景是标志的三笔（提示符、光标、RS），离中心最远处 30dp，在各家遮罩都保留的 66dp 圆里、圆形遮罩下也留着边；单色版给 Android 13 起的主题图标。标志改了重跑 `scripts/app_icon.py`（读 shell-rs 的 `assets/logo/shellrs.svg`）。
-- **发布官网版**：用发布密钥编 `assembleDirectRelease`（带版本号），先把 APK 以 `ShellRS-<版本>-android.apk` 传到 `https://dl.shellrs.com/releases/android/<版本>/`（和 GitHub Release），再用 `scripts/make-update-manifest.sh` 生成清单（`MINISIGN_KEY_FILE` 是电脑版那把签名私钥，`SHELLRS_MIRROR_BASE` 给 GitHub 的下载地址），最后替换 `update/android/v1/stable.json`。清单最后换：换了它，用户就会来下载。Play 版用同一个版本号编 `bundlePlayRelease` 上传 Play Console。
+- **发布官网版**（照电脑版的发布流程，分成两步）：改 `version.properties`（`versionName`，`versionCode` 加一），在 `CHANGELOG.md`（英文，给用户看的）写好 `## [<versionName>]` 一节，提交后推送 tag `v<versionName>`（beta 是 `vx.y.z-beta.n`）。
+  1. `.github/workflows/release.yml`：核对 tag 和 `versionName` 一致、`versionCode` 比上一个发布的 tag 时大、取出这一节当更新说明；按 `core/core-revision` 检出 shell-rs、编核心，用发布密钥编 `assembleDirectRelease`，签名不是发布密钥（证书 SHA-256 写在 workflow 里）就停下；最后建一个草稿 Release，放着 APK 和说明。草稿只有仓库成员看得到，用户还收不到。
+  2. 下载草稿里的 APK 装上试过（说明也可以在草稿里改），再手动运行 `gh workflow run publish.yml -f tag=v<versionName>`（`.github/workflows/publish.yml`）：再查一遍版本和签名，用 minisign 签 APK、写 `SHA256SUMS`，传到 R2（`dl.shellrs.com/releases/android/<版本>/`），把草稿转成正式 Release，**最后**才替换更新清单 `update/android/v1/<通道>.json`（`scripts/make-update-manifest.sh`，用草稿里的说明）并清 CDN 缓存。清单换了，用户就会来下载；发错的版本撤不回来，只能发新的。
+
+  手动运行这一步就是批准：仓库是私有的，GitHub 的环境审批（required reviewers）在私有仓库要 Enterprise。也因为私有，GitHub Release 下载要登录，清单里只有 dl.shellrs.com 一个地址（不给 `SHELLRS_MIRROR_BASE`）。在 Actions 里手动运行 `release.yml`（`gh workflow run release.yml`）只编当前提交、不建草稿，APK 在这次运行的 artifact 里。
+  secrets 都是仓库级的：发布密钥 `ANDROID_KEYSTORE`（keystore 文件的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`（4096 位 RSA，别名 `since2006`，证书 SHA-256 `83:96:E0:B5:…:8E:E4`；Google Play 只收 2048 位以上的应用签名密钥）；发布用的 `MINISIGN_SECRET_KEY`、`MINISIGN_PASSWORD`（电脑版签更新清单的那把，App 信任的是同样两把公钥）、`R2_ACCOUNT_ID`、`R2_BUCKET`、`CF_ZONE_ID`（Cloudflare 后台能看到）、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`（只能读写这个桶的 R2 令牌）、`CF_API_TOKEN`（只能清 shellrs.com 缓存的令牌）。GitHub 的 secrets 读不回来，电脑版仓库里那份也拿不出来：令牌在 Cloudflare 新建，minisign 私钥用离线备份。
+  装着自己编的 debug 包的设备，第一次装官网版要先卸载：签名不同，装不上（卸载会删掉这台设备上的数据，开着云同步的会再同步回来）。Play 版用同一个版本号编 `bundlePlayRelease` 上传 Play Console。
 - 核心接口缺东西就改 shell-rs 的 `crates/shellrs-mobile`（单独提交、照那边的规矩测），再更新 `core/core-revision`、重跑 `scripts/build-core.sh`。

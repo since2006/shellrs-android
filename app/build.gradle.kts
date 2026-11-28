@@ -35,6 +35,14 @@ val releaseKey: Map<String, String>? = run {
 /** A Gradle property, as `-Pshellrs.<name>=…` sets it. */
 fun setting(name: String): String? = (findProperty("shellrs.$name") as String?)?.takeIf { it.isNotEmpty() }
 
+/**
+ * The version, from version.properties: versionName is the release's, versionCode one more with every
+ * release. -Pshellrs.versionName and -Pshellrs.versionCode stand in for them, to try updating.
+ */
+val versions = Properties().apply { rootProject.file("version.properties").inputStream().use(::load) }
+val appVersion: String = setting("versionName") ?: versions.getProperty("versionName")
+val appVersionCode: Int = (setting("versionCode") ?: versions.getProperty("versionCode")).toInt()
+
 android {
     namespace = "com.shellrs.android"
     compileSdk = 37
@@ -44,9 +52,8 @@ android {
         applicationId = "com.shellrs.android"
         minSdk = 26
         targetSdk = 36
-        // A release workflow sets both; versionName is a semantic version, as the update manifest's
-        versionCode = setting("versionCode")?.toInt() ?: 1
-        versionName = setting("versionName") ?: "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -94,6 +101,8 @@ android {
         // shellrs.com or GitHub: updates itself from dl.shellrs.com, as the desktop does.
         create("direct") {
             dimension = "distribution"
+            // A beta follows the beta channel, which also gets every stable release.
+            buildConfigField("String", "UPDATE_CHANNEL", if ("-" in appVersion) "\"beta\"" else "\"stable\"")
         }
     }
 

@@ -68,6 +68,9 @@ private const val DOWNLOAD_PAGE = "https://shellrs.com/download"
  * system's package installer, this device's preferences), and what the settings and a notice show.
  */
 class DirectUpdates(private val app: Application, private val model: AppModel) : AppUpdates {
+    /** A beta (its version has a pre-release) follows the beta channel, as the desktop's does. */
+    private val channel = if (BuildConfig.UPDATE_CHANNEL == "beta") UpdateChannel.BETA else UpdateChannel.STABLE
+
     private val installer = SessionInstaller(app, model.scope) { failure -> updater.installEnded(failure) }
 
     val updater: Updater = Updater(
@@ -78,8 +81,9 @@ class DirectUpdates(private val app: Application, private val model: AppModel) :
         folder = File(app.cacheDir, "Updates"),
         version = BuildConfig.VERSION_NAME,
         // A debug build may be pointed at a server of its own, and trust its key.
-        manifestUrl = BuildConfig.UPDATE_URL.ifEmpty { androidUpdateManifestUrl(UpdateChannel.STABLE) },
+        manifestUrl = BuildConfig.UPDATE_URL.ifEmpty { androidUpdateManifestUrl(channel) },
         extraKeys = listOfNotNull(BuildConfig.UPDATE_TEST_KEY.ifEmpty { null }),
+        channel = channel,
     )
 
     /** The system's 安装 confirmation, which the installer hands back to show. */
