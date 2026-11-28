@@ -2,6 +2,12 @@
 
 One section per version, titled `## [version]`, optionally followed by a date, in English and in Markdown, for users. The release workflow (`.github/workflows/release.yml`) takes the section with the tag’s version, as it is, for the update notice in the copy from shellrs.com and for the GitHub release.
 
+## [1.0.0-beta.2]
+
+### Added
+
+- Ads keep ShellRS free, as on iPhone: a banner under Recent in Hosts and an ad card in Terminals; on tablets, ad cards in Hosts, in Status and on the start page. Never over a terminal, its files, the forms or the settings. Where the law asks for it (the EEA, the UK and others), Google asks for your consent first. The ads never use your advertising ID.
+
 ## [1.0.0-beta.1]
 
 The first beta of ShellRS for Android, built on the same core as ShellRS on your computer and on iPhone.
