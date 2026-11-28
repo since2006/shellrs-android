@@ -29,7 +29,7 @@
 #               ADMOB_BANNER_AD_UNIT_ID, ADMOB_NATIVE_AD_UNIT_ID
 #   environment `release`: MINISIGN_SECRET_KEY, MINISIGN_PASSWORD,
 #               R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
-#               R2_BUCKET, CF_ZONE_ID, CF_API_TOKEN
+#               R2_BUCKET, CF_ZONE_ID, CF_API_TOKEN, SITE_DEPLOY_HOOK
 name: release
 
 on:
@@ -87,19 +87,27 @@ jobs:
           echo "version $version ($code), channel $channel"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
+      # The GitHub release and the manifest take the English section; the
+      # website shows CHANGELOG.zh.md on its Chinese page, so that one must
+      # have it too.
       - name: Release notes from CHANGELOG.md
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          awk -v heading="## [$VERSION]" '
-            index($0, heading) == 1 { found = 1; next }
-            found && /^## \[/ { exit }
-            found { print }
-          ' CHANGELOG.md | sed -e '/./,$!d' > notes.md
-          if [ ! -s notes.md ]; then
-            echo "::error::CHANGELOG.md has no section ## [$VERSION]"
-            exit 1
-          fi
+          section() {
+            awk -v heading="## [$VERSION]" '
+              index($0, heading) == 1 { found = 1; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' "$1" | sed -e '/./,$!d'
+          }
+          for changelog in CHANGELOG.md CHANGELOG.zh.md; do
+            if [ -z "$(section "$changelog")" ]; then
+              echo "::error::$changelog has no section ## [$VERSION]"
+              exit 1
+            fi
+          done
+          section CHANGELOG.md > notes.md
           cat notes.md
       - uses: actions/upload-artifact@v4
         with:
@@ -339,3 +347,15 @@ jobs:
           curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
             -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
             --data "$files"
+      # Last, as the desktop's: shellrs.com is built again, and its Android
+      # changelog lists the version just published (it reads CHANGELOG.md from
+      # main and the packages from dl.shellrs.com).
+      - name: Rebuild shellrs.com
+        env:
+          SITE_DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$SITE_DEPLOY_HOOK" ]; then
+            echo "::warning::no SITE_DEPLOY_HOOK: shellrs.com lists this version on its next build"
+            exit 0
+          fi
+          curl -fsS -X POST "$SITE_DEPLOY_HOOK"

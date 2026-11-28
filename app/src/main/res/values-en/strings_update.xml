@@ -16,6 +16,8 @@
     <string name="update_notice_manual">This version can’t be installed from the app. Download it from the website.</string>
     <string name="update_now">Update</string>
     <string name="update_later">Later</string>
+    <string name="update_whats_new">What’s new</string>
+    <string name="update_changelog_url" translatable="false">https://shellrs.com/changelog/android</string>
     <string name="update_install">Install</string>
     <string name="update_open_website">Open Website</string>
     <string name="update_open_settings">Open Settings</string>
@@ -25,7 +27,7 @@
     <string name="update_failure_corrupt">The downloaded package is incomplete or damaged.</string>
     <string name="update_failure_not_ours">The downloaded package isn’t a newer version of this ShellRS: its name, signature or version doesn’t match.</string>
     <string name="update_failure_install">The installation didn’t finish: %1$s</string>
-    <string name="update_failure_cancelled">The installation was cancelled.</string>
+    <string name="update_failure_cancelled">The installation was cancelled. Tap again to install it, without downloading it again; if the system recommends scanning the app, choose Scan app or Install without scanning.</string>
     <plurals name="update_notice_terminals">
         <item quantity="one">Installing restarts ShellRS: %1$d terminal will be disconnected.</item>
         <item quantity="other">Installing restarts ShellRS: %1$d terminals will be disconnected.</item>

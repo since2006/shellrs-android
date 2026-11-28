@@ -45,7 +45,7 @@ jq -n -j \
     --arg channel "$channel" \
     --arg published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     --rawfile notes "$notes" \
-    --arg notes_url "https://shellrs.com/changelog#android-$version" \
+    --arg notes_url "https://shellrs.com/changelog/android#$version" \
     --arg url "$base/$name" \
     --arg mirror "${mirror:+$mirror/$name}" \
     --argjson size "$(wc -c <"$apk" | tr -d ' ')" \

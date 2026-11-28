@@ -159,6 +159,30 @@ class UpdaterTest {
         assertEquals(2, installer.installs.size)
     }
 
+    /** As on Xiaomi's phones: the package opened in the system's installer, which says nothing back. */
+    @Test
+    fun anInstallerThatTellsNothingLeavesTheUpdateToTapAgain() = TestMain.run {
+        installer.reports = false
+        installer.allowed = false
+        val updater = updater()
+        updater.check()
+        waitUntil("the manifest is read") { updater.state is Updater.State.Available }
+        updater.update()
+        waitUntil("downloaded") { updater.state is Updater.State.Ready }
+        // Back from the settings, installing allowed: opened in the installer, and still 已下载.
+        installer.allowed = true
+        updater.install()
+        val ready = updater.state as Updater.State.Ready
+        assertFalse(ready.needsPermission)
+        assertEquals(1, installer.installs.size)
+        // Cancelled there: a tap opens it again, without downloading it again.
+        val downloads = feed.asked.count { it.endsWith(".apk") }
+        updater.update()
+        assertEquals(2, installer.installs.size)
+        assertTrue(updater.state is Updater.State.Ready)
+        assertEquals(downloads, feed.asked.count { it.endsWith(".apk") })
+    }
+
     @Test
     fun aVersionPutOffIsNotAskedAboutAgain() = TestMain.run {
         val updater = updater()
@@ -244,7 +268,11 @@ class UpdaterTest {
         override val installed = ApkIdentity(PACKAGE, 1, setOf("our-key"))
         var identity: ApkIdentity? = ApkIdentity(PACKAGE, 2, setOf("our-key"))
         var allowed = true
+        var reports = true
         val installs = mutableListOf<File>()
+
+        override val reportsOutcome: Boolean
+            get() = reports
 
         override fun identify(file: File): ApkIdentity? = identity
 

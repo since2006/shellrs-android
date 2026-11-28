@@ -51,7 +51,14 @@ interface ApkInstaller {
     /** Whether the user lets this app install packages. */
     fun canInstall(): Boolean
 
-    /** Hands [file] to the system, which asks the user; the outcome comes to [Updater.installEnded]. */
+    /**
+     * Whether the outcome comes back, to [Updater.installEnded]: a package installer session's does.
+     * Opening the package in the system's installer, as on Xiaomi's phones, tells nothing.
+     */
+    val reportsOutcome: Boolean
+        get() = true
+
+    /** Hands [file] to the system, which asks the user; the outcome comes to [Updater.installEnded] where it [reportsOutcome]. */
     fun install(file: File)
 }
 
@@ -264,6 +271,12 @@ class Updater(
         }
         if (!installer.canInstall()) {
             state = ready.copy(needsPermission = true)
+            return
+        }
+        if (!installer.reportsOutcome) {
+            // Nothing comes back: still 已下载, to tap again where the user cancelled; installed, the app is replaced.
+            state = ready.copy(needsPermission = false)
+            installer.install(ready.file)
             return
         }
         state = State.Installing(ready.release)

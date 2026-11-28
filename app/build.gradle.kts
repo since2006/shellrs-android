@@ -95,6 +95,7 @@ android {
             buildConfigField("String", "UPDATE_URL", "\"\"")
             buildConfigField("String", "UPDATE_TEST_KEY", "\"\"")
             buildConfigField("boolean", "UMP_DEBUG_EEA", "false")
+            buildConfigField("boolean", "INTENT_INSTALLER", "false")
             // The SDK reads the app's id when the app starts, ads or not.
             manifestPlaceholders["admobAppId"] = setting("admobAppId") ?: GoogleTestAds.APP
             buildConfigField("String", "BANNER_AD_UNIT", "\"${if (noAds) "" else setting("bannerAdUnit") ?: GoogleTestAds.BANNER}\"")
@@ -106,6 +107,8 @@ android {
             // has neither.
             buildConfigField("String", "UPDATE_URL", "\"${setting("updateUrl") ?: ""}\"")
             buildConfigField("String", "UPDATE_TEST_KEY", "\"${setting("updateTestKey") ?: ""}\"")
+            // Updates opened in the system's installer, as on Xiaomi's phones: -Pshellrs.intentInstaller=true.
+            buildConfigField("boolean", "INTENT_INSTALLER", "${setting("intentInstaller") == "true"}")
             // Google's consent form as a user in the EEA sees it, to try it: -Pshellrs.umpDebugEea=true.
             buildConfigField("boolean", "UMP_DEBUG_EEA", "${setting("umpDebugEea") == "true"}")
             // Test ads only: they may be tapped, and count for no one.

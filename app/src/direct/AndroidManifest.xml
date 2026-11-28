@@ -10,5 +10,15 @@
         <receiver
             android:name=".update.InstallReceiver"
             android:exported="false" />
+        <!-- The updates downloaded, for the system's installer to read where it opens them -->
+        <provider
+            android:name=".update.UpdateFileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
     </application>
 </manifest>

@@ -11,15 +11,19 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
@@ -71,7 +74,7 @@ class DirectUpdates(private val app: Application, private val model: AppModel) :
     /** A beta (its version has a pre-release) follows the beta channel, as the desktop's does. */
     private val channel = if (BuildConfig.UPDATE_CHANNEL == "beta") UpdateChannel.BETA else UpdateChannel.STABLE
 
-    private val installer = SessionInstaller(app, model.scope) { failure -> updater.installEnded(failure) }
+    private val installer = SessionInstaller(app, model.scope, byIntent = opensPackage()) { failure -> updater.installEnded(failure) }
 
     val updater: Updater = Updater(
         feed = HttpFeed("ShellRS/${BuildConfig.VERSION_NAME} (android; ${Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"})"),
@@ -186,24 +189,28 @@ class DirectUpdates(private val app: Application, private val model: AppModel) :
             is Updater.Notice.Update -> AlertDialog(
                 onDismissRequest = updater::dismiss,
                 title = { Text(stringResource(R.string.update_notice_title, notice.release.version)) },
-                text = {
-                    Column(
-                        Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Notes(notice.release.notes)
-                        val terminals = model.liveSessions
-                        if (terminals > 0) {
-                            Text(
-                                pluralStringResource(R.plurals.update_notice_terminals, terminals, terminals),
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
+                // What changed is the website's changelog, as the desktop's dialog opens it: not here.
+                text = model.liveSessions.takeIf { it > 0 }?.let { terminals ->
+                    {
+                        Text(
+                            pluralStringResource(R.plurals.update_notice_terminals, terminals, terminals),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 },
                 confirmButton = { TextButton(onClick = updater::update) { Text(stringResource(R.string.update_now)) } },
-                dismissButton = { TextButton(onClick = updater::dismiss) { Text(stringResource(R.string.update_later)) } },
+                dismissButton = {
+                    Row {
+                        val changelog = stringResource(R.string.update_changelog_url)
+                        TextButton(onClick = { open(context, changelog) }) {
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.update_whats_new))
+                        }
+                        TextButton(onClick = updater::dismiss) { Text(stringResource(R.string.update_later)) }
+                    }
+                },
             )
             is Updater.Notice.Manual -> AlertDialog(
                 onDismissRequest = updater::dismiss,
@@ -222,18 +229,6 @@ class DirectUpdates(private val app: Application, private val model: AppModel) :
     }
 }
 
-/** What changed, from the manifest's Markdown: headings bold, items with a bullet, the rest as it is. */
-@Composable
-private fun Notes(markdown: String) {
-    for (line in markdown.lines().map(String::trim).filter(String::isNotEmpty)) {
-        when {
-            line.startsWith("#") -> Text(line.trimStart('#').trim(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            line.startsWith("- ") || line.startsWith("* ") -> Text("• " + line.drop(2), style = MaterialTheme.typography.bodyMedium)
-            else -> Text(line, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
 private fun open(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
@@ -244,12 +239,27 @@ private fun openInstallSettings(context: Context) {
     runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-/** The system's package installer: what an APK is, and a session to install it in, which the user confirms. */
+/**
+ * Whether updates are opened in the system's installer rather than installed in a session. Xiaomi's
+ * MIUI and HyperOS abort a session another app commits (STATUS_FAILURE_ABORTED, with nothing shown:
+ * 安装已取消 at once), unless the user turns MIUI's optimization off; their own installer opens an
+ * APK, with its checks. A debug build tries it with -Pshellrs.intentInstaller=true.
+ */
+private fun opensPackage(): Boolean = BuildConfig.INTENT_INSTALLER || Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
+
+/**
+ * The system's package installer: what an APK is, and a session to install it in, which the user
+ * confirms; or, [byIntent], the package opened in the installer, which tells nothing back.
+ */
 private class SessionInstaller(
     private val context: Context,
     private val scope: CoroutineScope,
+    private val byIntent: Boolean,
     private val ended: (String?) -> Unit,
 ) : ApkInstaller {
+    override val reportsOutcome: Boolean
+        get() = !byIntent
+
     override val installed: ApkIdentity by lazy {
         identity(installedInfo(), lineage = false) ?: ApkIdentity(context.packageName, 0, emptySet())
     }
@@ -259,6 +269,10 @@ private class SessionInstaller(
     override fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
 
     override fun install(file: File) {
+        if (byIntent) {
+            open(file)
+            return
+        }
         // Some 30 MB into the session: not on the main thread.
         scope.launch(Dispatchers.IO) {
             try {
@@ -282,6 +296,19 @@ private class SessionInstaller(
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { ended(Words.get(R.string.update_failure_install, e.message ?: e.javaClass.simpleName)) }
             }
+        }
+    }
+
+    /** The package opened in the system's installer, through this app's provider of its updates. */
+    private fun open(file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            ended(Words.get(R.string.update_failure_install, e.message ?: e.javaClass.simpleName))
         }
     }
 

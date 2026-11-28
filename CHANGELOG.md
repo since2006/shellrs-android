@@ -1,6 +1,8 @@
 # Changelog
 
-One section per version, titled `## [version]`, optionally followed by a date, in English and in Markdown, for users. The release workflow (`.github/workflows/release.yml`) takes the section with the tag’s version, as it is, for the update notice in the copy from shellrs.com and for the GitHub release.
+[简体中文](CHANGELOG.zh.md)
+
+One section per version, titled `## [version]`, optionally followed by a date. Each section is written in English here and in Chinese in [CHANGELOG.zh.md](CHANGELOG.zh.md), in the same change; the release workflow (`.github/workflows/release.yml`) wants both. It takes this file’s section, as it is, for the GitHub release and the update manifest. The website’s Android changelog (`/changelog/android`) shows this file in English and Japanese and CHANGELOG.zh.md in Chinese; the app’s What’s new opens it, as the desktop’s does its own. Written in Markdown, for users.
 
 ## [1.0.0-beta.2]
 

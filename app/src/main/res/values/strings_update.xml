@@ -16,6 +16,9 @@
     <string name="update_notice_manual">这个版本不能在 App 里更新，请到官网下载安装。</string>
     <string name="update_now">更新</string>
     <string name="update_later">以后</string>
+    <!-- 查看更新内容: the website's changelog in the app's language, as the desktop's -->
+    <string name="update_whats_new">查看更新内容</string>
+    <string name="update_changelog_url" translatable="false">https://shellrs.com/zh/changelog/android</string>
     <string name="update_install">安装</string>
     <string name="update_open_website">打开官网</string>
     <string name="update_open_settings">打开设置</string>
@@ -25,7 +28,7 @@
     <string name="update_failure_corrupt">下载的安装包不完整或已损坏。</string>
     <string name="update_failure_not_ours">下载的安装包不是这个 ShellRS 的新版本：名称、签名或版本不对。</string>
     <string name="update_failure_install">安装没有完成：%1$s</string>
-    <string name="update_failure_cancelled">安装已取消。</string>
+    <string name="update_failure_cancelled">安装已取消。再点一次重新安装，不用重新下载；系统建议扫描应用时，选「扫描应用」或「不扫描直接安装」。</string>
     <plurals name="update_notice_terminals">
         <item quantity="other">安装时 ShellRS 会重新启动，%1$d 个终端会断开。</item>
     </plurals>
