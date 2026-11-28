@@ -43,6 +43,9 @@ class FakeModelService : AutoCloseable {
 
         /** Holds the request until [release], as a slow model does. */
         class Hang(val release: CountDownLatch = CountDownLatch(1)) : Answer
+
+        /** An event stream that stops after [first] until [release], then goes on with [rest]. */
+        class Paused(val first: List<String>, val rest: List<String>, val release: CountDownLatch) : Answer
     }
 
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -70,6 +73,17 @@ class FakeModelService : AutoCloseable {
             text.chunked(4).map { piece -> chunk(buildJsonObject { put("content", piece) }) } +
                 chunk(buildJsonObject {}, finish = "stop") +
                 usage(input, output),
+        ),
+    )
+
+    /** The answer to a chat streamed in two parts, the second once [release] is let go. */
+    fun textHeld(first: String, rest: String, release: CountDownLatch) = push(
+        Answer.Paused(
+            first.chunked(4).map { piece -> chunk(buildJsonObject { put("content", piece) }) },
+            rest.chunked(4).map { piece -> chunk(buildJsonObject { put("content", piece) }) } +
+                chunk(buildJsonObject {}, finish = "stop") +
+                usage(50, 10),
+            release,
         ),
     )
 
@@ -160,6 +174,23 @@ class FakeModelService : AutoCloseable {
                     exchange.responseHeaders.add("content-type", "application/json")
                     exchange.sendResponseHeaders(answer.status, bytes.size.toLong())
                     exchange.responseBody.use { it.write(bytes) }
+                }
+                is Answer.Paused -> {
+                    hanging += answer.release
+                    exchange.responseHeaders.add("content-type", "text/event-stream")
+                    exchange.sendResponseHeaders(200, 0)
+                    exchange.responseBody.use { out ->
+                        for (event in answer.first) {
+                            out.write("data: $event\n\n".encodeToByteArray())
+                            out.flush()
+                        }
+                        answer.release.await(60, TimeUnit.SECONDS)
+                        for (event in answer.rest) {
+                            out.write("data: $event\n\n".encodeToByteArray())
+                            out.flush()
+                        }
+                        out.write("data: [DONE]\n\n".encodeToByteArray())
+                    }
                 }
                 is Answer.Hang -> {
                     hanging += answer.release

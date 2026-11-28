@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -78,13 +80,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -126,6 +127,9 @@ import com.shellrs.core.CallStatus
 import com.shellrs.core.ConversationInfo
 import com.shellrs.core.MessageRole
 import com.shellrs.core.assistantCommandKinds
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
@@ -262,26 +266,28 @@ fun AssistantPane(model: AppModel, session: TerminalSession, onClose: () -> Unit
 /** The messages, the answer streaming in, and how the turn stands; it follows the latest until scrolled up. */
 @Composable
 private fun Conversation(model: AppModel, session: TerminalSession, chat: ChatModel, modifier: Modifier, onProblem: (String) -> Unit) {
-    val list = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     val shown = chat.messages.filter { it.role != MessageRole.TOOL_RESULTS }
     val results = chat.results()
+    // Opened at its end: the last item first, and the list fills in above it.
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = shown.size)
     var follow by remember { mutableStateOf(true) }
-    val atBottom by remember { derivedStateOf { !list.canScrollForward } }
-    // Scrolled up by the user, the conversation stays where it is; back at the bottom, it follows again.
-    LaunchedEffect(list.isScrollInProgress, atBottom) {
-        if (atBottom) {
-            follow = true
-        } else if (list.isScrollInProgress) {
-            follow = false
+    // Only the user's own dragging stops following, never the scrolling done here to follow: dragged
+    // up, the conversation stays where it is; back at the bottom, it follows again.
+    LaunchedEffect(list) {
+        launch {
+            list.interactionSource.interactions.filterIsInstance<DragInteraction.Start>().collect { follow = false }
         }
+        snapshotFlow { !list.canScrollForward && !list.isScrollInProgress }.filter { it }.collect { follow = true }
     }
-    val items = shown.size + 1
-    LaunchedEffect(items, chat.streaming, chat.thinking, chat.calls.size, chat.status, chat.busy) {
-        if (follow && items > 0) {
-            list.scrollToItem(items - 1)
-            list.scrollBy(100_000f)
-        }
+    // What the user just asked, or another conversation, is shown at the bottom.
+    val asked = shown.count { it.role == MessageRole.USER }
+    LaunchedEffect(chat.conversation, asked) { follow = true }
+    // Following, whatever made the list longer: streamed words, a call's card, a finished answer.
+    // Each new layout that leaves more below is followed to the end.
+    LaunchedEffect(list) {
+        snapshotFlow { list.layoutInfo.takeIf { follow && list.canScrollForward } }
+            .filterNotNull()
+            .collect { list.scrollToEnd() }
     }
     Box(modifier.fillMaxWidth()) {
         LazyColumn(
@@ -290,24 +296,22 @@ private fun Conversation(model: AppModel, session: TerminalSession, chat: ChatMo
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(shown, key = { "m${it.seq}" }) { message ->
+            items(shown, key = chat::key) { message ->
                 when (message.role) {
                     MessageRole.USER -> UserBubble(message.text)
                     MessageRole.ASSISTANT -> Answer(model, session, chat, message, results, onProblem)
                     MessageRole.TOOL_RESULTS -> {}
                 }
             }
+            // The answer as it streams, an item of its own: the answer it becomes takes its key and place.
+            if (chat.busy && (chat.streaming.isNotEmpty() || chat.thinking.isNotEmpty())) {
+                item(key = chat.streamKey) { Streaming(chat) }
+            }
             item(key = "now") { Now(model, chat) }
         }
-        if (!follow) {
+        if (!follow && list.canScrollForward) {
             SmallFloatingActionButton(
-                onClick = {
-                    follow = true
-                    scope.launch {
-                        list.scrollToItem(items - 1)
-                        list.scrollBy(100_000f)
-                    }
-                },
+                onClick = { follow = true },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
             ) {
                 Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.assistant_jump))
@@ -352,10 +356,24 @@ private fun Answer(
     }
 }
 
-/** Markdown, as the desktop shows answers: no image is loaded, a link asks first, code can be copied. */
+/** To the end of the list: its last item, then as far down it as it goes. */
+private suspend fun LazyListState.scrollToEnd() {
+    val last = layoutInfo.totalItemsCount - 1
+    if (last >= 0) {
+        scrollToItem(last)
+        scrollBy(100_000f)
+    }
+}
+
+/**
+ * Markdown, as the desktop shows answers: no image is loaded, a link asks first, code can be copied.
+ * A finished answer is parsed before it is first laid out, so it comes in at its full height: parsed
+ * later, it would come in empty and grow, and the list would keep its place near the question.
+ * Words still streaming are parsed in the background, the last parse shown until the next is ready.
+ */
 @Composable
 private fun AnswerText(text: String, streaming: Boolean = false) {
-    val state = rememberMarkdownState(text, retainState = streaming)
+    val state = rememberMarkdownState(text, retainState = streaming, immediate = !streaming)
     SelectionContainer {
         Markdown(
             markdownState = state,
@@ -582,28 +600,36 @@ private fun ApprovalCard(
     }
 }
 
-/** What is going on now: the reasoning and the answer streaming in, a retry, or how the turn ended. */
+/** The answer streaming in, and its reasoning folded. */
+@Composable
+private fun Streaming(chat: ChatModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        var reasoning by remember { mutableStateOf(false) }
+        if (chat.thinking.isNotEmpty()) {
+            Row(
+                Modifier.clickable { reasoning = !reasoning },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(stringResource(R.string.assistant_reasoning), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(if (reasoning) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+            if (reasoning) {
+                Text(chat.thinking, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (chat.streaming.isNotEmpty()) {
+            AnswerText(chat.streaming, streaming = true)
+        }
+    }
+}
+
+/** How the turn stands: waiting for words, retrying, ended or failed. */
 @Composable
 private fun Now(model: AppModel, chat: ChatModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (chat.busy) {
-            var reasoning by remember { mutableStateOf(false) }
-            if (chat.thinking.isNotEmpty()) {
-                Row(
-                    Modifier.clickable { reasoning = !reasoning },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(stringResource(R.string.assistant_reasoning), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Icon(if (reasoning) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp))
-                }
-                if (reasoning) {
-                    Text(chat.thinking, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (chat.streaming.isNotEmpty()) {
-                AnswerText(chat.streaming, streaming = true)
-            } else if (chat.calls.values.none { it.phase == ChatModel.Phase.ASKING }) {
+            if (chat.streaming.isEmpty() && chat.calls.values.none { it.phase == ChatModel.Phase.ASKING }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                     Text(stringResource(R.string.assistant_thinking), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

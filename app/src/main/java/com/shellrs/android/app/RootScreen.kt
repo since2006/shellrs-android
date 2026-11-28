@@ -3,8 +3,10 @@ package com.shellrs.android.app
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -33,7 +35,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import com.shellrs.android.R
 import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.describe.Describe
@@ -94,16 +98,37 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
         }
         // A wide window shows its terminal on the terminals' page.
         val session = model.shownSession
-        if (!wide && model.terminalShown && session != null) {
+        val terminal = !wide && model.terminalShown && session != null
+        if (terminal) {
             BackHandler { model.hideTerminal() }
             TerminalScreen(model, session)
         }
+        BarIcons(dark = isSystemInDarkTheme() || terminal)
     }
     AskForNotifications(model, settings)
     if (!model.isWide) {
         SyncNotice(model)
     }
     model.updates?.Notice()
+}
+
+/**
+ * The status and navigation bars' icons, light over what is dark under them: the system's dark
+ * appearance, or the terminal's black. Said again whenever it changes, since the window is not made
+ * again when the appearance changes.
+ */
+@Composable
+private fun BarIcons(dark: Boolean) {
+    val window = LocalActivity.current?.window
+    val view = LocalView.current
+    SideEffect {
+        window?.let {
+            WindowCompat.getInsetsController(it, view).run {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
 }
 
 @Composable

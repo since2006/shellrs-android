@@ -10,7 +10,8 @@ message, so each tool can be tried:
 
   terminal  read_terminal              disk  run_command `df -h`
   rm        run_command (dangerous)    slow  run_command `sleep 30` (to stop)
-  file      read_file /etc/os-release  else  some Markdown: a list, a link, code
+  file      read_file /etc/os-release  long  an answer some screens long
+  else      some Markdown: a list, a link, code
 
 A tool's answer is shown back in a code block. Every answer says it took
 1200 input and 80 output tokens.
@@ -56,10 +57,10 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(("data: %s\n\n" % json.dumps(event)).encode())
             self.wfile.flush()
 
-        def text(words):
+        def text(words, piece=6):
             # In pieces, a little apart, as a model streams.
-            for i in range(0, len(words), 6):
-                send(chunk({"content": words[i:i + 6]}))
+            for i in range(0, len(words), piece):
+                send(chunk({"content": words[i:i + piece]}))
                 time.sleep(0.03)
             send(chunk({}, "stop"))
 
@@ -76,7 +77,12 @@ class Handler(BaseHTTPRequestHandler):
             if isinstance(content, list):
                 content = " ".join(part.get("text", "") for part in content if isinstance(part, dict))
             words = content.lower()
-            if "terminal" in words:
+            if "long" in words:
+                text("".join("## Part %d\n\nA paragraph about part %d, long enough to wrap on a phone's "
+                             "screen at least once or twice.\n\n- one point\n- another point\n\n"
+                             "```sh\necho part-%d\n```\n\n" % (n, n, n) for n in range(1, 21))
+                     + "The end of the long answer.", piece=40)
+            elif "terminal" in words:
                 call("read_terminal", {"lines": 50})
             elif "disk" in words:
                 call("run_command", {"command": "df -h"})

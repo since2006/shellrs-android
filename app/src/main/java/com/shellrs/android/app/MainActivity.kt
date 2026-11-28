@@ -2,6 +2,7 @@ package com.shellrs.android.app
 
 import android.os.Build
 import android.os.Bundle
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,6 +31,7 @@ import com.shellrs.android.R
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        noContrastBar(window)
         super.onCreate(savedInstanceState)
         val app = application as ShellRSApplication
         setContent {
@@ -43,6 +45,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+/**
+ * No bar of the system's own behind the navigation. Asked to keep its buttons readable, some systems
+ * (MIUI under gesture navigation) draw a white one there, below the tab bar. The screens draw their
+ * own colour there instead and pick its icons: the tab bar, a form's surface, the terminal's black.
+ */
+fun noContrastBar(window: Window) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        window.isNavigationBarContrastEnforced = false
     }
 }
 

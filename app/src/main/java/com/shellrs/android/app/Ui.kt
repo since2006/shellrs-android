@@ -170,6 +170,7 @@ fun DialogBars() {
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     SideEffect {
         window?.let {
+            noContrastBar(it)
             val bars = WindowCompat.getInsetsController(it, it.decorView)
             bars.isAppearanceLightStatusBars = light
             bars.isAppearanceLightNavigationBars = light

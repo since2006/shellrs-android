@@ -22,6 +22,7 @@ import com.shellrs.core.SecretChange
 import com.shellrs.core.SecretRef
 import com.shellrs.core.TurnEnd
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.concurrent.CountDownLatch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -84,6 +85,27 @@ class ChatModelTest {
         assertTrue(sent.sent, sent.sent.contains("How is the disk?"))
         // The model is told the language to answer in.
         assertTrue(sent.body, sent.body.contains("Simplified Chinese"))
+    }
+
+    @Test
+    fun aStreamedAnswerTakesTheListItemItsWordsHad() = TestMain.run {
+        provider()
+        val chat = chat()
+        val release = CountDownLatch(1)
+        service.textHeld("Part one. ", "Part two.", release)
+        assertTrue(chat.send("Tell me a lot."))
+        waitUntil("words stream") { chat.streaming.isNotEmpty() }
+        val streamed = chat.streamKey
+        release.countDown()
+        waitUntil("the turn ends") { !chat.busy }
+        val answer = chat.messages.last()
+        assertEquals("Part one. Part two.", answer.text)
+        // The same item: a list scrolled up into the words keeps its place when the answer comes.
+        assertEquals(streamed, chat.key(answer))
+        // Every message has a key of its own, and the next words another.
+        val keys = chat.messages.map(chat::key)
+        assertEquals(keys.size, keys.toSet().size)
+        assertFalse(chat.streamKey in keys)
     }
 
     @Test

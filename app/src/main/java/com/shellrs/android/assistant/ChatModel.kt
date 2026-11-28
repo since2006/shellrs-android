@@ -86,6 +86,18 @@ class ChatModel(
     var thinking by mutableStateOf("")
         private set
 
+    /**
+     * The list's key for the words streaming now, and later for the answer they became: one item, so
+     * a list scrolled up into the words keeps its place when the answer takes their place.
+     */
+    var streamKey by mutableStateOf("s0")
+        private set
+    private var streams = 0
+    private val streamedKeys = mutableMapOf<Long, String>()
+
+    /** The list's key for a message: an answer that was streamed has the key its words had. */
+    fun key(message: AssistantMessage): String = streamedKeys[message.seq] ?: "m${message.seq}"
+
     /** A turn goes on: the composer's button stops it. */
     var busy by mutableStateOf(false)
         private set
@@ -229,6 +241,8 @@ class ChatModel(
             reasoning.clear()
             streaming = ""
             thinking = ""
+            streams += 1
+            streamKey = "s$streams"
         }
         while (true) {
             val event = running.nextEvent() ?: break
@@ -244,6 +258,7 @@ class ChatModel(
                 }
                 is AssistantEvent.MessageAdded -> {
                     if (event.message.role == MessageRole.ASSISTANT) {
+                        streamedKeys[event.message.seq] = streamKey
                         dropStreamed()
                     }
                     messages += event.message
@@ -473,6 +488,7 @@ class ChatModel(
 
     private fun reset() {
         messages.clear()
+        streamedKeys.clear()
         calls.clear()
         status = null
         conversation = null
