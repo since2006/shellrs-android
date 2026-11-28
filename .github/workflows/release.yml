@@ -1,25 +1,34 @@
 # A release of the copy from shellrs.com (the `direct` distribution): set the
 # version in version.properties (versionCode one more than the last
 # release's), write its section `## [<version>]` in CHANGELOG.md, then push
-# a tag `v<version>`.
+# a tag `v<version>`. As the desktop's release workflow (shell-rs):
 #
 #   verify   the tag against version.properties, versionCode against the
 #            last release tag's, and the CHANGELOG section, which becomes the
 #            release notes
 #   build    the core at core/core-revision, then the direct release APK,
 #            signed with the release key
-#   draft    a draft GitHub release with the APK and the notes, which only
-#            the repository's members see
+#   publish  (environment `release`, approved by hand) signs the APK with
+#            minisign, uploads it to R2 behind dl.shellrs.com, creates the
+#            GitHub release, and only then replaces the channel's manifest,
+#            which is what copies follow; the manifest lists the GitHub
+#            release as the package's second address; last, it purges the
+#            manifests from the CDN cache
 #
-# Nothing reaches users yet: once the draft's APK has been tried, publish.yml,
-# run by hand, publishes it. Running that is the approval, since required
-# reviewers on an environment need GitHub Enterprise in a private repository.
+# A beta (v1.0.0-beta.1) goes to the beta channel only, which is the one a
+# beta copy follows; a stable release also becomes the beta channel's, unless
+# beta is ahead. A published version can't be taken back: copies only take a
+# newer one, so a mistake is fixed by the next release.
 #
-# Running this by hand (workflow_dispatch) builds the current commit without
-# drafting: its APK is the run's artifact.
+# Running it by hand (workflow_dispatch) builds the current commit without
+# publishing: its APK is the run's artifact, to try first.
 #
-# Secrets (repository), see README (发布官网版): ANDROID_KEYSTORE (base64),
-# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Secrets, see README (发布官网版):
+#   repository: ANDROID_KEYSTORE (base64), ANDROID_KEYSTORE_PASSWORD,
+#               ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   environment `release`: MINISIGN_SECRET_KEY, MINISIGN_PASSWORD,
+#               R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
+#               R2_BUCKET, CF_ZONE_ID, CF_API_TOKEN
 name: release
 
 on:
@@ -31,7 +40,7 @@ permissions:
   contents: write
 
 env:
-  # The release key's certificate (README, 发布官网版): nothing else is drafted.
+  # The release key's certificate (README, 发布官网版): nothing else is published.
   RELEASE_CERT: 8396e0b574b1b058d8bf5144c9236e14e7d00bd5297cd78fe012de4d38a78ee4
 
 jobs:
@@ -181,22 +190,99 @@ jobs:
           name: apk
           path: dist/*
 
-  draft:
+  publish:
     needs: [verify, build]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    environment: release
     env:
       VERSION: ${{ needs.verify.outputs.version }}
       CHANNEL: ${{ needs.verify.outputs.channel }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ secrets.R2_BUCKET }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Draft release
+      - name: Collect
+        run: |
+          mkdir -p dist
+          cp artifacts/apk/* dist/
+          cp artifacts/notes/notes.md notes.md
+          ls -l dist
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y minisign
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/minisign.key"
+          echo "MINISIGN_KEY_FILE=$RUNNER_TEMP/minisign.key" >> "$GITHUB_ENV"
+      - name: Sign the package
+        env:
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+        run: |
+          cd dist
+          for file in ShellRS-*; do
+            printf '%s\n' "$MINISIGN_PASSWORD" | minisign -S -s "$MINISIGN_KEY_FILE" \
+              -m "$file" -t "shellrs-android $VERSION $file"
+          done
+          sha256sum ShellRS-*.apk > SHA256SUMS
+      - name: Upload the package
+        run: |
+          aws s3 cp dist "s3://$BUCKET/releases/android/$VERSION/" --recursive \
+            --exclude "*.apk" --endpoint-url "$R2" \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 cp "dist/ShellRS-$VERSION-android.apk" "s3://$BUCKET/releases/android/$VERSION/" \
+            --endpoint-url "$R2" --content-type application/vnd.android.package-archive \
+            --cache-control "public, max-age=31536000, immutable"
+      - name: GitHub release
         run: |
           prerelease=""
           [ "$CHANNEL" = beta ] && prerelease="--prerelease"
-          gh release create "$GITHUB_REF_NAME" artifacts/apk/* -R "$GITHUB_REPOSITORY" --draft \
-            --title "ShellRS for Android $VERSION" --notes-file artifacts/notes/notes.md $prerelease
-          echo "Drafted. To publish: gh workflow run publish.yml -f tag=$GITHUB_REF_NAME"
+          gh release create "v$VERSION" dist/* --title "ShellRS for Android $VERSION" \
+            --notes-file notes.md $prerelease
+      - name: Manifests, last
+        env:
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+          # The GitHub release just created: copies try it when dl.shellrs.com
+          # fails. The repository is public, so it needs no sign-in.
+          SHELLRS_MIRROR_BASE: ${{ github.server_url }}/${{ github.repository }}/releases/download/v${{ needs.verify.outputs.version }}
+        run: |
+          publish() {
+            scripts/make-update-manifest.sh "$VERSION" "$1" notes.md "dist/ShellRS-$VERSION-android.apk" "$1.json"
+            aws s3 cp "$1.json" "s3://$BUCKET/update/android/v1/$1.json" --endpoint-url "$R2" \
+              --content-type application/json --cache-control "public, max-age=300"
+            echo "https://dl.shellrs.com/update/android/v1/$1.json" >> purge.txt
+          }
+          publish "$CHANNEL"
+          if [ "$CHANNEL" = stable ]; then
+            # Beta follows stable unless it is already ahead.
+            beta=$(curl -fsS https://dl.shellrs.com/update/android/v1/beta.json | jq -r .manifest | jq -r .version || true)
+            [ -n "$beta" ] || beta=0.0.0
+            if python3 - "$VERSION" "$beta" <<'EOF'
+          import sys
+          def key(version):
+              core, _, pre = version.partition("-")
+              parts = [int(part) for part in core.split(".")]
+              # A release sorts after its pre-releases; beta.10 after beta.9.
+              return parts, (1,) if not pre else (0, int(pre.rpartition(".")[2]))
+          sys.exit(0 if key(sys.argv[1]) > key(sys.argv[2]) else 1)
+          EOF
+            then
+              publish beta
+            fi
+          fi
+      - name: Purge the manifests from the CDN cache
+        env:
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          files=$(jq -R . purge.txt | jq -s '{files: .}')
+          curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
+            -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
+            --data "$files"
