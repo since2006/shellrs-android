@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.shellrs.android.BuildConfig
 import com.shellrs.android.R
-import com.shellrs.android.about.LicensesScreen
 import com.shellrs.android.assistant.AssistantSettingsScreen
 import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.sync.SyncModel
@@ -46,12 +45,12 @@ import com.shellrs.android.sync.SyncScreen
 
 /**
  * The settings: the credentials, sync, AI 助手, the terminal's text size, and what the app is. The
- * credentials, sync, AI 助手 and licenses pages open over them.
+ * credentials, sync and AI 助手 pages open over them. 开源许可 is no longer listed, as on iOS since
+ * 1.0; its page (about/LicensesScreen.kt) and list are kept.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(model: AppModel) {
-    var showingLicenses by rememberSaveable { mutableStateOf(false) }
     if (model.showingSync) {
         BackHandler { model.showingSync = false }
         SyncScreen(model) { model.showingSync = false }
@@ -65,11 +64,6 @@ fun SettingsScreen(model: AppModel) {
     if (model.showingCredentials) {
         BackHandler { model.showingCredentials = false }
         CredentialListScreen(model, onBack = { model.showingCredentials = false })
-        return
-    }
-    if (showingLicenses) {
-        BackHandler { showingLicenses = false }
-        LicensesScreen { showingLicenses = false }
         return
     }
     val context = LocalContext.current
@@ -147,10 +141,6 @@ fun SettingsScreen(model: AppModel) {
                 modifier = Modifier.clickable {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, WEBSITE.toUri())) }
                 },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_licenses)) },
-                modifier = Modifier.clickable { showingLicenses = true },
             )
         }
     }

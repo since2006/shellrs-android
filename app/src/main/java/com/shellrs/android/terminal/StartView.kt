@@ -1,6 +1,7 @@
 package com.shellrs.android.terminal
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
+import com.shellrs.android.ads.AdCard
+import com.shellrs.android.ads.AdPlacement
+import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.ProblemDialog
@@ -46,18 +50,23 @@ private const val RECENT_SHOWN = 6
 fun StartView(model: AppModel) {
     val recent = model.hosts.recent.take(RECENT_SHOWN)
     var failure by remember { mutableStateOf<String?>(null) }
+    LoadsAd(model.ads, AdPlacement.START)
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) }, navigationIcon = { SidebarButton(model) })
         },
     ) { padding ->
         if (recent.isEmpty()) {
-            EmptyState(
-                Icons.Outlined.Terminal,
-                stringResource(R.string.sessions_empty_title),
-                Modifier.padding(padding),
-                body = stringResource(R.string.sessions_empty_body),
-            )
+            // The ad under what the page says, as on iOS.
+            Column(Modifier.padding(padding).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                EmptyState(
+                    Icons.Outlined.Terminal,
+                    stringResource(R.string.sessions_empty_title),
+                    Modifier.weight(1f),
+                    body = stringResource(R.string.sessions_empty_body),
+                )
+                AdCard(model.ads, AdPlacement.START, Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(24.dp))
+            }
         } else {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyVerticalGrid(
@@ -81,6 +90,9 @@ fun StartView(model: AppModel) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    item(key = "ad", span = { GridItemSpan(maxLineSpan) }, contentType = "ad") {
+                        AdCard(model.ads, AdPlacement.START, Modifier.fillMaxWidth().padding(top = 12.dp))
                     }
                 }
             }

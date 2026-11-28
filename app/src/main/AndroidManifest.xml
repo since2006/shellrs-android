@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -10,6 +11,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- The ads never use the advertising ID, as iOS's never ask for tracking: the SDK's
+         permissions to read it, Play services' and the Privacy Sandbox's, are taken out. The
+         sandbox's attribution (as iOS's SKAdNetwork) and topics stay -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
 
     <!--
         No backup: the private keys are in the data folder, and the Keystore key the passwords
@@ -25,6 +31,10 @@
         android:label="ShellRS"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- AdMob's app: Google's test one, but in a release build given the real one -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
         <!-- Not made again on a turn, a resize or a change of language or appearance. Coming back,
              the on-screen keyboard is as it was left, as on iOS, rather than up for the terminal. -->
         <activity

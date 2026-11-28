@@ -95,6 +95,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.shellrs.android.R
+import com.shellrs.android.ads.AdGridCard
+import com.shellrs.android.ads.AdPlacement
+import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.DialogBars
 import com.shellrs.android.app.EmptyState
@@ -195,6 +198,20 @@ private fun StatusList(model: AppModel) {
                 },
             )
         } else {
+            // A wide window's grid has an ad after the first host, as iOS's; a phone's column has none.
+            val showsAd = model.isWide
+            LoadsAd(model.ads, AdPlacement.WIDE_STATUS, showsAd)
+            val card: @Composable (Host) -> Unit = { host ->
+                val monitor = status.monitor(host)
+                StatusCard(model, host, monitor, onFailure = { failure = it }) {
+                    if (monitor.isAsking) {
+                        // The login waits: answer before anything else.
+                        answering = monitor
+                    } else {
+                        model.statusHost = monitor.id
+                    }
+                }
+            }
             LazyVerticalGrid(
                 GridCells.Adaptive(CARD_MINIMUM),
                 Modifier.padding(padding).fillMaxSize(),
@@ -202,17 +219,11 @@ private fun StatusList(model: AppModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(hosts, key = { it.publicId }) { host ->
-                    val monitor = status.monitor(host)
-                    StatusCard(model, host, monitor, onFailure = { failure = it }) {
-                        if (monitor.isAsking) {
-                            // The login waits: answer before anything else.
-                            answering = monitor
-                        } else {
-                            model.statusHost = monitor.id
-                        }
-                    }
+                items(hosts.take(1), key = { it.publicId }) { card(it) }
+                if (showsAd) {
+                    item(key = "ad", contentType = "ad") { AdGridCard(model.ads, AdPlacement.WIDE_STATUS) }
                 }
+                items(hosts.drop(1), key = { it.publicId }) { card(it) }
             }
         }
     }

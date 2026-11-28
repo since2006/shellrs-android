@@ -40,6 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
+import com.shellrs.android.ads.AdCard
+import com.shellrs.android.ads.AdPlacement
+import com.shellrs.android.ads.LoadsAd
+import com.shellrs.android.ads.adItem
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.MenuItem
@@ -52,14 +56,20 @@ import com.shellrs.android.hosts.title
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(model: AppModel) {
+    LoadsAd(model.ads, AdPlacement.SESSIONS)
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) }, navigationIcon = { SidebarButton(model) }) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             if (model.sessions.isEmpty()) {
-                EmptyState(
-                    Icons.Outlined.Terminal,
-                    stringResource(R.string.sessions_empty_title),
-                    body = stringResource(R.string.sessions_empty_body),
-                )
+                // The ad under what the page says, as on iOS.
+                Column(Modifier.fillMaxSize()) {
+                    EmptyState(
+                        Icons.Outlined.Terminal,
+                        stringResource(R.string.sessions_empty_title),
+                        Modifier.weight(1f),
+                        body = stringResource(R.string.sessions_empty_body),
+                    )
+                    AdCard(model.ads, AdPlacement.SESSIONS, Modifier.fillMaxWidth().padding(16.dp))
+                }
             } else {
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(model.sessions, key = { it.id }) { session ->
@@ -89,6 +99,7 @@ fun SessionsScreen(model: AppModel) {
                             }
                         }
                     }
+                    adItem(model.ads, AdPlacement.SESSIONS)
                 }
             }
         }

@@ -104,6 +104,8 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
             TerminalScreen(model, session)
         }
         BarIcons(dark = isSystemInDarkTheme() || terminal)
+        // A phone's terminal over the tabs: their ads would be out of sight.
+        SideEffect { model.ads.covered = terminal }
     }
     AskForNotifications(model, settings)
     if (!model.isWide) {

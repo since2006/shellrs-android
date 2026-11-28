@@ -1,10 +1,12 @@
 package com.shellrs.android.app
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +15,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.shellrs.android.ads.GoogleAdsService
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.DownloadsProvider
 import com.shellrs.android.files.FileFolders
@@ -25,6 +28,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.lang.ref.WeakReference
 
 /** The core, or why it would not open. */
 sealed interface Launch {
@@ -51,8 +55,12 @@ class ShellRSApplication : Application() {
     val model: AppModel?
         get() = (launch as? Launch.Ready)?.model
 
+    /** The activity in front, for what must show over it: the ads' consent form. */
+    private var front: WeakReference<Activity>? = null
+
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(FrontActivity())
         Words.source = ResourceWords(resources)
         settings = PrefsSettings(this)
         Tls.setUp(this)
@@ -68,8 +76,32 @@ class ShellRSApplication : Application() {
         }
     }
 
+    /** Follows which activity is started, and so can show a form over it. */
+    private inner class FrontActivity : ActivityLifecycleCallbacks {
+        override fun onActivityStarted(activity: Activity) {
+            front = WeakReference(activity)
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            if (front?.get() === activity) {
+                front = null
+            }
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+
+        override fun onActivityResumed(activity: Activity) {}
+
+        override fun onActivityPaused(activity: Activity) {}
+
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+
+        override fun onActivityDestroyed(activity: Activity) {}
+    }
+
     private fun model(core: Core) = AppModel(
         core, settings, scope, LocalFolders.files(this), deviceName(),
+        adsService = GoogleAdsService.of(this) { front?.get() },
         // A terminal connected keeps the app running already.
         holdForSync = { if (model?.liveSessions == 0) SyncWorker.hold(this) },
     )

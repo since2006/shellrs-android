@@ -25,7 +25,8 @@
 #
 # Secrets, see README (发布官网版):
 #   repository: ANDROID_KEYSTORE (base64), ANDROID_KEYSTORE_PASSWORD,
-#               ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#               ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ADMOB_APP_ID,
+#               ADMOB_BANNER_AD_UNIT_ID, ADMOB_NATIVE_AD_UNIT_ID
 #   environment `release`: MINISIGN_SECRET_KEY, MINISIGN_PASSWORD,
 #               R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
 #               R2_BUCKET, CF_ZONE_ID, CF_API_TOKEN
@@ -112,6 +113,12 @@ jobs:
     env:
       VERSION: ${{ needs.verify.outputs.version }}
       CARGO_TERM_COLOR: always
+      # AdMob's app and ad units, as iOS's release workflow takes them: the
+      # repository has Google's test ones only. Secrets, so that the public
+      # logs show *** rather than them.
+      ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+      ADMOB_BANNER_AD_UNIT_ID: ${{ secrets.ADMOB_BANNER_AD_UNIT_ID }}
+      ADMOB_NATIVE_AD_UNIT_ID: ${{ secrets.ADMOB_NATIVE_AD_UNIT_ID }}
     steps:
       # Side by side, as on a developer's machine: build-core.sh finds
       # shell-rs at ../shell-rs.
@@ -164,6 +171,28 @@ jobs:
           fi
           printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "SHELLRS_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+      # A release never ships Google's test ads: the three are set, well
+      # formed, and not Google's test publisher's. A run by hand without them
+      # builds with the test ones, and says so.
+      - name: AdMob IDs
+        run: |
+          if [ -z "$ADMOB_APP_ID$ADMOB_BANNER_AD_UNIT_ID$ADMOB_NATIVE_AD_UNIT_ID" ] && [ "$GITHUB_REF_TYPE" != tag ]; then
+            echo "::warning::no AdMob secrets: this build shows Google's test ads"
+            exit 0
+          fi
+          check() {
+            if ! printf '%s' "$2" | grep -Eq "$3"; then
+              echo "::error::$1 is not set, or not an AdMob id of its kind"
+              exit 1
+            fi
+            case "$2" in *3940256099942544*)
+              echo "::error::$1 is Google's test one"
+              exit 1
+            esac
+          }
+          check ADMOB_APP_ID "$ADMOB_APP_ID" '^ca-app-pub-[0-9]{16}~[0-9]{10}$'
+          check ADMOB_BANNER_AD_UNIT_ID "$ADMOB_BANNER_AD_UNIT_ID" '^ca-app-pub-[0-9]{16}/[0-9]{10}$'
+          check ADMOB_NATIVE_AD_UNIT_ID "$ADMOB_NATIVE_AD_UNIT_ID" '^ca-app-pub-[0-9]{16}/[0-9]{10}$'
       - name: The APK
         working-directory: android
         env:
@@ -171,7 +200,11 @@ jobs:
           SHELLRS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           SHELLRS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon :app:assembleDirectRelease
+          # Empty when not set (a run by hand): Google's test ones then.
+          ./gradlew --no-daemon :app:assembleDirectRelease \
+            -Pshellrs.admobAppId="$ADMOB_APP_ID" \
+            -Pshellrs.bannerAdUnit="$ADMOB_BANNER_AD_UNIT_ID" \
+            -Pshellrs.nativeAdUnit="$ADMOB_NATIVE_AD_UNIT_ID"
           mkdir -p ../dist
           cp app/build/outputs/apk/direct/release/app-direct-release.apk "../dist/ShellRS-$VERSION-android.apk"
       - name: What was built
@@ -187,6 +220,23 @@ jobs:
           if [ "$certs" != "$RELEASE_CERT" ]; then
             echo "::error::the APK is not signed with the release key alone: $certs"
             exit 1
+          fi
+          # The AdMob ids given are the ones in it: the app's in the manifest,
+          # the ad units in the code.
+          if [ -n "$ADMOB_APP_ID" ]; then
+            "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+            if ! grep -qF "\"$ADMOB_APP_ID\"" manifest.txt; then
+              echo "::error::the manifest does not have ADMOB_APP_ID"
+              exit 1
+            fi
+            unzip -p "$apk" 'classes*.dex' > code.bin
+            for unit in "$ADMOB_BANNER_AD_UNIT_ID" "$ADMOB_NATIVE_AD_UNIT_ID"; do
+              if ! grep -qaF "$unit" code.bin; then
+                echo "::error::an ad unit is not in the code"
+                exit 1
+              fi
+            done
+            rm -f manifest.txt code.bin
           fi
       - uses: actions/upload-artifact@v4
         with:

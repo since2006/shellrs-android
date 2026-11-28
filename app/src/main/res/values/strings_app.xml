@@ -39,6 +39,8 @@
     <string name="settings_version">版本</string>
     <string name="settings_website">官网</string>
     <string name="settings_licenses">开源许可</string>
+    <!-- 广告: the mark on a native ad -->
+    <string name="ads_badge">广告</string>
     <string name="licenses_note">ShellRS 用到的开源软件，点开看许可证全文。</string>
     <string name="licenses_search">搜索名称或许可证</string>
 

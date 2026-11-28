@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.shellrs.android.ads.AdsModel
+import com.shellrs.android.ads.AdsService
 import com.shellrs.android.assistant.AssistantModel
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
@@ -88,6 +90,8 @@ class AppModel(
     deviceName: String,
     /** Keeps the app running in the background for sync's last round: see [SyncModel]. */
     holdForSync: () -> Unit = {},
+    /** AdMob, after its consent form; none in the tests, nor in a build without ads. */
+    adsService: AdsService? = null,
 ) {
     val hosts = HostsModel(core.store(), scope)
     val sync = SyncModel(core.sync(), deviceName, scope, holdForSync)
@@ -97,6 +101,9 @@ class AppModel(
 
     /** AI 助手: the model services and this device's choices. */
     val assistant = AssistantModel(core, hosts.store, settings, scope)
+
+    /** The ads, as on iOS: one per placement, after Google's consent form where the law asks for it. */
+    val ads = AdsModel(adsService, scope)
 
     /** 状态 first, once it has hosts to show; the hosts until then. */
     var tab by mutableStateOf(if (status.shownHosts.isNotEmpty()) AppTab.STATUS else AppTab.HOSTS)
@@ -359,6 +366,7 @@ class AppModel(
         sync.cameForward()
         status.cameForward()
         updates?.cameForward()
+        ads.cameForward()
     }
 
     /** Gone to the background: sync's last round, and 状态 stops looking. */

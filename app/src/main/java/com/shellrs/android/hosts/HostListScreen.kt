@@ -55,6 +55,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
+import com.shellrs.android.ads.AdPlacement
+import com.shellrs.android.ads.LoadsAd
+import com.shellrs.android.ads.adItem
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
@@ -162,6 +165,10 @@ fun HostListScreen(model: AppModel) {
     val tree = HostTree.of(hosts.groups, hosts.hosts, query)
     val showsRecent = !searching && !sorting && hosts.recent.isNotEmpty()
     val isEmpty = hosts.hosts.isEmpty() && hosts.groups.isEmpty()
+    // As on iOS: after 最近连接, or first without them; a banner on a phone, a native ad where there is room.
+    val showsAd = !searching && !sorting && !isEmpty
+    val adPlacement = if (model.isWide) AdPlacement.WIDE_HOSTS else AdPlacement.HOSTS
+    LoadsAd(model.ads, adPlacement, showsAd)
 
     // Each search opens every group again, as the desktop's does.
     LaunchedEffect(query) { foldedInSearch.clear() }
@@ -257,7 +264,10 @@ fun HostListScreen(model: AppModel) {
                         items(hosts.recent.take(RECENT_SHOWN), key = { "r${it.id}" }) { host ->
                             HostButton(host, depth = 0, actions)
                         }
+                        adItem(model.ads, adPlacement)
                         header(R.string.hosts_all)
+                    } else if (showsAd) {
+                        adItem(model.ads, adPlacement)
                     }
                     val open = { group: Group ->
                         if (searching) group.id !in foldedInSearch else group.expanded

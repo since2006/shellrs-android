@@ -36,6 +36,21 @@ val releaseKey: Map<String, String>? = run {
 fun setting(name: String): String? = (findProperty("shellrs.$name") as String?)?.takeIf { it.isNotEmpty() }
 
 /**
+ * The AdMob app and ad units, as iOS's (docs/ADS.md there): the repository has Google's test ones
+ * only, so that no build from it reaches the real AdMob account. A release workflow gives the real
+ * ones (-Pshellrs.admobAppId, -Pshellrs.bannerAdUnit, -Pshellrs.nativeAdUnit) to release builds;
+ * a debug build always asks for test ads. -Pshellrs.noAds=true builds without ads (a fork's, or
+ * for screenshots): no ad, no consent form, the SDK never started.
+ */
+object GoogleTestAds {
+    const val APP = "ca-app-pub-3940256099942544~3347511713"
+    const val BANNER = "ca-app-pub-3940256099942544/6300978111"
+    const val NATIVE = "ca-app-pub-3940256099942544/2247696110"
+}
+
+val noAds = setting("noAds") == "true"
+
+/**
  * The version, from version.properties: versionName is the release's, versionCode one more with every
  * release. -Pshellrs.versionName and -Pshellrs.versionCode stand in for them, to try updating.
  */
@@ -79,6 +94,11 @@ android {
             signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
             buildConfigField("String", "UPDATE_URL", "\"\"")
             buildConfigField("String", "UPDATE_TEST_KEY", "\"\"")
+            buildConfigField("boolean", "UMP_DEBUG_EEA", "false")
+            // The SDK reads the app's id when the app starts, ads or not.
+            manifestPlaceholders["admobAppId"] = setting("admobAppId") ?: GoogleTestAds.APP
+            buildConfigField("String", "BANNER_AD_UNIT", "\"${if (noAds) "" else setting("bannerAdUnit") ?: GoogleTestAds.BANNER}\"")
+            buildConfigField("String", "NATIVE_AD_UNIT", "\"${if (noAds) "" else setting("nativeAdUnit") ?: GoogleTestAds.NATIVE}\"")
         }
         debug {
             // To try updating against a server of one's own: a manifest address in place of
@@ -86,6 +106,12 @@ android {
             // has neither.
             buildConfigField("String", "UPDATE_URL", "\"${setting("updateUrl") ?: ""}\"")
             buildConfigField("String", "UPDATE_TEST_KEY", "\"${setting("updateTestKey") ?: ""}\"")
+            // Google's consent form as a user in the EEA sees it, to try it: -Pshellrs.umpDebugEea=true.
+            buildConfigField("boolean", "UMP_DEBUG_EEA", "${setting("umpDebugEea") == "true"}")
+            // Test ads only: they may be tapped, and count for no one.
+            manifestPlaceholders["admobAppId"] = GoogleTestAds.APP
+            buildConfigField("String", "BANNER_AD_UNIT", "\"${if (noAds) "" else GoogleTestAds.BANNER}\"")
+            buildConfigField("String", "NATIVE_AD_UNIT", "\"${if (noAds) "" else GoogleTestAds.NATIVE}\"")
         }
     }
 
@@ -158,6 +184,9 @@ aboutLibraries {
         // Its POM names no license; scripts/licenses.py lists it with the core's crates, as
         // rustls-platform-verifier-android, the crate this AAR comes in
         exclusionPatterns.add(Regex("org\\.rustls:rustls-platform-verifier").toPattern())
+        // Google's ads SDK and consent form, and the Play services they bring: not open source
+        // (the Android Software Development Kit License), so not among the open-source licenses
+        exclusionPatterns.add(Regex("com\\.google\\.android\\.(gms|ump|play):.*").toPattern())
     }
 }
 
@@ -183,6 +212,8 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.compose)
     implementation(libs.markdown.renderer.m3)
+    implementation(libs.play.services.ads)
+    implementation(libs.user.messaging.platform)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
