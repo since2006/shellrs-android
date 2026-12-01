@@ -55,7 +55,7 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Against a real SSH server, only when one is named: for example the openssh-server the README
+ * Against a real SSH server, only when one is named: for example the openssh-server docs/DEVELOPMENT.md
  * starts in Docker. Gradle passes the `SHELLRS_TEST_*` variables on to the tests.
  */
 class ServerTests {

@@ -109,7 +109,7 @@ fun draft(
 ) = HostDraft(name, protocol, address, port.toUShort(), user, auth, route, group, "")
 
 /**
- * An Ed25519 key made for the tests only, the same as iOS's: the README's test servers trust it.
+ * An Ed25519 key made for the tests only, the same as iOS's: the test servers in docs/DEVELOPMENT.md trust it.
  */
 const val TEST_KEY = """-----BEGIN OPENSSH PRIVATE KEY-----
 b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW

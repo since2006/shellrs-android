@@ -23,7 +23,7 @@
 # Running it by hand (workflow_dispatch) builds the current commit without
 # publishing: its APK is the run's artifact, to try first.
 #
-# Secrets, see README (发布官网版):
+# Secrets, see docs/DEVELOPMENT.md (发布官网版):
 #   repository: ANDROID_KEYSTORE (base64), ANDROID_KEYSTORE_PASSWORD,
 #               ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ADMOB_APP_ID,
 #               ADMOB_BANNER_AD_UNIT_ID, ADMOB_NATIVE_AD_UNIT_ID
@@ -41,7 +41,7 @@ permissions:
   contents: write
 
 env:
-  # The release key's certificate (README, 发布官网版): nothing else is published.
+  # The release key's certificate (docs/DEVELOPMENT.md, 发布官网版): nothing else is published.
   RELEASE_CERT: 8396e0b574b1b058d8bf5144c9236e14e7d00bd5297cd78fe012de4d38a78ee4
 
 jobs:

@@ -157,7 +157,7 @@ android {
         unitTests.all {
             // JVM tests load the host build of the core that scripts/build-core.sh copies in
             it.systemProperty("jna.library.path", rootProject.file("core/host").absolutePath)
-            // ServerTests run only against the servers these name (see README); naming one runs them again
+            // ServerTests run only against the servers these name (see docs/DEVELOPMENT.md); naming one runs them again
             for (name in listOf("SHELLRS_TEST_SSH", "SHELLRS_TEST_SSH_TARGET", "SHELLRS_TEST_SOCKS")) {
                 it.inputs.property(name, System.getenv(name) ?: "")
             }
