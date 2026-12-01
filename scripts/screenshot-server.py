@@ -9,6 +9,9 @@ hosts can be saved by name, through the proxy at 10.0.2.2:2300.
   root=$(mktemp -d)                 # the container's /srv, shared with SFTP
   docker run -d --rm --name shellrs-demo --hostname api-prod \\
     -v "$root/srv:/srv" ubuntu:24.04 sleep infinity
+  docker exec shellrs-demo sh -c 'apt-get update -qq && apt-get install -y -qq git >/dev/null &&
+    useradd -m -s /bin/bash deploy && chown deploy /srv'
+  docker exec -i -u deploy shellrs-demo bash < scripts/screenshot-project.sh
   python3 -m venv venv && venv/bin/pip install asyncssh
   venv/bin/python scripts/screenshot-server.py "$root"
 
@@ -18,9 +21,16 @@ core's system probe gets the port's /etc/os-release; any other command, and the
 terminal, run in the container as `deploy` in /srv/apps/api. SFTP serves
 <root>, so the files are the terminal's. Every host has the same key, kept in
 <root>/.host_key and printed on start, for the app's known_hosts.
+
+For AI 助手, a model service at http://10.0.2.2:2399/v1 (the type OpenAI, any
+key, the model deepseek-chat) has one conversation, whatever is asked: it runs
+two commands on the host and answers about the payment webhooks, in Chinese
+when the question is.
 """
 import asyncio
 import fcntl
+import http.server
+import json
 import os
 import pty
 import random
@@ -30,6 +40,7 @@ import struct
 import subprocess
 import sys
 import termios
+import threading
 import time
 
 import asyncssh
@@ -204,6 +215,92 @@ async def terminal(process):
 
 PROXY = 2300
 SOCKS_VERSION = 5
+MODEL = 2399
+
+# AI 助手's conversation: a question about the payment webhooks, two commands on the
+# host, then the answer. English, or Chinese when the question is.
+CALLS = [
+    "grep -c 'webhook.*failed' logs/api-*.log",
+    "grep 'on retry' logs/api-2026-11-30.log | tail -n 3",
+]
+ANSWERS = {
+    "en": """**No, they stopped with 2.8.1.** It went out on Nov 28 at 18:03 (`v2.8.1`):
+
+- **Nov 27–28**, before it: 17 and 9 deliveries failed.
+- **Nov 29–30**: none failed. The ones that got a `502` from billing went through on the retry 2.8.1 added.
+
+So billing still answers 502 now and then; 2.8.1 only rides it out. To watch the retries as they happen:
+
+```sh
+tail -f logs/*.log | grep retry
+```""",
+    "zh": """**没有了，2.8.1 上线后就不再失败。** 它是 11 月 28 日 18:03 上线的（`v2.8.1`）：
+
+- **11 月 27、28 日**，上线前：分别失败 17 次和 9 次。
+- **11 月 29、30 日**：一次都没失败。billing 返回 `502` 的那些，靠 2.8.1 加的重试第二次送达了。
+
+也就是说 billing 还是会偶尔返回 502，只是 2.8.1 扛住了。想实时看重试：
+
+```sh
+tail -f logs/*.log | grep retry
+```""",
+}
+
+
+class Model(http.server.BaseHTTPRequestHandler):
+    """OpenAI's Chat Completions, streamed: the conversation above, whatever is asked."""
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        body = json.dumps({"data": [{"id": "deepseek-chat"}]}).encode()
+        self.send_response(200 if self.path.endswith("/models") else 404)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
+        messages = request.get("messages", [])
+        asked = next((m for m in reversed(messages) if m.get("role") == "user"), {}).get("content", "")
+        if isinstance(asked, list):
+            asked = " ".join(part.get("text", "") for part in asked if isinstance(part, dict))
+        language = "zh" if any("一" <= c <= "鿿" for c in asked) else "en"
+        answered = 0
+        for message in reversed(messages):
+            if message.get("role") == "user":
+                break
+            answered += message.get("role") == "tool"
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream")
+        self.end_headers()
+
+        def send(delta, finish=None):
+            choice = {"index": 0, "delta": delta}
+            if finish:
+                choice["finish_reason"] = finish
+            self.wfile.write(f"data: {json.dumps({'choices': [choice]})}\n\n".encode())
+            self.wfile.flush()
+
+        if not request.get("tools"):
+            send({"content": "OK"}, "stop")
+        elif answered < len(CALLS):
+            time.sleep(0.6)
+            arguments = json.dumps({"command": CALLS[answered]})
+            send({"tool_calls": [{"index": 0, "id": f"call_{answered}", "type": "function",
+                                  "function": {"name": "run_command", "arguments": arguments}}]}, "tool_calls")
+        else:
+            answer = ANSWERS[language]
+            for start in range(0, len(answer), 12):
+                send({"content": answer[start:start + 12]})
+                time.sleep(0.02)
+            send({}, "stop")
+        usage = {"prompt_tokens": 2400 + 600 * answered, "completion_tokens": 60 if answered < len(CALLS) else 180}
+        self.wfile.write(f"data: {json.dumps({'choices': [], 'usage': usage})}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+        self.wfile.flush()
 
 
 async def pipe(reader, writer):
@@ -256,6 +353,8 @@ async def main(root):
     key = host_key(root)
     print(key.export_public_key().decode().strip(), flush=True)
     await asyncio.start_server(proxy, "127.0.0.1", PROXY)
+    model = http.server.ThreadingHTTPServer(("127.0.0.1", MODEL), Model)
+    threading.Thread(target=model.serve_forever, daemon=True).start()
     for entry in HOSTS:
         host = Host(entry)
         await asyncssh.create_server(
@@ -263,7 +362,8 @@ async def main(root):
             process_factory=handler(host), line_editor=False,
             sftp_factory=lambda channel: asyncssh.SFTPServer(channel, chroot=root),
         )
-    print(f"{len(HOSTS)} hosts on 127.0.0.1:{HOSTS[0][0]}-{HOSTS[-1][0]}, SOCKS5 on {PROXY}", flush=True)
+    print(f"{len(HOSTS)} hosts on 127.0.0.1:{HOSTS[0][0]}-{HOSTS[-1][0]}, SOCKS5 on {PROXY}, "
+          f"a model service on http://127.0.0.1:{MODEL}/v1", flush=True)
     await asyncio.Event().wait()
 
 

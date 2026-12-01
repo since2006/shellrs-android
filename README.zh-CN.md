@@ -111,6 +111,11 @@ ShellRS for Android 目前是 Beta 版，每个版本的变化见[安卓版更�
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/tablet-assistant.png" alt="平板：左边是终端，右边是 AI 助手，它在主机上跑了两条 grep 查日志，用 Markdown 回答支付回调还失不失败，附一条可以复制的命令"><br>
+  <em>平板：AI 助手在终端旁边，在主机上执行命令来回答</em>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/tablet-terminal.png" alt="平板：侧栏菜单选中「终端」，终端里是 git log、部署检查和 compose.yaml，旁边是同一台主机的 SFTP 文件"><br>
   <em>平板：终端在侧栏菜单旁边，文件在终端旁边</em>
 </p>

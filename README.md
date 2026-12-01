@@ -111,6 +111,11 @@ ShellRS for Android is in beta: see what changed in each version in the [Android
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/en/tablet-assistant.png" alt="Tablet: a terminal on the left, and on its right the AI assistant, which ran two grep commands over the logs on the host and answers in Markdown whether the payment webhooks still fail, with a command to copy"><br>
+  <em>Tablet: the AI assistant beside the terminal, running commands on the host to answer</em>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/en/tablet-terminal.png" alt="Tablet: the sidebar menu with Terminals selected, a terminal showing git log, a deploy check and compose.yaml, and the same host's SFTP files beside it"><br>
   <em>Tablet: the terminal beside the sidebar menu, its files beside it</em>
 </p>
