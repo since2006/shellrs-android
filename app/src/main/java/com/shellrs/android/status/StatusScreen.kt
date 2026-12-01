@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.google.android.gms.ads.nativead.NativeAd
 import com.shellrs.android.R
 import com.shellrs.android.ads.AdGridCard
 import com.shellrs.android.ads.AdPlacement
@@ -220,7 +221,8 @@ private fun StatusList(model: AppModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(hosts.take(1), key = { it.publicId }) { card(it) }
-                if (showsAd) {
+                // Only an ad that is there takes a cell: none yet, none to be had or none built in leaves no gap.
+                if (showsAd && model.ads.ad(AdPlacement.WIDE_STATUS)?.content is NativeAd) {
                     item(key = "ad", contentType = "ad") { AdGridCard(model.ads, AdPlacement.WIDE_STATUS) }
                 }
                 items(hosts.drop(1), key = { it.publicId }) { card(it) }
