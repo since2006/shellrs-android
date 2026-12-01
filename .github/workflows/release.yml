@@ -6,14 +6,18 @@
 #   verify   the tag against version.properties, versionCode against the
 #            last release tag's, and the CHANGELOG section, which becomes the
 #            release notes
-#   build    the core at core/core-revision, then the direct release APK,
-#            signed with the release key
+#   build    the core at core/core-revision, then the direct release APK and
+#            the Play bundle, both signed with the release key
 #   publish  (environment `release`, approved by hand) signs the APK with
 #            minisign, uploads it to R2 behind dl.shellrs.com, creates the
 #            GitHub release, and only then replaces the channel's manifest,
 #            which is what copies follow; the manifest lists the GitHub
 #            release as the package's second address; last, it purges the
 #            manifests from the CDN cache
+#   play     (environment `release` too, approved with publish) puts the
+#            bundle on Google Play: a beta on PLAY_BETA_TRACK, a release on
+#            production. A job of its own, so that Play refusing it doesn't
+#            hold up the copy from shellrs.com, nor the other way round
 #
 # A beta (v1.0.0-beta.1) goes to the beta channel only, which is the one a
 # beta copy follows; a stable release also becomes the beta channel's, unless
@@ -21,7 +25,7 @@
 # newer one, so a mistake is fixed by the next release.
 #
 # Running it by hand (workflow_dispatch) builds the current commit without
-# publishing: its APK is the run's artifact, to try first.
+# publishing: its APK and bundle are the run's artifacts, to try first.
 #
 # Secrets, see docs/DEVELOPMENT.md (发布官网版):
 #   repository: ANDROID_KEYSTORE (base64), ANDROID_KEYSTORE_PASSWORD,
@@ -29,7 +33,8 @@
 #               ADMOB_BANNER_AD_UNIT_ID, ADMOB_NATIVE_AD_UNIT_ID
 #   environment `release`: MINISIGN_SECRET_KEY, MINISIGN_PASSWORD,
 #               R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
-#               R2_BUCKET, CF_ZONE_ID, CF_API_TOKEN, SITE_DEPLOY_HOOK
+#               R2_BUCKET, CF_ZONE_ID, CF_API_TOKEN, SITE_DEPLOY_HOOK,
+#               PLAY_SERVICE_ACCOUNT_JSON
 name: release
 
 on:
@@ -43,6 +48,10 @@ permissions:
 env:
   # The release key's certificate (docs/DEVELOPMENT.md, 发布官网版): nothing else is published.
   RELEASE_CERT: 8396e0b574b1b058d8bf5144c9236e14e7d00bd5297cd78fe012de4d38a78ee4
+  PLAY_PACKAGE: com.shellrs.android
+  # Where a beta goes on Play: internal (testers at once, no review), alpha
+  # (closed testing) or beta (open testing). A release goes to production.
+  PLAY_BETA_TRACK: internal
 
 jobs:
   verify:
@@ -89,7 +98,7 @@ jobs:
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
       # The GitHub release and the manifest take the English section; the
       # website shows CHANGELOG.zh.md on its Chinese page, so that one must
-      # have it too.
+      # have it too. Play takes both, in the store listing's languages.
       - name: Release notes from CHANGELOG.md
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -108,11 +117,14 @@ jobs:
             fi
           done
           section CHANGELOG.md > notes.md
+          section CHANGELOG.zh.md > notes.zh.md
           cat notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: notes
-          path: notes.md
+          path: |
+            notes.md
+            notes.zh.md
 
   build:
     needs: verify
@@ -201,7 +213,10 @@ jobs:
           check ADMOB_APP_ID "$ADMOB_APP_ID" '^ca-app-pub-[0-9]{16}~[0-9]{10}$'
           check ADMOB_BANNER_AD_UNIT_ID "$ADMOB_BANNER_AD_UNIT_ID" '^ca-app-pub-[0-9]{16}/[0-9]{10}$'
           check ADMOB_NATIVE_AD_UNIT_ID "$ADMOB_NATIVE_AD_UNIT_ID" '^ca-app-pub-[0-9]{16}/[0-9]{10}$'
-      - name: The APK
+      # Google Play's bundle too, with the same key: Play App Signing has the
+      # release key as the app signing key, so both copies are signed alike
+      # and one updates the other.
+      - name: The APK and the Play bundle
         working-directory: android
         env:
           SHELLRS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -209,16 +224,20 @@ jobs:
           SHELLRS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           # Empty when not set (a run by hand): Google's test ones then.
-          ./gradlew --no-daemon :app:assembleDirectRelease \
+          ./gradlew --no-daemon :app:assembleDirectRelease :app:bundlePlayRelease \
             -Pshellrs.admobAppId="$ADMOB_APP_ID" \
             -Pshellrs.bannerAdUnit="$ADMOB_BANNER_AD_UNIT_ID" \
             -Pshellrs.nativeAdUnit="$ADMOB_NATIVE_AD_UNIT_ID"
-          mkdir -p ../dist
+          mkdir -p ../dist ../play
           cp app/build/outputs/apk/direct/release/app-direct-release.apk "../dist/ShellRS-$VERSION-android.apk"
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "../play/ShellRS-$VERSION-android.aab"
+          # R8's mapping, for Play's crash reports.
+          cp app/build/outputs/mapping/playRelease/mapping.txt ../play/mapping.txt
       - name: What was built
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           apk="dist/ShellRS-$VERSION-android.apk"
+          aab="play/ShellRS-$VERSION-android.aab"
           rm -f "$RUNNER_TEMP/release.keystore"
           "$tools/aapt2" dump badging "$apk" | head -n 1
           "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
@@ -229,27 +248,40 @@ jobs:
             echo "::error::the APK is not signed with the release key alone: $certs"
             exit 1
           fi
-          # The AdMob ids given are the ones in it: the app's in the manifest,
-          # the ad units in the code.
+          # The bundle is signed as a JAR: intact, and by the release key alone.
+          jarsigner -verify "$aab" | tail -n 1
+          certs=$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: *//p' | tr -d ':' | tr 'A-F' 'a-f' | sort -u)
+          if [ "$certs" != "$RELEASE_CERT" ]; then
+            echo "::error::the bundle is not signed with the release key alone: $certs"
+            exit 1
+          fi
+          # The AdMob ids given are the ones in both: the app's in the
+          # manifest, the ad units in the code.
           if [ -n "$ADMOB_APP_ID" ]; then
             "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
-            if ! grep -qF "\"$ADMOB_APP_ID\"" manifest.txt; then
-              echo "::error::the manifest does not have ADMOB_APP_ID"
+            unzip -p "$aab" base/manifest/AndroidManifest.xml > bundle-manifest.bin
+            if ! grep -qF "\"$ADMOB_APP_ID\"" manifest.txt || ! grep -qaF "$ADMOB_APP_ID" bundle-manifest.bin; then
+              echo "::error::a manifest does not have ADMOB_APP_ID"
               exit 1
             fi
             unzip -p "$apk" 'classes*.dex' > code.bin
+            unzip -p "$aab" 'base/dex/classes*.dex' > bundle-code.bin
             for unit in "$ADMOB_BANNER_AD_UNIT_ID" "$ADMOB_NATIVE_AD_UNIT_ID"; do
-              if ! grep -qaF "$unit" code.bin; then
+              if ! grep -qaF "$unit" code.bin || ! grep -qaF "$unit" bundle-code.bin; then
                 echo "::error::an ad unit is not in the code"
                 exit 1
               fi
             done
-            rm -f manifest.txt code.bin
+            rm -f manifest.txt bundle-manifest.bin code.bin bundle-code.bin
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play
+          path: play/*
 
   publish:
     needs: [verify, build]
@@ -359,3 +391,32 @@ jobs:
             exit 0
           fi
           curl -fsS -X POST "$SITE_DEPLOY_HOOK"
+
+  play:
+    needs: [verify, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      CHANNEL: ${{ needs.verify.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      # The service account's key: a user of the app in Play Console, allowed
+      # to release it (docs/DEVELOPMENT.md, 发布官网版).
+      - name: Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::no PLAY_SERVICE_ACCOUNT_JSON in the environment release"
+            exit 1
+          fi
+          track=production
+          [ "$CHANNEL" = beta ] && track="$PLAY_BETA_TRACK"
+          python3 scripts/play-upload.py "$PLAY_PACKAGE" "artifacts/play/ShellRS-$VERSION-android.aab" \
+            "$track" "$VERSION" --notes artifacts/notes/notes.md --notes-zh artifacts/notes/notes.zh.md \
+            --mapping artifacts/play/mapping.txt
