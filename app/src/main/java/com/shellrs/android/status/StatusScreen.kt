@@ -112,7 +112,9 @@ import com.shellrs.android.hosts.HostRow
 import com.shellrs.android.hosts.matches
 import com.shellrs.android.hosts.title
 import com.shellrs.android.terminal.PromptDialog
+import com.shellrs.core.DiskUsage
 import com.shellrs.core.Host
+import com.shellrs.core.HostSnapshot
 import com.shellrs.core.Prompt
 import com.shellrs.core.PromptKind
 
@@ -433,7 +435,7 @@ private fun Rings(status: StatusModel, monitor: HostMonitor, snapshot: HostSnaps
             { status.showsLoad = !status.showsLoad },
             hint = stringResource(if (status.showsLoad) R.string.status_hint_cpu else R.string.status_hint_load),
             front = { RingTile("CPU", snapshot.cpu?.total, ring, swaps = true) },
-            back = { LoadTile(snapshot.load, snapshot.coreCount, ring, swaps = true) },
+            back = { LoadTile(snapshot.load, snapshot.cores, ring, swaps = true) },
         )
         val memory = snapshot.memory
         val memoryTitle = stringResource(R.string.status_memory)
@@ -451,7 +453,7 @@ private fun Rings(status: StatusModel, monitor: HostMonitor, snapshot: HostSnaps
         }
         mainDisk(monitor.disks)?.let { disk ->
             val title = stringResource(R.string.status_disk_named, disk.mount)
-            if (snapshot.diskIO != null) {
+            if (snapshot.diskIo != null) {
                 FlipButton(
                     status.showsDiskBusy,
                     { status.showsDiskBusy = !status.showsDiskBusy },

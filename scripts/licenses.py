@@ -19,7 +19,8 @@ text of the one taken, MIT first; one under several at once gets every
 license file it has. A crate that ships no license file gets its license's
 standard text from app/src/main/assets/license-texts (which the app also
 shows the Gradle dependencies' licenses from), and from a choice, the first
-there is a standard text of (jni, say, ships none: its Apache-2.0).
+whose standard text says all of it: not MIT's, which leaves the copyright
+holders blank (jni, say, ships none: its Apache-2.0).
 """
 import hashlib
 import json
@@ -92,6 +93,12 @@ def has_standard(spdx):
     return os.path.exists(os.path.join(STANDARD, spdx + ".txt"))
 
 
+def fits_any_crate(spdx):
+    """Whether the standard text says all of it: MIT's leaves the copyright
+    holders to fill in (it is there for the Gradle dependencies)."""
+    return has_standard(spdx) and "<copyright holders>" not in standard(spdx)
+
+
 def standard(spdx):
     if not has_standard(spdx):
         sys.exit(f"no license file and no standard text for {spdx}")
@@ -114,9 +121,8 @@ def crate_texts(package):
     offered = choices(expression) if expression else None
     if offered:
         if not found:
-            # Without a license file, one whose standard text there is: MIT's
-            # names the copyright holders, so it has none.
-            taken = next((spdx for spdx in PREFERRED if spdx in offered and has_standard(spdx)),
+            # Without a license file, one whose standard text says all of it.
+            taken = next((spdx for spdx in PREFERRED if spdx in offered and fits_any_crate(spdx)),
                          offered[0])
             return taken, [standard(taken)] + notices
         taken = next((spdx for spdx in PREFERRED if spdx in offered), offered[0])

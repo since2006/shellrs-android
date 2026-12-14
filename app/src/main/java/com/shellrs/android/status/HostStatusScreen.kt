@@ -58,6 +58,8 @@ import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.subtitle
 import com.shellrs.android.hosts.title
 import com.shellrs.android.terminal.PromptDialog
+import com.shellrs.core.HostSnapshot
+import com.shellrs.core.LoadAverage
 
 /**
  * A host's details on 状态, as someone looking after it would want them at a glance: how busy the
@@ -184,7 +186,7 @@ private class DetailSections(private val monitor: HostMonitor) {
             format = StatusFormat::percent,
         )
         snapshot.load?.let { load ->
-            LoadAverageRow(load, snapshot.coreCount)
+            LoadAverageRow(load, snapshot.cores)
             if (load.running != null && load.tasks != null) {
                 Figure(stringResource(R.string.status_processes), stringResource(R.string.status_running_of, load.running.toString(), load.tasks.toString()))
             }
@@ -282,7 +284,7 @@ private class DetailSections(private val monitor: HostMonitor) {
         for (disk in disks) {
             MeterRow(disk.mount, disk.percent, "${StatusFormat.size(disk.used)} / ${StatusFormat.size(disk.used + disk.available)}")
         }
-        for (disk in snapshot.diskIO.orEmpty()) {
+        for (disk in snapshot.diskIo.orEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Outlined.Storage, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(disk.name)
@@ -366,7 +368,7 @@ private fun Heading(title: String, trailing: String? = null) {
 
 @Composable
 private fun CpuHeading(snapshot: HostSnapshot) {
-    Heading("CPU", snapshot.coreCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.status_cores, it, it) })
+    Heading("CPU", snapshot.cores.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.status_cores, it, it) })
 }
 
 @Composable
@@ -375,7 +377,7 @@ private fun CpuFooter(snapshot: HostSnapshot) {
     val load = snapshot.load
     when {
         cpu != null && (cpu.iowait >= 10 || cpu.steal >= 10) -> Footer(stringResource(R.string.status_iowait_steal_note))
-        load != null && snapshot.coreCount > 0 && load.one >= snapshot.coreCount -> Footer(stringResource(R.string.status_load_over_cores))
+        load != null && snapshot.cores > 0 && load.one >= snapshot.cores -> Footer(stringResource(R.string.status_load_over_cores))
     }
 }
 

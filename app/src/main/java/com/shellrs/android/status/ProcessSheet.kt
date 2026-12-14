@@ -52,6 +52,8 @@ import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.Footer
 import com.shellrs.android.hosts.title
+import com.shellrs.core.ProcessLoad
+import com.shellrs.core.ProcessState
 import kotlinx.coroutines.launch
 
 /** Which column sorts the processes, biggest first. */
@@ -131,7 +133,7 @@ private fun ProcessPanel(monitor: HostMonitor, modifier: Modifier, onDone: () ->
                             HorizontalDivider()
                         }
                     }
-                    items(sorted, key = { it.pid }) { process ->
+                    items(sorted, key = { it.pid.toLong() }) { process ->
                         ProcessRow(process, order)
                     }
                     item(key = "note") {
@@ -177,13 +179,17 @@ private fun SortHeading(title: String, active: Boolean, width: Dp, onClick: () -
 /** A process in the table: its name and who runs it, then what it takes, the column sorting by stronger. */
 @Composable
 private fun ProcessRow(process: ProcessLoad, order: ProcessOrder) {
-    val parts = mutableListOf("PID ${process.pid}", process.user)
-    if (process.threads > 1) {
-        parts += pluralStringResource(R.plurals.status_threads, process.threads, process.threads)
+    val parts = mutableListOf("PID ${process.pid}")
+    // None when it went before its owner could be read.
+    process.user?.let { parts += it }
+    val threads = process.threads.toInt()
+    if (threads > 1) {
+        parts += pluralStringResource(R.plurals.status_threads, threads, threads)
     }
     when (process.state) {
-        'D' -> parts += stringResource(R.string.status_waiting_disk)
-        'Z' -> parts += stringResource(R.string.status_zombie)
+        ProcessState.UNINTERRUPTIBLE -> parts += stringResource(R.string.status_waiting_disk)
+        ProcessState.ZOMBIE -> parts += stringResource(R.string.status_zombie)
+        else -> {}
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).semantics(mergeDescendants = true) {},

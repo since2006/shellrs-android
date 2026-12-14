@@ -11,9 +11,15 @@ import com.shellrs.android.hosts.isSsh
 import com.shellrs.core.Connection
 import com.shellrs.core.ConnectionEvent
 import com.shellrs.core.Core
+import com.shellrs.core.DiskUsage
 import com.shellrs.core.Host
+import com.shellrs.core.HostSnapshot
+import com.shellrs.core.HostStatus
+import com.shellrs.core.HostSystem
 import com.shellrs.core.Prompt
 import com.shellrs.core.PromptReply
+import com.shellrs.core.StatusOutcome
+import com.shellrs.core.StatusReader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +35,6 @@ import kotlin.time.Duration.Companion.seconds
 class MonitorTiming(
     /** Between readings. */
     var interval: Duration = 3.seconds,
-    /** How often the slow parts are read: disks, failed units. */
-    var slowInterval: Duration = 30.seconds,
     /** How soon a connection the network dropped is tried again. */
     var retryDelay: Duration = 15.seconds,
 )
@@ -237,8 +241,8 @@ class HostMonitor internal constructor(
     var state by mutableStateOf<State>(State.Idle)
         private set
 
-    /** Read once per connection. */
-    var system by mutableStateOf<SystemInfo?>(null)
+    /** Read once per connection; the last connection's until then. */
+    var system by mutableStateOf<HostSystem?>(null)
         private set
     var snapshot by mutableStateOf<HostSnapshot?>(null)
         private set
@@ -278,10 +282,12 @@ class HostMonitor internal constructor(
 
     /** Whether a page wants it running. */
     private var wanted = false
-    private val tracker = ReadingTracker()
-    private var users = emptyMap<UInt, String>()
-    private var disksRead: Long? = null
-    private var servicesRead: Long? = null
+
+    /**
+     * What to ask the host and what the answers say, the core's: one of its own for each connection,
+     * so a reading of the last one still on its way counts for nothing.
+     */
+    private var reader = StatusReader()
     private var pause: Job? = null
     private var retry: Job? = null
 
@@ -357,14 +363,12 @@ class HostMonitor internal constructor(
         retry?.cancel()
         retry = null
         state = State.Connecting
-        tracker.reset()
+        // Read all of it again: the host may have changed meanwhile, or be another one at the address.
+        // What was read shows until then.
+        reader = StatusReader()
         history = emptyList()
         latency = null
         readingProblem = null
-        // Read all of it again: the host may have changed meanwhile, or be another one at the address.
-        system = null
-        disksRead = null
-        servicesRead = null
         val connection = try {
             core.watchHost(host.id)
         } catch (e: Exception) {
@@ -430,18 +434,14 @@ class HostMonitor internal constructor(
     }
 
     private suspend fun read(connection: Connection, attempt: Int) {
-        val started = now()
-        fun due(last: Long?) = last == null || started - last >= timing.slowInterval.inWholeMilliseconds
-        val parts = ReadingParts(
-            system = system == null,
-            disks = due(disksRead),
-            details = detailed,
-            services = detailed && due(servicesRead),
-        )
-        val parsed = try {
-            val stdout = connection.exec(HostReading.command(parts)).stdout
+        val reader = reader
+        reader.setDetails(detailed)
+        val request = reader.request(now().toULong())
+        val outcome = try {
+            val stdout = connection.exec(request.command).stdout
+            val at = now().toULong()
             // Some hundreds of KB with the processes: not on the main thread.
-            withContext(Dispatchers.Default) { HostReading.parse(stdout.decodeToString()) }
+            withContext(Dispatchers.Default) { reader.read(request.parts, stdout, at) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -453,38 +453,23 @@ class HostMonitor internal constructor(
         if (this.attempt != attempt) {
             return
         }
-        when (parsed) {
-            is HostReading.Parsed.Unsupported -> {
+        when (outcome) {
+            is StatusOutcome.Unsupported -> {
                 this.attempt++
                 connection.disconnect()
                 this.connection = null
-                state = State.Unsupported(parsed.system)
+                state = State.Unsupported(outcome.system)
             }
-            is HostReading.Parsed.Reading -> apply(parsed.reading, parts, now())
+            StatusOutcome.Read -> apply(reader.status())
         }
     }
 
-    private fun apply(reading: RawReading, parts: ReadingParts, at: Long) {
-        reading.system?.let { system = it }
-        reading.users?.let { users = it }
-        reading.disks?.let {
-            disks = it
-            disksRead = at
-        }
-        if (parts.services) {
-            failedUnits = reading.failedUnits
-            servicesRead = at
-        }
-        val snapshot = tracker.update(reading, at, system?.pageSize ?: 4096uL, users)
-        this.snapshot = snapshot
+    private fun apply(status: HostStatus) {
+        system = status.system
+        snapshot = status.snapshot
+        disks = status.disks
+        failedUnits = status.failedUnits
+        history = status.history.map { Point(it.atMs.toLong(), it.cpu, it.memory, it.received, it.transmitted) }
         readingProblem = null
-        val main = snapshot.mainInterface
-        history = (history + Point(at, snapshot.cpu?.total, snapshot.memory.percent, main?.received, main?.transmitted))
-            .takeLast(HISTORY_LENGTH)
-    }
-
-    companion object {
-        /** Three minutes of readings. */
-        const val HISTORY_LENGTH = 60
     }
 }

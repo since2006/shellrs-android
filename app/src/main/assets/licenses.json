@@ -422,7 +422,7 @@
     "57a4d75c1d095bb9"
    ],
    "url": "https://github.com/RustCrypto/crypto-bigint",
-   "version": "0.7.5"
+   "version": "0.7.11"
   },
   {
    "license": "MIT",
@@ -467,7 +467,7 @@
     "91585c36e4fb9ab4"
    ],
    "url": "https://github.com/RustCrypto/utils",
-   "version": "0.4.2"
+   "version": "0.4.8"
   },
   {
    "license": "BSD-3-Clause",
@@ -815,15 +815,6 @@
   },
   {
    "license": "MIT",
-   "name": "generic-array",
-   "texts": [
-    "eb69613e00e596e1"
-   ],
-   "url": "https://github.com/fizyk20/generic-array.git",
-   "version": "1.4.5"
-  },
-  {
-   "license": "MIT",
    "name": "getrandom",
    "texts": [
     "42fa16951ce7f24b"
@@ -883,7 +874,7 @@
     "752daf2fb234ca4a"
    ],
    "url": "https://github.com/zed-industries/zed",
-   "version": "0.3.14"
+   "version": "0.3.15"
   },
   {
    "license": "MIT",
@@ -1549,10 +1540,10 @@
    "license": "MIT",
    "name": "pkcs1",
    "texts": [
-    "4148e7b027fba018"
+    "57a4d75c1d095bb9"
    ],
    "url": "https://github.com/RustCrypto/formats",
-   "version": "0.8.0-rc.4"
+   "version": "0.8.0"
   },
   {
    "license": "MIT",
@@ -1797,7 +1788,7 @@
     "23f18e03dc49df91"
    ],
    "url": "https://github.com/RustCrypto/RSA",
-   "version": "0.10.0-rc.18"
+   "version": "0.10.0"
   },
   {
    "license": "MIT",
@@ -1815,7 +1806,7 @@
     "b30df9a48463d1c9"
    ],
    "url": "https://github.com/warp-tech/russh",
-   "version": "0.63.3"
+   "version": "0.65.4"
   },
   {
    "license": "Apache-2.0",
@@ -2204,7 +2195,7 @@
     "57a4d75c1d095bb9"
    ],
    "url": "https://github.com/RustCrypto/formats",
-   "version": "0.8.0"
+   "version": "0.8.1"
   },
   {
    "license": "MIT",
@@ -2240,7 +2231,7 @@
     "57a4d75c1d095bb9"
    ],
    "url": "https://github.com/RustCrypto/SSH",
-   "version": "0.7.0-rc.11"
+   "version": "0.7.0-rc.12"
   },
   {
    "license": "MIT",
@@ -2558,15 +2549,6 @@
    ],
    "url": "https://github.com/RustCrypto/traits",
    "version": "0.6.1"
-  },
-  {
-   "license": "ISC",
-   "name": "untrusted",
-   "texts": [
-    "7abd9b6960dcf7d4"
-   ],
-   "url": "https://github.com/briansmith/untrusted",
-   "version": "0.7.1"
   },
   {
    "license": "ISC",

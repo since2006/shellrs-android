@@ -74,6 +74,9 @@ import com.shellrs.android.R
 import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.Format
+import com.shellrs.core.LoadAverage
+import com.shellrs.core.LoadLevel
+import com.shellrs.core.loadLevel
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.abs
@@ -89,10 +92,11 @@ enum class Severity {
     ;
 
     companion object {
-        fun of(percent: Double?): Severity = when {
-            (percent ?: 0.0) >= 90 -> CRITICAL
-            (percent ?: 0.0) >= 70 -> HIGH
-            else -> NORMAL
+        /** By the core's levels, as the desktop colours them. */
+        fun of(percent: Double?): Severity = when (loadLevel(percent ?: 0.0)) {
+            LoadLevel.NORMAL -> NORMAL
+            LoadLevel.HIGH -> HIGH
+            LoadLevel.CRITICAL -> CRITICAL
         }
     }
 }

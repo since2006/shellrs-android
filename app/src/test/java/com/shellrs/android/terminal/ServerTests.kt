@@ -17,8 +17,6 @@ import com.shellrs.android.files.isFolder
 import com.shellrs.android.hosts.ConnectionTest
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.status.HostMonitor
-import com.shellrs.android.status.HostReading
-import com.shellrs.android.status.ReadingParts
 import com.shellrs.android.status.StatusModel
 import com.shellrs.android.waitUntil
 import com.shellrs.core.AiProtocol
@@ -36,6 +34,7 @@ import com.shellrs.core.PromptKind
 import com.shellrs.core.PromptReply
 import com.shellrs.core.ProxyKind
 import com.shellrs.core.SecretChange
+import com.shellrs.core.StatusReader
 import com.shellrs.core.TransferChoice
 import com.shellrs.core.TransferQuestionKind
 import com.shellrs.core.TurnEnd
@@ -409,7 +408,8 @@ class ServerTests {
                 break
             }
         }
-        val output = connection.exec(HostReading.command(ReadingParts(disks = true))).stdout.decodeToString()
+        // The first reading asks for the disks.
+        val output = connection.exec(StatusReader().request(0uL).command).stdout.decodeToString()
         assertTrue(output, output.substringAfter("@@df\n").lines().any { it.startsWith("Filesystem") })
         connection.disconnect()
     }
