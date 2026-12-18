@@ -122,7 +122,7 @@ ShellRS for Android is in beta: see what changed in each version in the [Android
 
 ## Download
 
-ShellRS for Android is in beta. Download the APK from [GitHub Releases](https://github.com/since2006/shellrs-android/releases) and open it on your device; after that it updates itself. It runs on Android 8.0 or later, on 64-bit devices. A Google Play edition is coming.
+Install ShellRS from [Google Play](https://play.google.com/store/apps/details?id=com.shellrs.android) or download the APK from [GitHub Releases](https://github.com/since2006/shellrs-android/releases). The APK checks for updates itself. Both editions require a 64-bit device running Android 8.0 or later.
 
 ShellRS for macOS, Windows and Linux is at [shellrs.com/download](https://shellrs.com/download), and [ShellRS for iOS](https://github.com/since2006/shellrs-ios) runs on iPhone and iPad.
 
@@ -174,7 +174,7 @@ Compared with the desktop app, the Android edition doesn't have these yet:
 - The desktop's other sidebar tools: Docker, services, network connections, tmux, Kubernetes, command history and snippets
 - ZMODEM (`rz` / `sz`) in the terminal
 - Running the AI assistant's commands in the terminal itself (they run on a channel of their own)
-- Removing the ads with a purchase, which comes with the Google Play edition
+- Removing ads with a purchase
 
 ## Contributing
 

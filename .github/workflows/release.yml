@@ -1,7 +1,7 @@
 # A release of the copy from shellrs.com (the `direct` distribution): set the
 # version in version.properties (versionCode one more than the last
-# release's), write its section `## [<version>]` in CHANGELOG.md, then push
-# a tag `v<version>`. As the desktop's release workflow (shell-rs):
+# release's), write `## [<version>]` in CHANGELOG.md and CHANGELOG.zh.md,
+# then push a tag `v<version>`. As the desktop's release workflow (shell-rs):
 #
 #   verify   the tag against version.properties, versionCode against the
 #            last release tag's, and the CHANGELOG section, which becomes the
@@ -105,17 +105,15 @@ jobs:
         run: |
           section() {
             awk -v heading="## [$VERSION]" '
-              index($0, heading) == 1 { found = 1; next }
-              found && /^## \[/ { exit }
-              found { print }
-            ' "$1" | sed -e '/./,$!d'
+              /^## \[/ {
+                active = ($1 " " $2 == heading)
+                if (active) count++
+                next
+              }
+              active && (started || /[^[:space:]]/) { started = 1; print }
+              END { if (count != 1 || !started) exit 1 }
+            ' "$1" || { echo "::error::$1 needs exactly one nonempty section ## [$VERSION]" >&2; exit 1; }
           }
-          for changelog in CHANGELOG.md CHANGELOG.zh.md; do
-            if [ -z "$(section "$changelog")" ]; then
-              echo "::error::$changelog has no section ## [$VERSION]"
-              exit 1
-            fi
-          done
           section CHANGELOG.md > notes.md
           section CHANGELOG.zh.md > notes.zh.md
           cat notes.md

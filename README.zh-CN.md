@@ -122,7 +122,7 @@ ShellRS for Android 目前是 Beta 版，每个版本的变化见[安卓版更�
 
 ## 下载
 
-ShellRS for Android 目前是 Beta 版。在 [GitHub Releases](https://github.com/since2006/shellrs-android/releases) 下载 APK，在设备上打开安装，之后它会自己更新。需要 Android 8.0 或更高版本的 64 位设备。Google Play 版即将推出。
+从 [Google Play](https://play.google.com/store/apps/details?id=com.shellrs.android) 安装 ShellRS，或从 [GitHub Releases](https://github.com/since2006/shellrs-android/releases) 下载 APK。直接安装的 APK 会自行检查更新。两个版本均需要 Android 8.0 或更高版本的 64 位设备。
 
 macOS、Windows 和 Linux 版在 [shellrs.com/download](https://shellrs.com/zh/download) 下载，[iOS 版](https://github.com/since2006/shellrs-ios)支持 iPhone 和 iPad。
 
@@ -172,7 +172,7 @@ scripts/build-core.sh
 - 电脑版侧栏的其他工具：Docker、系统服务、网络连接、tmux、Kubernetes、命令历史和代码片段
 - 终端里的 ZMODEM（`rz` / `sz`）
 - 让 AI 助手的命令在终端里执行（目前在单独的通道里执行）
-- 付费去除广告，会随 Google Play 版一起推出
+- 付费去除广告
 
 ## 参与贡献
 
