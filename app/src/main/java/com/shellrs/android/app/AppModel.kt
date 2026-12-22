@@ -54,6 +54,10 @@ enum class SideTool(
     HISTORY("history", AppLayout.FILES, docked = true),
     FILES("files", AppLayout.FILES, docked = false),
     ASSISTANT("assistant", AppLayout.ASSISTANT, docked = false),
+    TMUX("tmux", AppLayout.FILES, docked = true),
+    SERVICES("services", AppLayout.FILES, docked = false),
+    PROCESSES("processes", AppLayout.FILES, docked = false),
+    MONITOR("monitor", AppLayout.FILES, docked = false),
     ;
 
     companion object {

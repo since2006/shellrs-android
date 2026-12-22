@@ -17,6 +17,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.fail
 import org.w3c.dom.Element
 import java.io.File
@@ -211,5 +212,17 @@ class TestWords(folder: String, private val locale: Locale) : WordSource {
             val kept = if (text.length >= 2 && text.startsWith("\"") && text.endsWith("\"")) text.substring(1, text.length - 1) else text.trim()
             return kept.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n").replace("\\@", "@")
         }
+    }
+}
+
+/** A host's side of a terminal's connection, for the tools' models: what it [answer]s each command with. */
+class FakeHost(var answer: (String) -> String) {
+    val commands = mutableListOf<String>()
+
+    suspend fun exec(command: String): ByteArray {
+        commands += command
+        // A channel takes a turn, as a real one does.
+        yield()
+        return answer(command).toByteArray()
     }
 }

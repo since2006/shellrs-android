@@ -19,6 +19,7 @@ import com.shellrs.android.hosts.ConnectionTest
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.status.HostMonitor
 import com.shellrs.android.status.StatusModel
+import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.waitUntil
 import com.shellrs.core.AiProtocol
 import com.shellrs.core.AiProviderDraft
@@ -35,6 +36,8 @@ import com.shellrs.core.PromptKind
 import com.shellrs.core.PromptReply
 import com.shellrs.core.ProxyKind
 import com.shellrs.core.SecretChange
+import com.shellrs.core.ServiceCommand
+import com.shellrs.core.ServiceKind
 import com.shellrs.core.StatusReader
 import com.shellrs.core.TransferChoice
 import com.shellrs.core.TransferQuestionKind
@@ -53,6 +56,7 @@ import org.junit.Test
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.launch
 
 /**
  * Against a real SSH server, only when one is named: for example the openssh-server docs/DEVELOPMENT.md
@@ -565,6 +569,87 @@ class ServerTests {
             }
             session.disconnect()
         }
+    }
+
+    /**
+     * tmux, 系统服务, 进程管理 and 系统监控 beside a terminal, on whatever the test server is: Alpine
+     * with BusyBox, or Debian with systemd. Without tmux or systemd there, it is said.
+     */
+    @Test
+    fun theToolsReadTheHostBesideTheShell() = TestMain.run {
+        val session = passwordSession()
+        trustEachKey(session)
+        waitUntil("the shell starts") { session.state == TerminalSession.State.Connected }
+        // The prompt: until it is there, what is typed may be lost.
+        waitUntil("the prompt") { session.surface.text.isNotBlank() }
+        suspend fun has(program: String) = session.exec("command -v $program || true").isNotEmpty()
+
+        val tmux = session.openTmux()
+        tmux.read()
+        waitUntil("tmux read") { !tmux.reading }
+        if (has("tmux")) {
+            assertNull("$tmux", tmux.unread)
+            assertNull(tmux.read!!.client)
+            fun current() = tmux.read?.let { read -> read.sessions.find { it.id == read.current }?.name }
+            tmux.start("shellrs-a") {}
+            waitUntil("in a new session, typed") { current() == "shellrs-a" }
+            tmux.start("shellrs-b") {}
+            waitUntil("in another, its client told") { current() == "shellrs-b" }
+            tmux.rename(tmux.read!!.sessions.single { it.name == "shellrs-b" }, "shellrs-c")
+            waitUntil("renamed") { current() == "shellrs-c" }
+            tmux.attach(tmux.read!!.sessions.single { it.name == "shellrs-a" }) {}
+            waitUntil("switched") { current() == "shellrs-a" }
+            tmux.detach()
+            waitUntil("out of tmux") { tmux.read?.client == null && !tmux.reading }
+            for (name in listOf("shellrs-a", "shellrs-c")) {
+                tmux.kill(tmux.read!!.sessions.single { it.name == name })
+                waitUntil("$name ended") { tmux.read!!.sessions.none { it.name == name } }
+            }
+            assertNull(tmux.problem)
+        } else {
+            assertEquals(ToolProblem.Missing, tmux.unread)
+        }
+
+        val services = session.openServices()
+        services.read()
+        waitUntil("services read") { !services.reading }
+        if (has("systemctl")) {
+            assertNull(services.unread)
+            val cron = services.read!!.services.single { it.name == "cron.service" }
+            assertEquals(ServiceKind.RUNNING, cron.kind)
+            assertNotNull(services.status(cron).getOrThrow().mainPid)
+            assertTrue(services.journal(cron).getOrThrow().isNotEmpty())
+            services.control(cron, ServiceCommand.STOP)
+            waitUntil("stopped") { services.read!!.services.single { it.name == "cron.service" }.kind == ServiceKind.STOPPED }
+            services.control(cron, ServiceCommand.START)
+            waitUntil("started") { services.read!!.services.single { it.name == "cron.service" }.kind == ServiceKind.RUNNING }
+            assertNull(services.problem)
+        } else {
+            assertEquals(ToolProblem.Unsupported("Linux"), services.unread)
+        }
+
+        session.exec("sleep 987 >/dev/null 2>&1 & echo")
+        val processes = session.openProcesses()
+        val watching = launch { processes.watch() }
+        waitUntil("processes with their CPU") { processes.read?.processes.orEmpty().any { it.cpu != null } }
+        var sleep: UInt? = null
+        for (process in processes.read!!.processes.filter { it.name == "sleep" || it.name == "busybox" }) {
+            if (processes.commandLine(process.pid).getOrNull()?.contains("sleep 987") == true) sleep = process.pid
+        }
+        assertEquals("root", processes.details(sleep!!)!!.process.user)
+        processes.end(processes.details(sleep)!!.process, force = false)
+        waitUntil("ended") { processes.read!!.processes.none { it.pid == sleep } }
+        assertNull(processes.problem)
+        watching.cancel()
+
+        val monitor = session.openMonitor()
+        val monitoring = launch { monitor.watch() }
+        waitUntil("the load") { monitor.snapshot?.cpu != null }
+        assertNotNull(monitor.system)
+        assertNotNull(monitor.disks)
+        assertEquals("services only where there is systemd", has("systemctl"), monitor.failedUnits != null)
+        monitoring.cancel()
+        session.disconnect()
     }
 
     private suspend fun passwordSession(): TerminalSession {

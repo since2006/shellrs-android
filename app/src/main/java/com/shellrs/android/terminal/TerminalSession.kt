@@ -11,6 +11,10 @@ import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.files.FilesModel
 import com.shellrs.android.history.HistoryModel
+import com.shellrs.android.processes.ProcessesModel
+import com.shellrs.android.services.ServicesModel
+import com.shellrs.android.status.TerminalMonitor
+import com.shellrs.android.tmux.TmuxModel
 import com.shellrs.core.Connection
 import com.shellrs.core.ConnectionEvent
 import com.shellrs.core.Core
@@ -71,6 +75,22 @@ class TerminalSession(
 
     /** 历史命令 beside this terminal, once asked for. */
     var history by mutableStateOf<HistoryModel?>(null)
+        private set
+
+    /** tmux beside this terminal, once asked for. */
+    var tmux by mutableStateOf<TmuxModel?>(null)
+        private set
+
+    /** 系统服务 beside this terminal, once asked for. */
+    var services by mutableStateOf<ServicesModel?>(null)
+        private set
+
+    /** 进程管理 beside this terminal, once asked for. */
+    var processes by mutableStateOf<ProcessesModel?>(null)
+        private set
+
+    /** 系统监控 beside this terminal, once asked for. */
+    var monitor by mutableStateOf<TerminalMonitor?>(null)
         private set
 
     /** What to do when the user closes the terminal from its own keys. */
@@ -162,6 +182,19 @@ class TerminalSession(
     fun openHistory(store: HostStore): HistoryModel = history
         ?: HistoryModel(host, store, ::exec, scope).also { history = it }
 
+    /** tmux beside this terminal: its host's sessions, and this terminal into them. */
+    fun openTmux(): TmuxModel = tmux
+        ?: TmuxModel(::exec, { enterCommand(it, run = true) }, scope).also { tmux = it }
+
+    /** 系统服务 beside this terminal: its host's. */
+    fun openServices(): ServicesModel = services ?: ServicesModel(::exec, scope).also { services = it }
+
+    /** 进程管理 beside this terminal: its host's. */
+    fun openProcesses(): ProcessesModel = processes ?: ProcessesModel(::exec, scope).also { processes = it }
+
+    /** 系统监控 beside this terminal: its host's load. */
+    fun openMonitor(): TerminalMonitor = monitor ?: TerminalMonitor(host, ::exec).also { monitor = it }
+
     /**
      * Runs [command] on a channel of the terminal's connection, beside the shell, as the desktop's
      * right sidebar does: its output. Fails while the terminal is not connected.
@@ -221,6 +254,9 @@ class TerminalSession(
             return
         }
         this.terminal = terminal
+        // Before it is connected: a tool showing reads as soon as it is.
+        processes?.terminalConnected()
+        monitor?.terminalConnected()
         state = State.Connected
         files?.terminalConnected()
         assistant?.terminalConnected()

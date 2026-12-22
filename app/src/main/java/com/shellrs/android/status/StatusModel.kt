@@ -208,7 +208,7 @@ class HostMonitor internal constructor(
     private val scope: CoroutineScope,
     private val timing: MonitorTiming,
     private val now: () -> Long,
-) {
+) : HostReadings {
     sealed interface State {
         /** Not looking: no page of 状态 is shown. */
         data object Idle : State
@@ -236,29 +236,29 @@ class HostMonitor internal constructor(
         val transmitted: Double?,
     )
 
-    var host by mutableStateOf(host)
+    override var host by mutableStateOf(host)
         private set
     var state by mutableStateOf<State>(State.Idle)
         private set
 
     /** Read once per connection; the last connection's until then. */
-    var system by mutableStateOf<HostSystem?>(null)
+    override var system by mutableStateOf<HostSystem?>(null)
         private set
-    var snapshot by mutableStateOf<HostSnapshot?>(null)
+    override var snapshot by mutableStateOf<HostSnapshot?>(null)
         private set
 
     /** Read every half minute. */
-    var disks by mutableStateOf<List<DiskUsage>?>(null)
+    override var disks by mutableStateOf<List<DiskUsage>?>(null)
         private set
 
     /** The detail page's, every half minute; `null` where there is no systemd, or until read. */
-    var failedUnits by mutableStateOf<List<String>?>(null)
+    override var failedUnits by mutableStateOf<List<String>?>(null)
         private set
     var latency by mutableStateOf<ULong?>(null)
         private set
 
     /** The last few minutes, oldest first. */
-    var history by mutableStateOf(emptyList<Point>())
+    override var history by mutableStateOf(emptyList<Point>())
         private set
 
     /** Why the last reading failed, the connection still up. */
@@ -469,7 +469,7 @@ class HostMonitor internal constructor(
         snapshot = status.snapshot
         disks = status.disks
         failedUnits = status.failedUnits
-        history = status.history.map { Point(it.atMs.toLong(), it.cpu, it.memory, it.received, it.transmitted) }
+        history = status.points
         readingProblem = null
     }
 }

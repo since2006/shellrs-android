@@ -108,16 +108,17 @@ class AppModelTest {
     /** 设置 › 侧栏功能: the desktop's tools in its order at first; what is changed kept on this device. */
     @Test
     fun theSideToolsOrderAndWhichAreShownAreKept() = TestMain.run {
-        val all = listOf(SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES, SideTool.ASSISTANT)
+        val added = listOf(SideTool.TMUX, SideTool.SERVICES, SideTool.PROCESSES, SideTool.MONITOR)
+        val all = listOf(SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES, SideTool.ASSISTANT) + added
         assertEquals(all, model.sideToolsShown)
         assertTrue(model.sideToolsAreDefault)
 
         model.moveSideTool(SideTool.ASSISTANT, 0)
         model.setSideToolShown(SideTool.HISTORY, false)
-        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.FILES), model.sideToolsShown)
+        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.FILES) + added, model.sideToolsShown)
         assertFalse(model.sideToolsAreDefault)
         val again = AppModel(test.core, settings, test.scope, test.files, "Test")
-        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES), again.orderedSideTools)
+        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES) + added, again.orderedSideTools)
         assertFalse(again.isSideToolShown(SideTool.HISTORY))
 
         // Moved back where it was, the order is the desktop's again, not a choice kept.
@@ -126,7 +127,7 @@ class AppModelTest {
         // A key this version does not know, from a later one, is passed over.
         settings.sideToolOrder = listOf("docker", "files")
         assertEquals(
-            listOf(SideTool.FILES, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.ASSISTANT),
+            listOf(SideTool.FILES, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.ASSISTANT) + added,
             AppModel(test.core, settings, test.scope, test.files, "Test").orderedSideTools,
         )
         model.resetSideTools()

@@ -119,19 +119,7 @@ private fun ProcessPanel(monitor: HostMonitor, modifier: Modifier, onDone: () ->
                 LazyColumn(Modifier.weight(1f)) {
                     // The table's headings, staying at the top as it scrolls.
                     stickyHeader(key = "heading") {
-                        Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    stringResource(R.string.field_name),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                SortHeading("CPU", order == ProcessOrder.CPU, CPU_WIDTH) { order = ProcessOrder.CPU }
-                                SortHeading(stringResource(R.string.status_memory), order == ProcessOrder.MEMORY, MEMORY_WIDTH) { order = ProcessOrder.MEMORY }
-                            }
-                            HorizontalDivider()
-                        }
+                        ProcessHeadings(order, Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { order = it }
                     }
                     items(sorted, key = { it.pid.toLong() }) { process ->
                         ProcessRow(process, order)
@@ -149,6 +137,24 @@ private fun ProcessPanel(monitor: HostMonitor, modifier: Modifier, onDone: () ->
                 }
             }
         }
+    }
+}
+
+/** The table's headings: the name, then the CPU and the memory, which choose the order. */
+@Composable
+fun ProcessHeadings(order: ProcessOrder, modifier: Modifier = Modifier, onOrder: (ProcessOrder) -> Unit) {
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.field_name),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            SortHeading("CPU", order == ProcessOrder.CPU, CPU_WIDTH) { onOrder(ProcessOrder.CPU) }
+            SortHeading(stringResource(R.string.status_memory), order == ProcessOrder.MEMORY, MEMORY_WIDTH) { onOrder(ProcessOrder.MEMORY) }
+        }
+        HorizontalDivider()
     }
 }
 
@@ -191,13 +197,19 @@ private fun ProcessRow(process: ProcessLoad, order: ProcessOrder) {
         ProcessState.ZOMBIE -> parts += stringResource(R.string.status_zombie)
         else -> {}
     }
+    ProcessRow(process.name, parts, process.cpu, process.memory, order)
+}
+
+/** A line of the table: a process's [name] over what else is said of it, then its CPU and memory. */
+@Composable
+fun ProcessRow(name: String, parts: List<String>, cpu: Double?, memory: ULong, order: ProcessOrder, modifier: Modifier = Modifier) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).semantics(mergeDescendants = true) {},
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(process.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 parts.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
@@ -206,8 +218,8 @@ private fun ProcessRow(process: ProcessLoad, order: ProcessOrder) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        ProcessFigure(process.cpu?.let(StatusFormat::percent) ?: "—", order == ProcessOrder.CPU, CPU_WIDTH)
-        ProcessFigure(StatusFormat.bytes(process.memory), order == ProcessOrder.MEMORY, MEMORY_WIDTH)
+        ProcessFigure(cpu?.let(StatusFormat::percent) ?: "—", order == ProcessOrder.CPU, CPU_WIDTH)
+        ProcessFigure(StatusFormat.bytes(memory), order == ProcessOrder.MEMORY, MEMORY_WIDTH)
     }
 }
 

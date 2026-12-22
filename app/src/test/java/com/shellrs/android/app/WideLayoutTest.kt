@@ -390,7 +390,7 @@ class WideLayoutTest {
         assertNull(model.sideTool)
     }
 
-    /** Where there is no room beside the terminal, 命令片段 and 历史命令 go under it, the others over it. */
+    /** Where there is no room beside the terminal, 命令片段, 历史命令 and tmux go under it, the others over it. */
     @Test
     fun withoutRoomBesideTheTerminalSomeToolsGoUnderIt() = TestMain.run {
         model.updateLayout(WIDE)
@@ -419,9 +419,13 @@ class WideLayoutTest {
         assertFalse(model.sideToolBeside)
         assertFalse(model.sideToolCoversTerminal)
         assertTrue(model.sidebarVisible)
-        model.sideTool = SideTool.FILES
-        assertTrue(model.sideToolCoversTerminal)
-        assertFalse(model.sideToolDocked)
+        model.sideTool = SideTool.TMUX
+        assertTrue(model.sideToolDocked)
+        for (tool in listOf(SideTool.FILES, SideTool.SERVICES, SideTool.PROCESSES, SideTool.MONITOR)) {
+            model.sideTool = tool
+            assertTrue("$tool", model.sideToolCoversTerminal)
+            assertFalse("$tool", model.sideToolDocked)
+        }
     }
 
     companion object {

@@ -9,11 +9,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.shellrs.android.app.AppModel
+import com.shellrs.android.app.DialogBars
 import com.shellrs.android.app.SideTool
 import com.shellrs.android.history.HistoryPane
+import com.shellrs.android.processes.ProcessesPane
+import com.shellrs.android.services.ServicesPane
 import com.shellrs.android.snippets.SnippetsPane
+import com.shellrs.android.status.MonitorPane
 import com.shellrs.android.terminal.TerminalSession
+import com.shellrs.android.tmux.TmuxPane
 
 /**
  * Whether [tool] opens beside [session]: those that read the host need it connected, or to have
@@ -24,28 +31,44 @@ fun toolEnabled(session: TerminalSession, tool: SideTool): Boolean = when (tool)
     SideTool.HISTORY -> session.history != null || !session.isClosed
     SideTool.FILES -> session.files != null || !session.isClosed
     SideTool.ASSISTANT -> session.assistant != null || !session.isClosed
+    SideTool.TMUX -> session.tmux != null || !session.isClosed
+    SideTool.SERVICES -> session.services != null || !session.isClosed
+    SideTool.PROCESSES -> session.processes != null || !session.isClosed
+    SideTool.MONITOR -> session.monitor != null || !session.isClosed
 }
 
 /**
- * The page of one of the tools that dock, 命令片段 or 历史命令, in [place], on the app's own
- * surface whatever the terminal's. Over the terminal it keeps clear of the system's bars; beside
- * or under it, what it is in does.
+ * The page of a tool other than the files and AI 助手, which have their own, in [place], on the
+ * app's own surface whatever the terminal's. Over the terminal it is a window of its own, as AI
+ * 助手 is, which the system's back closes; beside or under it, in what it is in.
  */
 @Composable
 fun ToolPage(model: AppModel, session: TerminalSession, tool: SideTool, place: ToolPlace, onClose: () -> Unit) {
-    val modifier = if (place == ToolPlace.OVER) {
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
-    } else {
-        Modifier.fillMaxSize()
+    if (place != ToolPlace.OVER) {
+        Surface(color = MaterialTheme.colorScheme.surface) { Tool(model, session, tool, place, onClose) }
+        return
     }
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Box(modifier) {
-            when (tool) {
-                SideTool.SNIPPETS -> SnippetsPane(model, session, place, onClose)
-                SideTool.HISTORY -> HistoryPane(model, session, place, onClose)
-                // Their own pages, as before: they do not dock.
-                SideTool.FILES, SideTool.ASSISTANT -> {}
-            }
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false),
+    ) {
+        DialogBars()
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) { Tool(model, session, tool, place, onClose) }
         }
+    }
+}
+
+@Composable
+private fun Tool(model: AppModel, session: TerminalSession, tool: SideTool, place: ToolPlace, onClose: () -> Unit) {
+    when (tool) {
+        SideTool.SNIPPETS -> SnippetsPane(model, session, place, onClose)
+        SideTool.HISTORY -> HistoryPane(model, session, place, onClose)
+        SideTool.TMUX -> TmuxPane(session, place, onClose)
+        SideTool.SERVICES -> ServicesPane(session, place, onClose)
+        SideTool.PROCESSES -> ProcessesPane(session, place, onClose)
+        SideTool.MONITOR -> MonitorPane(session, place, onClose)
+        // Their own pages.
+        SideTool.FILES, SideTool.ASSISTANT -> {}
     }
 }

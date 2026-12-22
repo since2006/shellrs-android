@@ -62,17 +62,17 @@ JVM 单元测试经 `jna.library.path` 加载 `core/host` 里的本机核心：
 - 宽布局（`WideLayoutTest`，同 iOS）：手机竖屏、横屏和半个平板是窄的，平板和展开的折叠屏是宽的；两种布局下关掉显示的终端都回到列表；宽布局终端页在点开一个之前是列表，收起后、换页回来还是列表，从别的页连接或点开会切回终端页；第一次量到宽就到终端页；从别的页变窄终端不盖上来；窄布局凭据在设置里，宽窄来回在设置里的凭据和侧栏的凭据页之间搬，同步页留在原处；文件按主机记着开没开，三栏放不下时侧栏让位、手动打开侧栏收起文件；来回折叠五次终端、它的屏幕和文件都还是原来的。
 - AI 助手的模型服务（`AssistantProvidersTest`）：真的核心对本机的假模型服务（`FakeModelService`，JDK 的 `HttpServer`，讲 OpenAI 的 Chat Completions，不连网）。Key 只进钥匙串的 `ai_key:<id>`、数据文件夹里找不到，编辑时不填 Key 原来的留着，删掉服务连 Key 一起删；表单的三种问题各有话；默认模型没设、服务或模型删了时退回第一个服务的第一个；预设填好接口类型和地址、输入的地址认出预设、用户自己起的名称不动；刷新模型对 OpenAI 的地址只加常用系列的最新一代，本地的全加，服务没有模型列表时是 404；测试连接用填的 Key，没填用保存的，Key 被拒说「API Key 被拒绝」。
 - AI 助手的对话（`ChatModelTest`，同上，连接连到没人监听的端口：开会话不要求已登录）：流式回答成为消息，标题、用量、请求里的模型和回答用的语言；读终端读的是屏幕上的字；请求批准下命令显示卡片、拒绝后结果是已拒绝；帮我批准下只问危险的；停止；另一个终端打开旧对话，消息、用量、模型和单独设的批准方式都在，全局的批准方式不变；换模型后接着同一个对话、请求用新模型；Key 被拒时可以去改服务；没启用、没有模型服务时什么都不发；删除全部对话后正在显示的重新开始；结束会话后再发是新会话。终端的文字（`TerminalSurfaceTest`）：最后几行、折行接好、清屏后不接，全屏程序给当前画面；插入终端先 Ctrl+E Ctrl+U 再粘贴，多行命令只在程序开了括号粘贴时插，全屏程序时不插。文件和 AI 助手在宽布局的终端旁二选一、按主机记，AI 助手 360 宽，放不下时盖住终端，折叠五次对话还是那个（`WideLayoutTest`）。失败的说法两种语言各不相同（`DescribeAssistantTest`、`DescribeRouteTest`）。
-- 侧栏功能：命令片段（`SnippetsModelTest`，真核心）按电脑版的顺序列出，每层分类在前、片段在后，没分类的在最后；折叠、搜索时只留有匹配的分类，计数只算匹配的；表单里分类带完整路径，不能移到自己里面；名称、命令为空，同一层重名、移进自己里面各有各的话；删除分类连同里面的片段，存储在别处改了重读后看得到。历史命令（`HistoryModelTest`）：「刚刚」、几分钟前、几小时前、30 天以内几天前，再早是日期，主机的钟快了也是「刚刚」；执行次数（英文「Ran once」）；搜索每个词都要有、不分大小写；多行命令列成一行。插入后执行（`TerminalSurfaceTest`）：先 Ctrl+E Ctrl+U，命令之后加回车，多行逐行执行，全屏程序时不执行。侧栏功能的顺序和开关（`AppModelTest`）：默认是电脑版的顺序，改了记在这台设备上，挪回原处就不再算改过，新版本的未知工具跳过，恢复默认。宽布局的「侧栏」按钮（`WideLayoutTest`）开在这台主机上次的工具上，没有就开第一个；关掉的工具从所有终端旁边撤下、不再打开；窄布局没有这个按钮；放不下时命令片段和历史命令停在终端下面、侧栏还在，文件和 AI 助手盖住终端。
+- 侧栏功能：命令片段（`SnippetsModelTest`，真核心）按电脑版的顺序列出，每层分类在前、片段在后，没分类的在最后；折叠、搜索时只留有匹配的分类，计数只算匹配的；表单里分类带完整路径，不能移到自己里面；名称、命令为空，同一层重名、移进自己里面各有各的话；删除分类连同里面的片段，存储在别处改了重读后看得到。历史命令（`HistoryModelTest`）：「刚刚」、几分钟前、几小时前、30 天以内几天前，再早是日期，主机的钟快了也是「刚刚」；执行次数（英文「Ran once」）；搜索每个词都要有、不分大小写；多行命令列成一行。插入后执行（`TerminalSurfaceTest`）：先 Ctrl+E Ctrl+U，命令之后加回车，多行逐行执行，全屏程序时不执行。侧栏功能的顺序和开关（`AppModelTest`）：默认是电脑版的顺序，改了记在这台设备上，挪回原处就不再算改过，新版本的未知工具跳过，恢复默认。宽布局的「侧栏」按钮（`WideLayoutTest`）开在这台主机上次的工具上，没有就开第一个；关掉的工具从所有终端旁边撤下、不再打开；窄布局没有这个按钮；放不下时命令片段、历史命令和 tmux 停在终端下面、侧栏还在，其他的盖住终端。上面的图标排（`ToolPartsTest`）：放得下时挤一挤全部看得到，再多就能滑动、边上露半个。tmux（`TmuxModelTest`）：终端不在 tmux 里时把命令打进终端，在的时候在旁边的通道里告诉它的客户端；名称的规则；读失败时留着原来的列表。系统服务（`ServicesModelTest`）：自定义服务在前，标签上的数字按搜索算，停止和重启先问、停 SSH 服务另有提醒，一次一条命令，做完重读。进程管理（`ProcessesModelTest`）：只在看着时读，第二次提前读好算 CPU，之后每 15 秒；排序、搜索、结束后再读。命令和解析的测试在 shell-rs 的 `crates/shellrs-monitor`。
 - 中英两份文案的键、复数和占位符一致（`StringsTest`）。
 - 广告（`AdsModelTest`，规则同 iOS 的 `AdsModelTests`，Google 的 SDK 换成假的）：没有广告服务时什么都不做；同意书没答应时不启动 SDK、不加载，回到前台再问，启动后不再问；原生广告显示一小时后换一条、旧的释放，横幅一直留着由 SDK 自己刷新；加载失败的位置 60 秒内不再试，超过一小时的广告失败后不再显示；没有那种格式的广告单元就不加载；手机上终端盖住标签页时不显示；debug 包的广告单元都是 Google 测试发布商的。
 - 自更新（`src/testDirect`，只在 `direct` 里跑；清单用测试自己的 minisign 密钥签，放在 `resources/update`）：有新版本时提示、从第二个地址下载、交给安装程序；只信可信密钥签的清单，签名后改过的、内置密钥没签过的都不用；大小或 SHA-256 不对的安装包不装、不留半截；包名不对、签名不含装着的那把、版本号不更大的不装，换过密钥（新包的签名历史里有旧的）照装；没有安装权限时等用户去系统设置里允许；在系统确认框里取消后再试不重新下载；说了「以后」的版本不再提示，设置里还在；回到前台每 6 小时最多看一次，分批发布的随机数抽一次记住；要求最低版本的发到官网；上次下好的安装包下次启动还在，旧的和半截的清掉（`UpdaterTest`）。HTTP 用本机的服务器：带 User-Agent、按百分比报进度、在调用方的线程上、404 是失败（`HttpFeedTest`）。
 - 开源许可（`OpenSourceTest`）：`licenses.json` 和 AboutLibraries 插件给这个变体生成的清单合起来，有 Termux、russh、tokio、UniFFI、jni、JNA、AndroidX、Simple Icons，没有 shell-rs 自己的 crate、BOM、verifier 的 AAR（它作为 crate 列出）和 Google 的广告 SDK（不是开源的），每一项都有许可证和全文；JNA 的 POM 列了 LGPL 和 Apache，取 Apache-2.0；按名称或许可证搜。
 
-`ServerTests` 连真的 SSH 服务器，只在给了服务器时跑：信任主机密钥、密码问答、命令输出出现在终端屏幕上、检查连接、断开后 Enter 重连；密钥凭据登录（服务器要信任 `Support.kt` 里的测试密钥 `TEST_KEY`，和 iOS 的是同一把）；给了目标机时经 SSH 跳板连它，再给了 SOCKS5 代理时经代理连它；SFTP 开在终端自己的连接上：浏览、新建、上传、下载、同名时问、预览（同一份直接显示，不同的问保留还是覆盖）、重命名、删除，终端断开后文件跟着断、重连后回来；96 MiB 的上传停在半路后继续，终端断开打断的那批在终端回来后自己续传、不再问，下载回来逐字节比对，误开的预览在半路放弃、不留东西；主机表单的测试连接问主机密钥、用填的密码登进去并量出延迟，什么都不保存；状态页读这台 Alpine：第二次读数有 CPU，有内存、网卡、负载、进程，没有 systemd 就没有服务，BusyBox 的 `df` 没有 `-l` 时退回 `df -kP`；AI 助手在终端的连接上（模型是 `FakeModelService`，按脚本调用工具）：命令在旁边的通道里、按要的目录执行，stdout、stderr、退出码交给模型，终端里看不到；帮我批准下删除要问，选了「不再问相似命令」后下一条 `rm` 不问；经 SFTP 读文件；停止中止正在跑的 `sleep 30`；终端断开再连上后会话重开，接着同一个对话。用 Docker 起一台跳板和一台只在 Docker 网络里的目标机，再经跳板开一个 SOCKS5 代理（密码 `shellrs-test`）：
+`ServerTests` 连真的 SSH 服务器，只在给了服务器时跑：信任主机密钥、密码问答、命令输出出现在终端屏幕上、检查连接、断开后 Enter 重连；密钥凭据登录（服务器要信任 `Support.kt` 里的测试密钥 `TEST_KEY`，和 iOS 的是同一把）；给了目标机时经 SSH 跳板连它，再给了 SOCKS5 代理时经代理连它；SFTP 开在终端自己的连接上：浏览、新建、上传、下载、同名时问、预览（同一份直接显示，不同的问保留还是覆盖）、重命名、删除，终端断开后文件跟着断、重连后回来；96 MiB 的上传停在半路后继续，终端断开打断的那批在终端回来后自己续传、不再问，下载回来逐字节比对，误开的预览在半路放弃、不留东西；主机表单的测试连接问主机密钥、用填的密码登进去并量出延迟，什么都不保存；状态页读这台 Alpine：第二次读数有 CPU，有内存、网卡、负载、进程，没有 systemd 就没有服务，BusyBox 的 `df` 没有 `-l` 时退回 `df -kP`；终端旁边的 tmux（新建、切换、重命名、退出、结束；没装就说没装）、系统服务（有 systemd 时读 `cron.service` 的状态和日志，停了再启动；没有就说不支持）、进程管理（找到一个 `sleep`、结束它）和系统监控，Alpine 和带 systemd 的 Debian 都要跑一遍（见下）；AI 助手在终端的连接上（模型是 `FakeModelService`，按脚本调用工具）：命令在旁边的通道里、按要的目录执行，stdout、stderr、退出码交给模型，终端里看不到；帮我批准下删除要问，选了「不再问相似命令」后下一条 `rm` 不问；经 SFTP 读文件；停止中止正在跑的 `sleep 30`；终端断开再连上后会话重开，接着同一个对话。用 Docker 起一台跳板和一台只在 Docker 网络里的目标机，再经跳板开一个 SOCKS5 代理（密码 `shellrs-test`）：
 
 ```sh
 docker network create shellrs-android-test
-SETUP='apk add --no-cache openssh htop vim >/dev/null && ssh-keygen -A >/dev/null &&
+SETUP='apk add --no-cache openssh htop vim tmux >/dev/null && ssh-keygen -A >/dev/null &&
   echo root:shellrs-test | chpasswd &&
   sed -i "s/^#\?PermitRootLogin.*/PermitRootLogin yes/; s/^#\?AllowTcpForwarding.*/AllowTcpForwarding yes/" /etc/ssh/sshd_config &&
   mkdir -p /root/.ssh &&
@@ -89,7 +89,22 @@ SHELLRS_TEST_SOCKS=127.0.0.1:1080 \
 ./gradlew :app:testPlayDebugUnitTest
 ```
 
-（Gradle 把 `SHELLRS_TEST_` 开头的变量交给测试；用户名用 `SHELLRS_TEST_SSH_USER`，默认 root；目标机和代理不给就跳过那两个测试。代理在跳板上解析 `target`。）手动试时，模拟器里的 `10.0.2.2:2222` 就是电脑上的 `127.0.0.1:2222`；镜像里装了 htop 和 vim，用来看终端显示。
+带 systemd 的 Debian，用来测系统服务：
+
+```sh
+docker build -t shellrs-systemd - <<'EOF'
+FROM debian:stable-slim
+RUN apt-get update && apt-get install -y systemd systemd-sysv openssh-server tmux cron sudo && \
+  echo root:shellrs-test | chpasswd && \
+  sed -i "s/^#\?PermitRootLogin.*/PermitRootLogin yes/" /etc/ssh/sshd_config && systemctl enable ssh cron
+CMD ["/sbin/init"]
+EOF
+docker run -d --rm --privileged --name shellrs-android-systemd -p 127.0.0.1:2224:22 shellrs-systemd
+SHELLRS_TEST_SSH=127.0.0.1:2224 SHELLRS_TEST_SSH_PASSWORD=shellrs-test \
+./gradlew :app:testPlayDebugUnitTest --rerun --tests '*ServerTests.theToolsReadTheHostBesideTheShell'
+```
+
+（换了核心或服务器要加 `--rerun`：Gradle 不知道它们变了。Gradle 把 `SHELLRS_TEST_` 开头的变量交给测试；用户名用 `SHELLRS_TEST_SSH_USER`，默认 root；目标机和代理不给就跳过那两个测试。代理在跳板上解析 `target`。）手动试时，模拟器里的 `10.0.2.2:2222` 就是电脑上的 `127.0.0.1:2222`；镜像里装了 htop 和 vim，用来看终端显示。
 
 仪器测试：
 
@@ -138,10 +153,11 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - `app/src/main/java/com/shellrs/android/app`：`ShellRSApplication`（唯一的 `Core`、启动、回到前台和网络变了时检查连接、进后台时同步）、`AppModel`（主机、同步、打开的终端、终端字号）、`AppKeychain`、`ConnectionService`（前台服务和它的通知）、`MainActivity` 和 `RootScreen`（按窗口宽窄选布局：窄的是底部标签、盖在上面的终端页、同步的提示框，宽的是 `Sidebar` 侧栏菜单和旁边的页面，判断在 `AppLayout`）、设置页（凭据、云同步、终端字号、关于、开源许可）、表单里共用的控件（`Ui.kt`）、`Words`（模型里取文案）。
 - `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机列表、主机表单（认证、跳板、代理、分组，SSH 主机的测试连接 `ConnectionTest` 和「在状态页面中显示」）、分组表单、主机标记（`HostMark`：系统图标加品牌色，认不出系统时用名称首字）。
 - `…/credentials`：凭据列表（在「设置」里，不占标签；搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
-- `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件、AI 助手和历史命令，在旁边的通道里执行命令 `exec`）、`TerminalSurface`（Termux 的屏幕和它的回调，插入或执行命令）、终端页（窄布局是「工具」菜单，命令片段和历史命令停在终端下面占半屏、文件和 AI 助手盖在上面；宽布局是「侧栏」按钮）、附加键（`ExtraKeys`，第一个是「片段」）、问答、宽布局的终端页（`TerminalWorkspace`：列表或在原处显示的终端，侧栏功能在旁边、上面一排工具图标；放不下时命令片段和历史命令停在终端下面，其他的盖住；没开终端时是最近连接 `StartView`）、打开的终端列表（登录在等回答的行尾有钥匙，长按断开或重新连接、关闭）。
-- `…/tools`：侧栏功能共用的零件（`ToolParts`：每个工具的图标和名称、宽布局的工具图标排 `ToolStrip`、工具页的标题栏 `ToolBar` 按在终端旁边、下面还是盖住来画）、`ToolPage`（命令片段和历史命令在哪儿都用 App 自己的配色）。工具是 `AppModel` 的 `SideTool`，顺序和开关在「设置 › 侧栏功能」，只存在这台设备上。
+- `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件、AI 助手和其他侧栏功能，在旁边的通道里执行命令 `exec`）、`TerminalSurface`（Termux 的屏幕和它的回调，插入或执行命令）、终端页（窄布局是「工具」菜单，命令片段、历史命令和 tmux 停在终端下面占半屏、其他的盖在上面；宽布局是「侧栏」按钮）、附加键（`ExtraKeys`，第一个是「片段」）、问答、宽布局的终端页（`TerminalWorkspace`：列表或在原处显示的终端，侧栏功能在旁边、上面一排工具图标；放不下时命令片段、历史命令和 tmux 停在终端下面，其他的盖住；没开终端时是最近连接 `StartView`）、打开的终端列表（登录在等回答的行尾有钥匙，长按断开或重新连接、关闭）。
+- `…/tools`：侧栏功能共用的零件（`ToolParts`：每个工具的图标和名称、宽布局的工具图标排 `ToolStrip`、工具页的标题栏 `ToolBar` 按在终端旁边、下面还是盖住来画）、`ToolPage`（文件和 AI 助手以外的工具，在哪儿都用 App 自己的配色；盖住终端时是自己的窗口）、`ToolState`（读主机的工具共用：没连接、不支持、读取失败怎么显示，刷新按钮，详情窗口，只在看着时读）。工具是 `AppModel` 的 `SideTool`，顺序和开关在「设置 › 侧栏功能」，只存在这台设备上。
 - `…/snippets`：命令片段（同电脑版右侧栏，和电脑版存在同一个库里、一起同步）。`SnippetsModel`（片段和分类的副本，存储一变就重读；列表、搜索、折叠，表单里分类的路径）、`SnippetsPane`（列表、搜索、长按菜单、片段和分类的表单、删除前确认）。
 - `…/history`：历史命令（同电脑版右侧栏，读法在 shell-rs 的 `crates/shellrs-monitor`）。`HistoryModel`（在终端连接旁边的通道里读主机的历史文件、记住选的文件、搜索、什么时候执行过的说法）、`HistoryPane`（文件选择、搜索、列表、长按菜单）。
+- `…/tmux`、`…/services`、`…/processes`：tmux、系统服务、进程管理（同电脑版右侧栏，命令和解析在 shell-rs 的 `crates/shellrs-monitor`，失败的原因由 `describe/DescribeTools` 说成话）。各有一个模型（在终端连接旁边的通道里读和执行）和一个页面；进程的表格和状态页的进程浮窗是同一套。系统监控是 `…/status` 的 `TerminalMonitor` 和 `MonitorPane`：不另外登录，内容就是状态页详情的那几节（`DetailSections`，经 `HostReadings` 取读数）。
 - `…/files`：`FilesModel`（SFTP 会话、浏览和改动、传输的先后、续传）、`TransferQueue`（批次和它们的状态）、`RemotePath`（远程路径、名称校验、排序）、`LocalFiles`（已下载的文件、上传前的拷贝）、文件页（`FilesScreen`：目录、文件简介、传输队列、已下载的文件、预览，传输问答）、`Opening`（交给别的 App 打开、分享，`FileProvider` 只给 `Downloads/`）、`DownloadsProvider`（系统「文件」App 里的 ShellRS，可读可删）。
 - `…/sync`：`SyncModel`（什么时候同步、等用户处理的事、建立和加入等操作）、`SyncWorker`（进后台前那一轮的保活）、云同步页、WebDAV / S3 的登录表单、同步密码（创建、加入、更换）、配置码（`SyncCodeShow` 显示、`SyncCodeScan` 扫码或粘贴后加入，`CodeScanner` 是唯一碰相机的地方，`QrCode` 用 ZXing 生成和识别）。
 - `…/status`：状态页。`StatusModel`（选了哪些主机、什么时候连）和每台主机的 `HostMonitor`（`watchHost` 的连接、每 3 秒照核心的 `StatusReader` 读一次，读什么、速率和最近 3 分钟的曲线由它算，每次连接一个新的）、`StatusReading`（页面从读数里多取的：运行时长、有流量的网卡、核数）；列表和卡片（`StatusScreen`：圆环、翻面、网速和负载，选择主机）、详情页（`HostStatusScreen`）、进程浮窗（`ProcessSheet`）、画图的零件（`StatusParts`：圆环、细条、每个核的细柱、曲线，颜色集中在 `StatusColors`）和数字格式（`StatusFormat`）。

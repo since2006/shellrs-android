@@ -102,14 +102,7 @@ fun HostStatusScreen(model: AppModel, monitor: HostMonitor, onBack: () -> Unit) 
             when {
                 // Nothing more to read.
                 state is HostMonitor.State.Unsupported -> Unit
-                snapshot != null -> with(sections) {
-                    cpu(snapshot)
-                    memory(snapshot)
-                    network(snapshot)
-                    disks(snapshot)
-                    services()
-                    system(snapshot)
-                }
+                snapshot != null -> with(sections) { all(snapshot) }
                 state == HostMonitor.State.Live || state == HostMonitor.State.Connecting -> item(key = "reading") {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
@@ -163,8 +156,17 @@ private fun Header(monitor: HostMonitor, onAnswer: () -> Unit) {
 }
 
 /** The detail page's sections, each a heading, its rows and what it says under them. */
-private class DetailSections(private val monitor: HostMonitor) {
-    fun LazyListScope.cpu(snapshot: HostSnapshot) = section("cpu", { CpuHeading(snapshot) }, footer = { CpuFooter(snapshot) }) {
+class DetailSections(private val monitor: HostReadings) {
+    fun LazyListScope.all(snapshot: HostSnapshot) {
+        cpu(snapshot)
+        memory(snapshot)
+        network(snapshot)
+        disks(snapshot)
+        services()
+        system(snapshot)
+    }
+
+    private fun LazyListScope.cpu(snapshot: HostSnapshot) = section("cpu", { CpuHeading(snapshot) }, footer = { CpuFooter(snapshot) }) {
         val cpu = snapshot.cpu
         if (cpu != null) {
             Hero(
@@ -197,7 +199,7 @@ private class DetailSections(private val monitor: HostMonitor) {
         }
     }
 
-    fun LazyListScope.memory(snapshot: HostSnapshot) = section("memory", { Heading(stringResource(R.string.status_memory)) }) {
+    private fun LazyListScope.memory(snapshot: HostSnapshot) = section("memory", { Heading(stringResource(R.string.status_memory)) }) {
         val memory = snapshot.memory
         Hero(
             memory.percent,
@@ -227,7 +229,7 @@ private class DetailSections(private val monitor: HostMonitor) {
         }
     }
 
-    fun LazyListScope.network(snapshot: HostSnapshot) = section("network", { Heading(stringResource(R.string.status_network)) }) {
+    private fun LazyListScope.network(snapshot: HostSnapshot) = section("network", { Heading(stringResource(R.string.status_network)) }) {
         val received = StatusColors.received()
         val transmitted = StatusColors.transmitted()
         snapshot.mainInterface?.let { main ->
@@ -273,7 +275,7 @@ private class DetailSections(private val monitor: HostMonitor) {
         }
     }
 
-    fun LazyListScope.disks(snapshot: HostSnapshot) = section("disks", { Heading(stringResource(R.string.status_disks)) }) {
+    private fun LazyListScope.disks(snapshot: HostSnapshot) = section("disks", { Heading(stringResource(R.string.status_disks)) }) {
         val disks = monitor.disks.orEmpty()
         if (disks.isEmpty()) {
             Text(
@@ -304,7 +306,7 @@ private class DetailSections(private val monitor: HostMonitor) {
         }
     }
 
-    fun LazyListScope.services() {
+    private fun LazyListScope.services() {
         val failed = monitor.failedUnits ?: return
         section("services", { Heading(stringResource(R.string.status_services)) }) {
             if (failed.isEmpty()) {
@@ -321,7 +323,7 @@ private class DetailSections(private val monitor: HostMonitor) {
         }
     }
 
-    fun LazyListScope.system(snapshot: HostSnapshot) = section("system", { Heading(stringResource(R.string.status_system)) }) {
+    private fun LazyListScope.system(snapshot: HostSnapshot) = section("system", { Heading(stringResource(R.string.status_system)) }) {
         monitor.system?.let { system ->
             Figure(stringResource(R.string.status_host_name), system.hostName)
             Figure(stringResource(R.string.status_system), system.os)

@@ -78,8 +78,8 @@ import com.termux.view.TerminalView
 
 /**
  * A terminal over the whole screen of a narrow window, with its bar; its tools from the bar's 工具
- * menu: 命令片段 and 历史命令 under it, half the screen, so what a tap types in shows above them;
- * its files and AI 助手 over it.
+ * menu: 命令片段, 历史命令 and tmux under it, half the screen, so what a tap types in shows above
+ * them; the others over it.
  */
 @Composable
 fun TerminalScreen(model: AppModel, session: TerminalSession) {
@@ -93,10 +93,11 @@ fun TerminalScreen(model: AppModel, session: TerminalSession) {
         docked = showing?.takeIf { it.docked }?.let { tool -> { ToolPage(model, session, tool, ToolPlace.DOCKED, close) } },
     )
     // In the app's own appearance, not the terminal's.
-    when (showing) {
+    when (val tool = showing) {
+        null -> {}
         SideTool.FILES -> FilesScreen(model, session.openFiles(model.folders), close)
         SideTool.ASSISTANT -> AssistantScreen(model, session, close)
-        SideTool.SNIPPETS, SideTool.HISTORY, null -> {}
+        else -> if (!tool.docked) ToolPage(model, session, tool, ToolPlace.OVER, close)
     }
 }
 

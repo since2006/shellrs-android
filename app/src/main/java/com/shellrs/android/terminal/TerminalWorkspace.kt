@@ -37,8 +37,8 @@ import com.shellrs.android.tools.toolEnabled
  * A wide window's terminals' page, as a narrow window's tab: the terminals open, a tap on one
  * showing it in their place until 收起; the hosts connected lately while none is open, the page it
  * opens on. The tool of the terminal shown goes beside it where there is room, under the row of
- * tools as the desktop's right sidebar has them; where there is not, 命令片段 and 历史命令 go under
- * it as on a phone, and the others over the window. As iOS's `TerminalWorkspace`.
+ * tools as the desktop's right sidebar has them; where there is not, those that dock go under it as
+ * on a phone, and the others over the window. As iOS's `TerminalWorkspace`.
  */
 @Composable
 fun TerminalWorkspace(model: AppModel) {
@@ -94,7 +94,7 @@ private fun Tool(model: AppModel, session: TerminalSession, tool: SideTool, besi
         SideTool.ASSISTANT -> {
             if (beside) AssistantPane(model, session, close) else AssistantScreen(model, session, close)
         }
-        SideTool.SNIPPETS, SideTool.HISTORY ->
+        else ->
             ToolPage(model, session, tool, if (beside) ToolPlace.BESIDE else ToolPlace.OVER, close)
     }
 }
