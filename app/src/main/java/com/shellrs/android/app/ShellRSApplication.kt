@@ -202,4 +202,13 @@ class PrefsSettings(context: Context) : LocalSettings {
     override var assistantApproval: String?
         get() = preferences.getString("assistantApproval", null)
         set(value) = preferences.edit { putString("assistantApproval", value) }
+
+    // The keys in their order, as one string: a set of strings has none.
+    override var sideToolOrder: List<String>
+        get() = preferences.getString("sideToolOrder", null)?.split(',')?.filter { it.isNotEmpty() } ?: emptyList()
+        set(value) = preferences.edit { putString("sideToolOrder", value.joinToString(",")) }
+
+    override var hiddenSideTools: Set<String>
+        get() = preferences.getStringSet("hiddenSideTools", null)?.toSet() ?: emptySet()
+        set(value) = preferences.edit { putStringSet("hiddenSideTools", value.toSet()) }
 }

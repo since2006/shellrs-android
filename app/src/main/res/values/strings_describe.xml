@@ -19,6 +19,13 @@
     <string name="store_group_name">请输入分组名称</string>
     <string name="store_group_not_found">分组已被删除</string>
     <string name="store_group_into_itself">分组不能移到自己或自己的子分组里</string>
+    <string name="store_snippet_name">请输入片段名称</string>
+    <string name="store_snippet_command">请输入命令</string>
+    <string name="store_snippet_category_name">请输入分类名称</string>
+    <string name="store_snippet_category_name_taken">同一层级下已有同名分类</string>
+    <string name="store_snippet_category_not_found">分类已被删除</string>
+    <string name="store_snippet_category_into_itself">无法把分类移动到它自己的下级</string>
+    <string name="store_history_file">不是可以读取的历史文件</string>
     <string name="store_credential_not_found">凭据已被删除，请重新选择</string>
     <string name="store_jump_through_itself">主机不能经由自己连接</string>
     <string name="store_has_dependents">有主机把它用作跳板主机或有端口转发经由它，只能是 SSH 主机</string>
@@ -56,6 +63,12 @@
     <string name="not_saved_save_credential">保存凭据未能保存到本地数据库：%1$s</string>
     <string name="not_saved_delete_credential">删除凭据未能保存到本地数据库：%1$s</string>
     <string name="not_saved_recent">最近连接未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_new_snippet">新建命令片段未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_save_snippet">命令片段的修改未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_delete_snippet">删除命令片段未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_new_snippet_category">新建分类未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_save_snippet_category">分类的修改未能保存到本地数据库：%1$s</string>
+    <string name="not_saved_delete_snippet_category">删除分类未能保存到本地数据库：%1$s</string>
     <string name="not_saved_other">未能保存到本地数据库：%1$s</string>
 
     <string name="secret_unavailable">钥匙串现在不可用</string>

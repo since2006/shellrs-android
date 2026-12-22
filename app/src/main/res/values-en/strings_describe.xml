@@ -2,7 +2,8 @@
 <resources>
     <string name="closed">Closed</string>
     <string name="not_connected">Not connected</string>
-    <string name="list_separator">, </string>
+    <!-- In quotes, or Android drops the space. -->
+    <string name="list_separator">", "</string>
     <string name="core_data_folder_in_use">Another ShellRS is using the data folder</string>
     <string name="core_data_folder">Couldn’t create the data folder: %1$s</string>
     <string name="core_database_newer">A newer ShellRS wrote the database. Update ShellRS first</string>
@@ -14,6 +15,13 @@
     <string name="store_group_name">Enter a group name</string>
     <string name="store_group_not_found">The group was deleted</string>
     <string name="store_group_into_itself">A group can’t go into itself or one of its subgroups</string>
+    <string name="store_snippet_name">Enter a snippet name</string>
+    <string name="store_snippet_command">Enter a command</string>
+    <string name="store_snippet_category_name">Enter a category name</string>
+    <string name="store_snippet_category_name_taken">A category with this name is already at this level</string>
+    <string name="store_snippet_category_not_found">The category was deleted</string>
+    <string name="store_snippet_category_into_itself">A category can’t move into one of its own subcategories</string>
+    <string name="store_history_file">That isn’t a history file that can be read</string>
     <string name="store_credential_not_found">The credential was deleted. Choose another one</string>
     <string name="store_jump_through_itself">A host can’t connect through itself</string>
     <string name="store_has_dependents">Hosts use it as a jump host or port forwards go through it, so it stays an SSH host</string>
@@ -47,6 +55,12 @@
     <string name="not_saved_save_credential">Couldn’t save the credential’s changes to the local database: %1$s</string>
     <string name="not_saved_delete_credential">Couldn’t delete the credential from the local database: %1$s</string>
     <string name="not_saved_recent">Couldn’t save the recent connections to the local database: %1$s</string>
+    <string name="not_saved_new_snippet">Couldn’t save the new snippet to the local database: %1$s</string>
+    <string name="not_saved_save_snippet">Couldn’t save the changes to the snippet to the local database: %1$s</string>
+    <string name="not_saved_delete_snippet">Couldn’t save the snippet’s deletion to the local database: %1$s</string>
+    <string name="not_saved_new_snippet_category">Couldn’t save the new category to the local database: %1$s</string>
+    <string name="not_saved_save_snippet_category">Couldn’t save the changes to the category to the local database: %1$s</string>
+    <string name="not_saved_delete_snippet_category">Couldn’t save the category’s deletion to the local database: %1$s</string>
     <string name="not_saved_other">Couldn’t save to the local database: %1$s</string>
     <string name="secret_unavailable">the keychain isn’t available now</string>
     <string name="link_password_wanted">The server wants a password, and “No password” doesn’t ask for one. Choose “Password” or “Credential” instead</string>

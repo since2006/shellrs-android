@@ -14,6 +14,7 @@ import com.shellrs.android.files.PickedFile
 import com.shellrs.android.files.RemotePath
 import com.shellrs.android.files.TransferEntry
 import com.shellrs.android.files.isFolder
+import com.shellrs.android.history.HistoryModel
 import com.shellrs.android.hosts.ConnectionTest
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.status.HostMonitor
@@ -508,6 +509,61 @@ class ServerTests {
             session.disconnect()
         } finally {
             service.close()
+        }
+    }
+
+    /**
+     * 历史命令 on a channel beside the shell: the history files the login has, one read, the other
+     * read once picked and kept with the host; not connected, it says so, and reads again once the
+     * terminal is back. The server's own history is set aside and put back.
+     */
+    @Test
+    fun historyIsReadBesideTheShell() = TestMain.run {
+        val session = passwordSession()
+        trustEachKey(session)
+        waitUntil("the shell starts") { session.state == TerminalSession.State.Connected }
+        val files = listOf(".bash_history", ".zsh_history")
+        session.exec(
+            "cd; for f in ${files.joinToString(" ")}; do test -e \$f && mv \$f \$f.shellrs-test; done; " +
+                "printf '#1700000000\\ndocker ps\\n#1700000300\\ndf -h\\n' > .bash_history; sleep 1; " +
+                "printf ': 1700000600:0;ls -la\\n' > .zsh_history",
+        )
+        try {
+            val store = test.core.store()
+            val history = session.openHistory(store)
+            waitUntil("read") { history.state !is HistoryModel.State.Reading }
+            val first = (history.state as HistoryModel.State.Read).history
+            assertEquals(listOf("~/.bash_history", "~/.zsh_history"), first.found.map { it.file })
+            val expected = mapOf(
+                "~/.bash_history" to listOf("df -h" to 1_700_000_300L, "docker ps" to 1_700_000_000L),
+                "~/.zsh_history" to listOf("ls -la" to 1_700_000_600L),
+            )
+            assertEquals(expected[first.file], first.entries.map { it.command to it.lastRun })
+
+            val other = first.found.single { it.file != first.file }.file
+            history.pick(other)
+            waitUntil("read again") { history.state !is HistoryModel.State.Reading }
+            val picked = (history.state as HistoryModel.State.Read).history
+            assertEquals(other, picked.file)
+            assertEquals(expected[other], picked.entries.map { it.command to it.lastRun })
+            assertEquals(other, store.historyFile(session.host.id))
+
+            session.disconnect()
+            history.read()
+            waitUntil("not connected") { history.state !is HistoryModel.State.Reading }
+            assertEquals(HistoryModel.State.NotConnected, history.state)
+            session.start()
+            waitUntil("the shell starts again") { session.state == TerminalSession.State.Connected }
+            waitUntil("read once back") { history.state is HistoryModel.State.Read }
+            assertEquals(other, (history.state as HistoryModel.State.Read).history.file)
+        } finally {
+            if (session.state == TerminalSession.State.Connected) {
+                session.exec(
+                    "cd; rm -f ${files.joinToString(" ")}; " +
+                        "for f in ${files.joinToString(" ")}; do test -e \$f.shellrs-test && mv \$f.shellrs-test \$f; done; true",
+                )
+            }
+            session.disconnect()
         }
     }
 

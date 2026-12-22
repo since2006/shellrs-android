@@ -104,4 +104,33 @@ class AppModelTest {
         settings.fontSize = 99f
         assertEquals(13f, AppModel(test.core, settings, test.scope, test.files, "Test").fontSize)
     }
+
+    /** 设置 › 侧栏功能: the desktop's tools in its order at first; what is changed kept on this device. */
+    @Test
+    fun theSideToolsOrderAndWhichAreShownAreKept() = TestMain.run {
+        val all = listOf(SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES, SideTool.ASSISTANT)
+        assertEquals(all, model.sideToolsShown)
+        assertTrue(model.sideToolsAreDefault)
+
+        model.moveSideTool(SideTool.ASSISTANT, 0)
+        model.setSideToolShown(SideTool.HISTORY, false)
+        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.FILES), model.sideToolsShown)
+        assertFalse(model.sideToolsAreDefault)
+        val again = AppModel(test.core, settings, test.scope, test.files, "Test")
+        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES), again.orderedSideTools)
+        assertFalse(again.isSideToolShown(SideTool.HISTORY))
+
+        // Moved back where it was, the order is the desktop's again, not a choice kept.
+        model.moveSideTool(SideTool.ASSISTANT, 3)
+        assertEquals(emptyList<String>(), settings.sideToolOrder)
+        // A key this version does not know, from a later one, is passed over.
+        settings.sideToolOrder = listOf("docker", "files")
+        assertEquals(
+            listOf(SideTool.FILES, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.ASSISTANT),
+            AppModel(test.core, settings, test.scope, test.files, "Test").orderedSideTools,
+        )
+        model.resetSideTools()
+        assertTrue(model.sideToolsAreDefault)
+        assertEquals(emptySet<String>(), settings.hiddenSideTools)
+    }
 }

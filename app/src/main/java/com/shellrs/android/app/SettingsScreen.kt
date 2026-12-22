@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CloudSync
@@ -23,7 +26,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +47,9 @@ import com.shellrs.android.assistant.AssistantSettingsScreen
 import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.sync.SyncScreen
+import com.shellrs.android.tools.icon
+import com.shellrs.android.tools.label
+import com.shellrs.android.tools.summary
 
 /**
  * The settings: the credentials, sync, AI 助手, the terminal's text size, and what the app is. The
@@ -59,6 +67,11 @@ fun SettingsScreen(model: AppModel) {
     if (model.showingAssistant) {
         BackHandler { model.showingAssistant = false }
         AssistantSettingsScreen(model) { model.showingAssistant = false }
+        return
+    }
+    if (model.showingSideTools) {
+        BackHandler { model.showingSideTools = false }
+        SideToolsScreen(model) { model.showingSideTools = false }
         return
     }
     if (model.showingCredentials) {
@@ -127,6 +140,13 @@ fun SettingsScreen(model: AppModel) {
                     }
                 },
             )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.side_tools_title)) },
+                supportingContent = {
+                    Text(model.sideToolsShown.map { stringResource(it.label) }.joinToString(stringResource(R.string.list_separator)))
+                },
+                modifier = Modifier.clickable { model.showingSideTools = true },
+            )
             HorizontalDivider()
             SettingsHeader(stringResource(R.string.settings_about))
             ListItem(
@@ -142,6 +162,60 @@ fun SettingsScreen(model: AppModel) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, WEBSITE.toUri())) }
                 },
             )
+        }
+    }
+}
+
+/**
+ * 设置 › 侧栏功能: which tools a terminal offers and in what order, as the desktop's setting of
+ * the same name; this device's own, not synced.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SideToolsScreen(model: AppModel, onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.side_tools_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    if (!model.sideToolsAreDefault) {
+                        TextButton(onClick = model::resetSideTools) { Text(stringResource(R.string.side_tools_reset)) }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Footer(stringResource(R.string.side_tools_description))
+            val tools = model.orderedSideTools
+            tools.forEachIndexed { index, tool ->
+                ListItem(
+                    headlineContent = { Text(stringResource(tool.label)) },
+                    supportingContent = { Text(stringResource(tool.summary)) },
+                    leadingContent = { Icon(tool.icon(false), contentDescription = null) },
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { model.moveSideTool(tool, index - 1) }, enabled = index > 0) {
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.move_up))
+                            }
+                            IconButton(onClick = { model.moveSideTool(tool, index + 1) }, enabled = index < tools.lastIndex) {
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.move_down))
+                            }
+                            Switch(checked = model.isSideToolShown(tool), onCheckedChange = { model.setSideToolShown(tool, it) })
+                        }
+                    },
+                )
+            }
         }
     }
 }

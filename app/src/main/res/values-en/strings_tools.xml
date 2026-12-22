@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_snippets">Snippets</string>
+    <string name="tool_history">History</string>
+    <string name="tools">Tools</string>
+    <string name="tools_side_panel">Sidebar</string>
+    <string name="tools_refresh">Refresh</string>
+    <string name="tools_reading">Loading…</string>
+    <string name="tools_run">Run</string>
+    <string name="tools_insert">Insert into terminal</string>
+    <string name="tools_search">Search</string>
+    <string name="tools_copied">Copied</string>
+
+    <string name="side_tools_title">Sidebar tools</string>
+    <string name="side_tools_description">The tools beside a terminal: on a phone in the terminal’s Tools menu, on a tablet in the sidebar to its right, in this order. Those turned off don’t appear.</string>
+    <string name="side_tools_reset">Restore defaults</string>
+    <string name="side_tools_snippets">Commands you keep, typed or run with a tap.</string>
+    <string name="side_tools_history">The host’s bash, zsh or fish history.</string>
+    <string name="side_tools_files">The host’s files over the terminal’s connection.</string>
+    <string name="side_tools_assistant">Talk with a model that can read the terminal and run commands on this host.</string>
+
+    <string name="snippets_search">Search names and commands</string>
+    <string name="snippets_new_snippet">New snippet</string>
+    <string name="snippets_new_category">New category</string>
+    <string name="snippets_new_subcategory">New subcategory</string>
+    <string name="snippets_rename_category">Rename category</string>
+    <string name="snippets_delete_category">Delete category</string>
+    <string name="snippets_empty">No snippets yet</string>
+    <string name="snippets_empty_description">Save the commands you use often as snippets, then type one into the terminal with a tap. With sync on, your computer’s snippets show up here too.</string>
+    <string name="snippets_no_match">No matching snippets</string>
+    <string name="snippets_runs_on_click">Runs on tap</string>
+    <string name="snippets_copy">Copy command</string>
+    <string name="snippets_new_title">New snippet</string>
+    <string name="snippets_edit_title">Edit snippet</string>
+    <string name="snippets_name_placeholder">e.g. List containers</string>
+    <string name="snippets_category">Category</string>
+    <string name="snippets_no_category">(No category)</string>
+    <string name="snippets_command">Command</string>
+    <string name="snippets_command_placeholder">e.g. docker ps -a</string>
+    <string name="snippets_command_description">It can span several lines.</string>
+    <string name="snippets_run_on_click">Run on tap</string>
+    <string name="snippets_run_on_click_description">A tap runs the command; otherwise it’s only typed into the terminal</string>
+    <string name="snippets_category_new_title">New category</string>
+    <string name="snippets_category_rename_title">Rename category</string>
+    <string name="snippets_category_name_placeholder">e.g. Docker</string>
+    <string name="snippets_category_parent">Parent category</string>
+    <string name="snippets_category_top_level">(Top level)</string>
+    <string name="snippets_delete_snippet_message">It’s deleted on your other synced devices too.</string>
+    <plurals name="snippets_delete_category_message">
+        <item quantity="one">Its subcategories and %1$d snippet go with it, on your other synced devices too.</item>
+        <item quantity="other">Its subcategories and %1$d snippets go with it, on your other synced devices too.</item>
+    </plurals>
+    <string name="snippets_delete_empty_category_message">It’s deleted on your other synced devices too.</string>
+
+    <string name="history_search">Search commands</string>
+    <string name="history_pick_file">Choose which history file to read</string>
+    <string name="history_truncated">The history file is long, so only its last %1$d KB were read.</string>
+    <string name="history_note_bash">Commands run in this terminal show up here once bash exits.</string>
+    <string name="history_note_zsh">Commands run in this terminal show up here once zsh exits, or on refresh with SHARE_HISTORY or INC_APPEND_HISTORY set, as oh-my-zsh does.</string>
+    <string name="history_empty">No history</string>
+    <string name="history_no_match">No matching commands</string>
+    <string name="history_not_connected">The terminal isn’t connected. Once it is, the host’s command history shows here.</string>
+    <string name="history_missing">This host has no command history yet. There’s no bash, zsh or fish history file, and bash and zsh usually write theirs when they exit.</string>
+    <string name="history_unsupported">This host’s history can’t be read yet. Only bash, zsh and fish are supported.</string>
+    <string name="history_failed">Couldn’t load: %1$s</string>
+    <string name="history_copy">Copy</string>
+    <string name="history_summary">%1$s · %2$s</string>
+    <string name="history_just_now">Just now</string>
+    <string name="history_ran_once">Ran once</string>
+    <plurals name="history_runs">
+        <item quantity="one">Ran %1$d time</item>
+        <item quantity="other">Ran %1$d times</item>
+    </plurals>
+    <plurals name="history_minutes_ago">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="history_hours_ago">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="history_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+</resources>

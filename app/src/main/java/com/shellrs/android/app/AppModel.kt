@@ -12,6 +12,7 @@ import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.hosts.isSsh
+import com.shellrs.android.snippets.SnippetsModel
 import com.shellrs.android.status.StatusModel
 import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.terminal.TerminalSession
@@ -37,13 +38,27 @@ enum class AppTab {
     SETTINGS,
 }
 
-/** What shows beside a terminal on a wide window, one at a time, as the desktop's right sidebar. */
+/**
+ * The tools of a terminal, as the desktop's right sidebar has them and in its order: beside the
+ * terminal on a wide window, one at a time; on a narrow one from its 工具 menu, [docked] ones
+ * under it, half the screen, so what a tap types in shows above, the others over it.
+ */
 enum class SideTool(
-    /** Its width, in dp. */
+    /** What the desktop calls it in its settings (`sidebar_tools`), never changed once released. */
+    val key: String,
+    /** Its width beside a terminal, in dp. */
     val width: Float,
+    val docked: Boolean,
 ) {
-    FILES(AppLayout.FILES),
-    ASSISTANT(AppLayout.ASSISTANT),
+    SNIPPETS("snippets", AppLayout.FILES, docked = true),
+    HISTORY("history", AppLayout.FILES, docked = true),
+    FILES("files", AppLayout.FILES, docked = false),
+    ASSISTANT("assistant", AppLayout.ASSISTANT, docked = false),
+    ;
+
+    companion object {
+        fun of(key: String): SideTool? = entries.firstOrNull { it.key == key }
+    }
 }
 
 /** This device's own settings, not synced. */
@@ -74,6 +89,12 @@ interface LocalSettings {
 
     /** 批准方式, as the desktop writes it (`ask`, `approve_for_me`, `full_access`); null until chosen. */
     var assistantApproval: String?
+
+    /** 设置 › 侧栏功能: the tools' order, by [SideTool.key]; empty for the desktop's. */
+    var sideToolOrder: List<String>
+
+    /** 设置 › 侧栏功能: the tools not offered, by [SideTool.key]. */
+    var hiddenSideTools: Set<String>
 }
 
 /**
@@ -102,6 +123,9 @@ class AppModel(
     /** AI 助手: the model services and this device's choices. */
     val assistant = AssistantModel(core, hosts.store, settings, scope)
 
+    /** 命令片段, the desktop's and synced with it. */
+    val snippets = SnippetsModel(hosts.store)
+
     /** The ads, as on iOS: one per placement, after Google's consent form where the law asks for it. */
     val ads = AdsModel(adsService, scope)
 
@@ -120,6 +144,9 @@ class AppModel(
     /** 设置 › AI 助手, over the settings. */
     var showingAssistant by mutableStateOf(false)
 
+    /** 设置 › 侧栏功能, over the settings. */
+    var showingSideTools by mutableStateOf(false)
+
     /** The copy from shellrs.com updating itself; none from Google Play, nor in the tests. */
     var updates: AppUpdates? = null
 
@@ -129,6 +156,7 @@ class AppModel(
             sync.storeChanged()
             status.hostsChanged()
             assistant.reload()
+            snippets.reload()
         }
     }
 
@@ -181,13 +209,62 @@ class AppModel(
      */
     private var sideTools by mutableStateOf(emptyMap<ULong, SideTool>())
 
+    /** The tool each host showed last, for the sidebar to open on again. */
+    private var lastSideTools by mutableStateOf(emptyMap<ULong, SideTool>())
+
     /** What shows beside the terminal shown; none when nothing does. */
     var sideTool: SideTool?
         get() = shownSession?.let { sideTools[it.host.id] }
         set(value) {
             val host = shownSession?.host?.id ?: return
             sideTools = if (value == null) sideTools - host else sideTools + (host to value)
+            if (value != null) {
+                lastSideTools = lastSideTools + (host to value)
+            }
         }
+
+    private var toolOrder by mutableStateOf(settings.sideToolOrder)
+    private var hiddenTools by mutableStateOf(settings.hiddenSideTools)
+
+    /** Every tool in the order 设置 › 侧栏功能 gives them: the keys it keeps, unknown ones ignored, the rest after in the desktop's order. */
+    val orderedSideTools: List<SideTool>
+        get() = (toolOrder.mapNotNull(SideTool::of) + SideTool.entries).distinct()
+
+    /** The tools a terminal offers, in their order. */
+    val sideToolsShown: List<SideTool>
+        get() = orderedSideTools.filter { it.key !in hiddenTools }
+
+    fun isSideToolShown(tool: SideTool): Boolean = tool.key !in hiddenTools
+
+    /** Offers [tool] beside the terminals or not; one put away while beside a terminal goes. */
+    fun setSideToolShown(tool: SideTool, shown: Boolean) {
+        hiddenTools = if (shown) hiddenTools - tool.key else hiddenTools + tool.key
+        settings.hiddenSideTools = hiddenTools
+        if (!shown) {
+            sideTools = sideTools.filterValues { it != tool }
+        }
+    }
+
+    /** Moves [tool] to [index] among them all, as 设置 › 侧栏功能 orders them. */
+    fun moveSideTool(tool: SideTool, index: Int) {
+        val order = orderedSideTools.toMutableList()
+        order.remove(tool)
+        order.add(index.coerceIn(0, order.size), tool)
+        // The desktop's own order is no choice of the user's.
+        toolOrder = if (order == SideTool.entries) emptyList() else order.map { it.key }
+        settings.sideToolOrder = toolOrder
+    }
+
+    /** Whether 侧栏功能 is as it came: every tool, in the desktop's order. */
+    val sideToolsAreDefault: Boolean
+        get() = orderedSideTools == SideTool.entries && hiddenTools.isEmpty()
+
+    fun resetSideTools() {
+        toolOrder = emptyList()
+        hiddenTools = emptySet()
+        settings.sideToolOrder = toolOrder
+        settings.hiddenSideTools = hiddenTools
+    }
 
     /** Whether the files of the terminal shown are shown beside it. */
     var showsFiles: Boolean
@@ -256,13 +333,29 @@ class AppModel(
     private val toolInSight: SideTool?
         get() = sideTool?.takeIf { terminalShown }
 
+    /** The tool in sight that takes room beside the terminal: one docked under it takes none. */
+    private val toolBeside: SideTool?
+        get() = toolInSight?.takeIf { !sideToolDocked }
+
     /** Whether the sidebar is in sight: put away for the tool beside the terminal where there is no room for both. */
     val sidebarVisible: Boolean
-        get() = layout.showsSidebar(sidebarShown, toolInSight?.width)
+        get() = layout.showsSidebar(sidebarShown, toolBeside?.width)
 
-    /** Whether the tool beside the terminal takes the whole window: the two do not fit side by side. */
+    /** Whether a wide window has room for a tool beside the terminal: its bar has 侧栏 then, else a phone's 工具 menu. */
+    val sideToolsFitBeside: Boolean
+        get() = isWide && layout.fitsBesideTerminal(AppLayout.FILES)
+
+    /** Whether the tool shown is beside the terminal, with room for both. */
+    val sideToolBeside: Boolean
+        get() = toolInSight?.let { layout.fitsBesideTerminal(it.width) } ?: false
+
+    /** Whether the tool shown is under the terminal, as on a phone: no room beside it, and one of those that dock. */
+    val sideToolDocked: Boolean
+        get() = toolInSight?.let { it.docked && !layout.fitsBesideTerminal(it.width) } ?: false
+
+    /** Whether the tool beside the terminal takes the whole window: the two do not fit side by side, and it does not dock. */
     val sideToolCoversTerminal: Boolean
-        get() = toolInSight?.let { !layout.fitsBesideTerminal(it.width) } ?: false
+        get() = toolInSight?.let { !it.docked && !layout.fitsBesideTerminal(it.width) } ?: false
 
     /** Whether the files take the whole window: a terminal and its files do not fit side by side. */
     val filesCoverTerminal: Boolean
@@ -271,7 +364,7 @@ class AppModel(
     /** The sidebar, shown or put away. Shown where there is no room for it beside the tool shown, the tool goes. */
     fun setSidebarVisible(visible: Boolean) {
         // Making room for the tool is for now, not a change of mind.
-        val beside = toolInSight
+        val beside = toolBeside
         if (beside != null && !layout.fitsThreeColumns(beside.width)) {
             if (!visible) {
                 return
@@ -287,10 +380,28 @@ class AppModel(
     /** AI 助手 beside the terminal shown on a wide window. */
     fun toggleAssistant() = toggle(SideTool.ASSISTANT)
 
-    private fun toggle(tool: SideTool) {
+    /** [tool] beside the terminal shown on a wide window, or put away if it is the one there. */
+    fun toggle(tool: SideTool) {
         if (isWide && terminalShown) {
             show(tool, sideTool != tool)
         }
+    }
+
+    /**
+     * The terminal's 侧栏 button on a wide window: the sidebar put away, or shown on the tool its
+     * host showed last, else the first.
+     */
+    fun toggleSideTools() {
+        if (!isWide || !terminalShown) {
+            return
+        }
+        if (sideTool != null) {
+            sideTool = null
+            return
+        }
+        val shown = sideToolsShown
+        val last = shownSession?.let { lastSideTools[it.host.id] }
+        sideTool = last?.takeIf { it in shown } ?: shown.firstOrNull()
     }
 
     /** A terminal chosen is shown, even the one chosen already: over a narrow window's tabs, on a wide window's terminals' page. */

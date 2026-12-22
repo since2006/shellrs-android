@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 终端旁的工具，同电脑版的右侧栏 -->
+    <string name="tool_snippets">命令片段</string>
+    <string name="tool_history">历史命令</string>
+    <string name="tools">工具</string>
+    <string name="tools_side_panel">侧栏</string>
+    <string name="tools_refresh">刷新</string>
+    <string name="tools_reading">正在读取…</string>
+    <string name="tools_run">执行</string>
+    <string name="tools_insert">输入到终端</string>
+    <string name="tools_search">搜索</string>
+    <string name="tools_copied">已复制</string>
+
+    <!-- 设置 › 侧栏功能 -->
+    <string name="side_tools_title">侧栏功能</string>
+    <string name="side_tools_description">终端旁的工具：手机上在终端的「工具」菜单里，平板上在终端右侧的侧栏里，按这里的顺序排列。关掉的不显示。</string>
+    <string name="side_tools_reset">恢复默认</string>
+    <string name="side_tools_snippets">保存常用命令，点一下输入或执行。</string>
+    <string name="side_tools_history">主机上 bash、zsh 或 fish 的历史命令。</string>
+    <string name="side_tools_files">终端连接上的远程文件。</string>
+    <string name="side_tools_assistant">和模型对话，模型可以读取终端、在这台主机上执行命令。</string>
+
+    <!-- 命令片段 -->
+    <string name="snippets_search">搜索名称或命令</string>
+    <string name="snippets_new_snippet">新建片段</string>
+    <string name="snippets_new_category">新建分类</string>
+    <string name="snippets_new_subcategory">新建子分类</string>
+    <string name="snippets_rename_category">重命名分类</string>
+    <string name="snippets_delete_category">删除分类</string>
+    <string name="snippets_empty">还没有命令片段</string>
+    <string name="snippets_empty_description">把常用的命令存成片段，点一下就输入到当前终端。电脑版的片段开了云同步也会出现在这里。</string>
+    <string name="snippets_no_match">没有符合条件的片段</string>
+    <string name="snippets_runs_on_click">点击时自动执行</string>
+    <string name="snippets_copy">复制命令</string>
+    <string name="snippets_new_title">新建命令片段</string>
+    <string name="snippets_edit_title">编辑命令片段</string>
+    <string name="snippets_name_placeholder">例如 查看容器</string>
+    <string name="snippets_category">分类</string>
+    <string name="snippets_no_category">（无分类）</string>
+    <string name="snippets_command">命令</string>
+    <string name="snippets_command_placeholder">例如 docker ps -a</string>
+    <string name="snippets_command_description">可以有多行。</string>
+    <string name="snippets_run_on_click">点击时自动执行</string>
+    <string name="snippets_run_on_click_description">启用后将自动执行命令，否则只将内容填入终端</string>
+    <string name="snippets_category_new_title">新建分类</string>
+    <string name="snippets_category_rename_title">重命名分类</string>
+    <string name="snippets_category_name_placeholder">例如 Docker</string>
+    <string name="snippets_category_parent">上级分类</string>
+    <string name="snippets_category_top_level">（顶层）</string>
+    <string name="snippets_delete_snippet_message">删除后，同步的其他设备上也会删除。</string>
+    <plurals name="snippets_delete_category_message">
+        <item quantity="other">分类里的子分类和 %1$d 个片段会一起删除，同步的其他设备上也会删除。</item>
+    </plurals>
+    <string name="snippets_delete_empty_category_message">同步的其他设备上也会删除。</string>
+
+    <!-- 历史命令 -->
+    <string name="history_search">搜索命令</string>
+    <string name="history_pick_file">选择读取哪个历史文件</string>
+    <string name="history_truncated">历史文件太长，只读了最后 %1$d KB。</string>
+    <string name="history_note_bash">这个终端里执行的命令，bash 退出后才会出现在这里。</string>
+    <string name="history_note_zsh">这个终端里执行的命令，zsh 退出后才会出现在这里；开了 SHARE_HISTORY 或 INC_APPEND_HISTORY 时（oh-my-zsh 默认开），刷新就能看到。</string>
+    <string name="history_empty">没有历史命令</string>
+    <string name="history_no_match">没有符合条件的命令</string>
+    <string name="history_not_connected">终端没有连接。连接后这里显示主机上的历史命令。</string>
+    <string name="history_missing">这台主机上还没有历史命令：没有找到 bash、zsh 或 fish 的历史文件。bash 和 zsh 一般在退出时才写入。</string>
+    <string name="history_unsupported">暂不支持读取这台主机的历史命令，只支持 bash、zsh 和 fish。</string>
+    <string name="history_failed">读取失败：%1$s</string>
+    <string name="history_copy">复制</string>
+    <string name="history_summary">%1$s · %2$s</string>
+    <string name="history_just_now">刚刚</string>
+    <string name="history_ran_once">执行 1 次</string>
+    <plurals name="history_runs">
+        <item quantity="other">执行 %1$d 次</item>
+    </plurals>
+    <plurals name="history_minutes_ago">
+        <item quantity="other">%1$d 分钟前</item>
+    </plurals>
+    <plurals name="history_hours_ago">
+        <item quantity="other">%1$d 小时前</item>
+    </plurals>
+    <plurals name="history_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+</resources>

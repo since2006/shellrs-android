@@ -343,6 +343,87 @@ class WideLayoutTest {
         assertNull(model.shownSession)
     }
 
+    /**
+     * The terminal's 侧栏 button on a wide window: the sidebar of tools opens on the one its host
+     * showed last, else the first offered, as the desktop's right sidebar.
+     */
+    @Test
+    fun theSidebarButtonOpensOnTheToolLastShown() = TestMain.run {
+        model.updateLayout(WIDE)
+        val a = open("a")[0]
+        assertTrue(model.sideToolsFitBeside)
+        model.toggleSideTools()
+        assertEquals(SideTool.SNIPPETS, model.sideTool)
+        assertTrue(model.sideToolBeside)
+        model.sideTool = SideTool.HISTORY
+        model.toggleSideTools()
+        assertNull(model.sideTool)
+        model.toggleSideTools()
+        assertEquals(SideTool.HISTORY, model.sideTool)
+
+        // Another host's opens on the first; the first host's on what it had.
+        val b = open("b")[1]
+        model.toggleSideTools()
+        assertEquals(SideTool.SNIPPETS, model.sideTool)
+        model.shownSession = a
+        assertEquals(SideTool.HISTORY, model.sideTool)
+
+        // A tool no longer offered goes from beside the terminals, and is not opened on again.
+        model.setSideToolShown(SideTool.HISTORY, false)
+        assertNull(model.sideTool)
+        model.toggleSideTools()
+        assertEquals(SideTool.SNIPPETS, model.sideTool)
+        model.toggleSideTools()
+        for (tool in SideTool.entries) {
+            model.setSideToolShown(tool, false)
+        }
+        model.toggleSideTools()
+        assertNull(model.sideTool)
+        model.resetSideTools()
+        // Hidden, it went from beside the other host's terminal too.
+        model.shownSession = b
+        assertNull(model.sideTool)
+
+        // A narrow window has no sidebar to open: its terminal has a 工具 menu instead.
+        model.updateLayout(AppLayout.COMPACT)
+        model.toggleSideTools()
+        assertNull(model.sideTool)
+    }
+
+    /** Where there is no room beside the terminal, 命令片段 and 历史命令 go under it, the others over it. */
+    @Test
+    fun withoutRoomBesideTheTerminalSomeToolsGoUnderIt() = TestMain.run {
+        model.updateLayout(WIDE)
+        open("a")
+        model.sideTool = SideTool.SNIPPETS
+        assertTrue(model.sideToolBeside)
+        assertFalse(model.sideToolDocked)
+        assertFalse(model.sideToolCoversTerminal)
+        // Beside it, it takes room the sidebar wanted where there is not enough for three.
+        val folded = AppLayout(900f, 700f)
+        model.updateLayout(folded)
+        assertFalse(model.sidebarVisible)
+
+        // Room beside the terminal for the files, not for AI 助手 (400 + 360 + 1).
+        model.updateLayout(AppLayout(740f, 900f))
+        model.sideTool = SideTool.ASSISTANT
+        assertTrue(model.sideToolCoversTerminal)
+        model.sideTool = SideTool.HISTORY
+        assertTrue(model.sideToolBeside)
+
+        // Room for none: under the terminal, and the sidebar stays.
+        model.updateLayout(AppLayout(700f, 900f))
+        assertTrue(model.isWide)
+        assertFalse(model.sideToolsFitBeside)
+        assertTrue(model.sideToolDocked)
+        assertFalse(model.sideToolBeside)
+        assertFalse(model.sideToolCoversTerminal)
+        assertTrue(model.sidebarVisible)
+        model.sideTool = SideTool.FILES
+        assertTrue(model.sideToolCoversTerminal)
+        assertFalse(model.sideToolDocked)
+    }
+
     companion object {
         /** A tablet on its side: room for the sidebar, a terminal and its files. */
         val WIDE = AppLayout(1280f, 800f)

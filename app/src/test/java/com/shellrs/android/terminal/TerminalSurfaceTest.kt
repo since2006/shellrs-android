@@ -80,6 +80,22 @@ class TerminalSurfaceTest {
         assertTrue(typed.isEmpty())
     }
 
+    /** 命令片段 that run on a tap: the command replaces what was typed and Enter follows; several lines run one by one. */
+    @Test
+    fun aCommandThatRunsIsFollowedByEnter() {
+        val typed = mutableListOf<String>()
+        surface.onInput = { typed += String(it) }
+        assertNull(surface.insertCommand("df -h", run = true))
+        assertEquals("\u0005\u0015df -h\r", typed.joinToString(""))
+        typed.clear()
+        assertNull(surface.insertCommand("cd /tmp\nls", run = true))
+        assertEquals("\u0005\u0015cd /tmp\rls\r", typed.joinToString(""))
+        typed.clear()
+        surface.feed("\u001b[?1049h".toByteArray())
+        assertEquals(TerminalSurface.InsertProblem.FULL_SCREEN, surface.insertCommand("ls", run = true))
+        assertTrue(typed.isEmpty())
+    }
+
     @Test
     fun turningTheScreenKeepsLinesWithWideCharactersApart() {
         surface.screen.updateSize(54, 20, 9, 18)

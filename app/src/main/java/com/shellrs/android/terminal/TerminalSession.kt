@@ -10,10 +10,12 @@ import com.shellrs.android.assistant.ChatModel
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.files.FilesModel
+import com.shellrs.android.history.HistoryModel
 import com.shellrs.core.Connection
 import com.shellrs.core.ConnectionEvent
 import com.shellrs.core.Core
 import com.shellrs.core.Host
+import com.shellrs.core.HostStore
 import com.shellrs.core.Prompt
 import com.shellrs.core.PromptReply
 import com.shellrs.core.SshException
@@ -65,6 +67,10 @@ class TerminalSession(
 
     /** AI 助手 beside this terminal, once asked for. */
     var assistant by mutableStateOf<ChatModel?>(null)
+        private set
+
+    /** 历史命令 beside this terminal, once asked for. */
+    var history by mutableStateOf<HistoryModel?>(null)
         private set
 
     /** What to do when the user closes the terminal from its own keys. */
@@ -152,6 +158,34 @@ class TerminalSession(
         ?: ChatModel(app, core, host, savedHost, surface, { connection.takeIf { state == State.Connected } }, scope)
             .also { assistant = it }
 
+    /** 历史命令 beside this terminal: its host's history, read on the terminal's connection. */
+    fun openHistory(store: HostStore): HistoryModel = history
+        ?: HistoryModel(host, store, ::exec, scope).also { history = it }
+
+    /**
+     * Runs [command] on a channel of the terminal's connection, beside the shell, as the desktop's
+     * right sidebar does: its output. Fails while the terminal is not connected.
+     */
+    suspend fun exec(command: String): ByteArray {
+        val connection = connection.takeIf { state == State.Connected } ?: throw SshException.NotConnected()
+        return connection.exec(command).stdout
+    }
+
+    /**
+     * Puts [command] on the shell's line in place of what is typed there, and with [run] runs it,
+     * as a tap in 命令片段 or 历史命令 does; why not, in words, when it cannot.
+     */
+    fun enterCommand(command: String, run: Boolean): String? {
+        if (state != State.Connected) {
+            return Words.get(R.string.terminal_command_not_connected)
+        }
+        return when (surface.insertCommand(command, run)) {
+            TerminalSurface.InsertProblem.FULL_SCREEN -> Words.get(R.string.terminal_command_full_screen)
+            TerminalSurface.InsertProblem.MULTILINE -> Words.get(R.string.terminal_command_multiline)
+            null -> null
+        }
+    }
+
     fun answer(reply: PromptReply) {
         val prompt = prompt ?: return
         this.prompt = null
@@ -190,6 +224,7 @@ class TerminalSession(
         state = State.Connected
         files?.terminalConnected()
         assistant?.terminalConnected()
+        history?.terminalConnected()
         // The screen may have changed while the shell started.
         resize(surface.size)
         pump(terminal, attempt)

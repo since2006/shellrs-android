@@ -34,4 +34,7 @@
     <string name="prompt_passphrase_field">Passphrase</string>
     <string name="prompt_passphrase_for">Enter the passphrase for %1$s</string>
     <string name="prompt_passphrase_rejected">The saved passphrase doesn’t unlock %1$s. Enter it again</string>
+    <string name="terminal_command_not_connected">The terminal isn’t connected</string>
+    <string name="terminal_command_full_screen">A full-screen program is running in the terminal. Quit it first</string>
+    <string name="terminal_command_multiline">This is a multi-line command, which this terminal can only run directly</string>
 </resources>

@@ -59,6 +59,8 @@ class MemorySettings : LocalSettings {
     override var assistantProvider: String? = null
     override var assistantModel: String? = null
     override var assistantApproval: String? = null
+    override var sideToolOrder = emptyList<String>()
+    override var hiddenSideTools = emptySet<String>()
 }
 
 /**
@@ -204,7 +206,10 @@ class TestWords(folder: String, private val locale: Locale) : WordSource {
             nameCache.getOrPut(type) { type.fields.associate { it.getInt(null) to it.name } }
         }
 
-        private fun unescape(text: String): String =
-            text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n").replace("\\@", "@")
+        /** As Android reads a string: spaces at either end dropped unless the whole is in double quotes, then the escapes. */
+        private fun unescape(text: String): String {
+            val kept = if (text.length >= 2 && text.startsWith("\"") && text.endsWith("\"")) text.substring(1, text.length - 1) else text.trim()
+            return kept.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n").replace("\\@", "@")
+        }
     }
 }

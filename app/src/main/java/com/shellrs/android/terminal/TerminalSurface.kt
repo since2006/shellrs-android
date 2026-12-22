@@ -89,20 +89,24 @@ class TerminalSurface : TerminalSessionClient {
     enum class InsertProblem { FULL_SCREEN, MULTILINE }
 
     /**
-     * Puts [command] on the shell's line for the user to run, in place of what was typed there
-     * (Ctrl+E, Ctrl+U), as the desktop's 插入终端 does: not over a full-screen program, and not a
-     * command of several lines unless the program takes a paste whole. Null when it went in.
+     * Puts [command] on the shell's line in place of what was typed there (Ctrl+E, Ctrl+U), and
+     * with [run] presses Enter, as the desktop's 插入终端, 命令片段 and 历史命令 do: not over a
+     * full-screen program, and not a command of several lines left on the line unless the program
+     * takes a paste whole (without one, its first line break would run it). Null when it went in.
      */
-    fun insertCommand(command: String): InsertProblem? {
+    fun insertCommand(command: String, run: Boolean = false): InsertProblem? {
         val emulator = screen.emulator
         if (emulator.isAlternateBufferActive) {
             return InsertProblem.FULL_SCREEN
         }
-        if (command.contains('\n') && !emulator.isBracketedPasteMode) {
+        if (!run && command.contains('\n') && !emulator.isBracketedPasteMode) {
             return InsertProblem.MULTILINE
         }
         screen.write("\u0005\u0015")
         paste(command)
+        if (run) {
+            screen.write("\r")
+        }
         return null
     }
 

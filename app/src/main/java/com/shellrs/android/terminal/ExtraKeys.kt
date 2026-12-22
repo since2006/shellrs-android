@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.termux.terminal.KeyHandler
 import com.termux.view.TerminalView
@@ -74,10 +80,10 @@ private val keys: List<ExtraKey> = listOf(
 /**
  * The keys a phone's keyboard lacks, in a row above it: esc, ctrl, tab, a few symbols, the arrows
  * (repeating while held) and F1–F10. A hardware keyboard has them all, and the view takes those
- * itself.
+ * itself. First, with [onSnippets], a key for 命令片段, what is typed most after the keys.
  */
 @Composable
-fun ExtraKeys(screen: Screen, state: ExtraKeysState, modifier: Modifier = Modifier) {
+fun ExtraKeys(screen: Screen, state: ExtraKeysState, modifier: Modifier = Modifier, onSnippets: (() -> Unit)? = null) {
     Row(
         modifier
             .fillMaxWidth()
@@ -85,6 +91,20 @@ fun ExtraKeys(screen: Screen, state: ExtraKeysState, modifier: Modifier = Modifi
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 4.dp, vertical = 4.dp),
     ) {
+        if (onSnippets != null) {
+            Box(
+                Modifier
+                    .padding(horizontal = 2.dp)
+                    .height(36.dp)
+                    .widthIn(min = 44.dp)
+                    .background(Color(0xFF3A3A3C), RoundedCornerShape(6.dp))
+                    .clickable(onClick = onSnippets)
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.Code, contentDescription = stringResource(R.string.tool_snippets), tint = Color.White)
+            }
+        }
         for (key in keys) {
             KeyCap(key, highlighted = key == ExtraKey.Ctrl && state.ctrl) { send(key, screen, state) }
         }
@@ -151,12 +171,13 @@ private fun KeyCap(key: ExtraKey, highlighted: Boolean, onPress: () -> Unit) {
 
 /**
  * What Termux's view asks of the app: the sticky ctrl, the keyboard on a tap, and pinching for the
- * text size.
+ * text size. [onTap] hears of the tap too.
  */
 class ViewClient(
     private val view: () -> TerminalView?,
     private val keys: ExtraKeysState,
     private val model: AppModel,
+    private val onTap: () -> Unit = {},
 ) : TerminalViewClient {
     override fun onScale(scale: Float): Float {
         // A step a point at a time, as Termux does: the factor starts over after each.
@@ -174,6 +195,7 @@ class ViewClient(
     }
 
     override fun onSingleTapUp(e: MotionEvent) {
+        onTap()
         val view = view() ?: return
         // Typed into AI 助手 beside it a moment ago, the keys come back here.
         view.requestFocus()

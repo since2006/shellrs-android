@@ -38,4 +38,7 @@
     <string name="prompt_passphrase_field">口令</string>
     <string name="prompt_passphrase_for">请输入 %1$s 的口令</string>
     <string name="prompt_passphrase_rejected">已保存的口令无法解开 %1$s，请重新输入</string>
+    <string name="terminal_command_not_connected">终端没有连接</string>
+    <string name="terminal_command_full_screen">终端里正在运行全屏程序，先退出它</string>
+    <string name="terminal_command_multiline">这是一条多行命令，在这个终端里只能直接执行</string>
 </resources>
