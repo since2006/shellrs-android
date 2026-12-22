@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import com.shellrs.android.R
 import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
-import com.shellrs.android.describe.process
 import com.shellrs.android.status.ProcessOrder
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.core.HostProcess
@@ -15,8 +14,6 @@ import com.shellrs.core.ProcessReader
 import com.shellrs.core.ProcessReading
 import com.shellrs.core.SshException
 import com.shellrs.core.commandLineCommand
-import com.shellrs.core.endProcessCommand
-import com.shellrs.core.endProcessRefusal
 import com.shellrs.core.parseCommandLine
 import com.shellrs.core.processesCommand
 import kotlinx.coroutines.CoroutineScope
@@ -157,19 +154,14 @@ class ProcessesModel(
 
     /** Sends [process] SIGTERM, or SIGKILL with [force]; [onDone] once it was sent. */
     fun end(process: HostProcess, force: Boolean, onDone: () -> Unit = {}) {
-        val pid = process.pid.toString()
         scope.launch {
-            val why = try {
-                endProcessRefusal(exec(endProcessCommand(process.pid, force)))?.let(Describe::process)
-            } catch (e: SshException) {
-                Describe.ssh(e)
-            }
-            if (why == null) {
-                notice = Words.get(if (force) R.string.processes_killed else R.string.processes_ended, process.name, pid)
-                onDone()
-            } else {
-                problem = Words.get(R.string.processes_end_failed, process.name, pid, why)
-            }
+            endProcess(exec, process.pid, process.name, force).fold(
+                onSuccess = {
+                    notice = it
+                    onDone()
+                },
+                onFailure = { problem = it.message },
+            )
             // One just told to end takes a moment to go.
             wake.trySend(1.seconds)
         }

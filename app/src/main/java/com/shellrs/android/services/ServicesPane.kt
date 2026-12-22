@@ -40,7 +40,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,8 +65,8 @@ import com.shellrs.android.status.StatusFormat
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.android.tools.DetailField
 import com.shellrs.android.tools.DetailsDialog
-import com.shellrs.android.tools.Printed
-import com.shellrs.android.tools.Reading
+import com.shellrs.android.tools.PrintedLog
+import com.shellrs.android.tools.ReadDetails
 import com.shellrs.android.tools.RefreshButton
 import com.shellrs.android.tools.Said
 import com.shellrs.android.tools.StateTag
@@ -312,19 +311,10 @@ private fun ServiceDetails(
             Tab(tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.services_tab_journal)) })
         }
         if (tab == 0) {
-            Read(status) { StatusFields(it) }
+            ReadDetails(status) { StatusFields(it) }
         } else {
-            Read(journal) { Journal(it) }
+            ReadDetails(journal) { PrintedLog(it) }
         }
-    }
-}
-
-/** What was [read] in full, why it could not be, or that it is on its way. */
-@Composable
-private fun <T> Read(read: Result<T>?, content: @Composable (T) -> Unit) {
-    when {
-        read == null -> Reading()
-        else -> read.fold(onSuccess = { content(it) }, onFailure = { ToolNote(it.message.orEmpty()) })
     }
 }
 
@@ -345,16 +335,4 @@ private fun StatusFields(status: ServiceStatus) {
         DetailField(stringResource(R.string.services_field_stopped), status.stopped?.takeIf { service.kind != ServiceKind.RUNNING } ?: "—")
         DetailField(stringResource(R.string.services_field_unit_file), status.path ?: "—")
     }
-}
-
-/** The journal, shown from its newest lines, the last. */
-@Composable
-private fun Journal(text: String) {
-    val scroll = rememberScrollState()
-    LaunchedEffect(text) {
-        // Once laid out: before that there is nowhere to scroll to.
-        withFrameNanos {}
-        scroll.scrollTo(scroll.maxValue)
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(12.dp)) { Printed(text) }
 }

@@ -61,7 +61,7 @@ class MemorySettings : LocalSettings {
     override var assistantModel: String? = null
     override var assistantApproval: String? = null
     override var sideToolOrder = emptyList<String>()
-    override var hiddenSideTools = emptySet<String>()
+    override var hiddenSideTools: Set<String>? = null
 }
 
 /**

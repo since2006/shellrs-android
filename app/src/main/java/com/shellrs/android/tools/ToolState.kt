@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
@@ -32,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -175,6 +178,27 @@ fun Printed(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** A thing's details or its log, [read] in full, why it could not be, or that it is on its way. */
+@Composable
+fun <T> ReadDetails(read: Result<T>?, content: @Composable (T) -> Unit) {
+    when {
+        read == null -> Reading()
+        else -> read.fold(onSuccess = { content(it) }, onFailure = { ToolNote(it.message.orEmpty()) })
+    }
+}
+
+/** A log, shown from its newest lines, the last. */
+@Composable
+fun PrintedLog(text: String) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(text) {
+        // Once laid out: before that there is nowhere to scroll to.
+        withFrameNanos {}
+        scroll.scrollTo(scroll.maxValue)
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(12.dp)) { Printed(text) }
+}
+
 /** The details of one thing of a tool's list, over the whole window: what can be done to it along the bottom. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -183,7 +207,7 @@ fun DetailsDialog(
     subtitle: String,
     onClose: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
-    commands: @Composable () -> Unit,
+    commands: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(

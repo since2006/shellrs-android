@@ -360,16 +360,16 @@ fun FlipButton(showsBack: Boolean, onToggle: () -> Unit, hint: String, front: @C
     }
 }
 
-/** A share as a thin bar, filled in the colour of how full it is. */
+/** A share as a thin bar, filled in the colour of how full it is, or in [fill] where being full is no worry. */
 @Composable
-fun ThinMeter(percent: Double?, modifier: Modifier = Modifier, height: Dp = 6.dp) {
+fun ThinMeter(percent: Double?, modifier: Modifier = Modifier, height: Dp = 6.dp, fill: Color? = null) {
     val share by animateFloatAsState(
         ((percent ?: 0.0) / 100).coerceIn(0.0, 1.0).toFloat(),
         tween(500, easing = FastOutSlowInEasing),
         label = "meter",
     )
     val track = StatusColors.track()
-    val color = StatusColors.of(Severity.of(percent))
+    val color = fill ?: StatusColors.of(Severity.of(percent))
     Canvas(modifier.fillMaxWidth().height(height).clearAndSetSemantics {}) {
         val radius = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = radius)

@@ -208,7 +208,7 @@ class PrefsSettings(context: Context) : LocalSettings {
         get() = preferences.getString("sideToolOrder", null)?.split(',')?.filter { it.isNotEmpty() } ?: emptyList()
         set(value) = preferences.edit { putString("sideToolOrder", value.joinToString(",")) }
 
-    override var hiddenSideTools: Set<String>
-        get() = preferences.getStringSet("hiddenSideTools", null)?.toSet() ?: emptySet()
-        set(value) = preferences.edit { putStringSet("hiddenSideTools", value.toSet()) }
+    override var hiddenSideTools: Set<String>?
+        get() = preferences.getStringSet("hiddenSideTools", null)?.toSet()
+        set(value) = preferences.edit { putStringSet("hiddenSideTools", value?.toSet()) }
 }

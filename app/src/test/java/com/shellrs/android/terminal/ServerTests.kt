@@ -8,6 +8,7 @@ import com.shellrs.android.assistant.AssistantModel
 import com.shellrs.android.assistant.ChatModel
 import com.shellrs.android.assistant.FakeModelService
 import com.shellrs.android.assistant.input
+import com.shellrs.android.docker.Containers
 import com.shellrs.android.draft
 import com.shellrs.android.files.FilesModel
 import com.shellrs.android.files.PickedFile
@@ -26,6 +27,7 @@ import com.shellrs.core.AiProviderDraft
 import com.shellrs.core.AssistantCall
 import com.shellrs.core.CallStatus
 import com.shellrs.core.ConnectionEvent
+import com.shellrs.core.ContainerCommand
 import com.shellrs.core.CredentialDraft
 import com.shellrs.core.CredentialKind
 import com.shellrs.core.HostAuth
@@ -38,6 +40,8 @@ import com.shellrs.core.ProxyKind
 import com.shellrs.core.SecretChange
 import com.shellrs.core.ServiceCommand
 import com.shellrs.core.ServiceKind
+import com.shellrs.core.SocketOwners
+import com.shellrs.core.SocketRole
 import com.shellrs.core.StatusReader
 import com.shellrs.core.TransferChoice
 import com.shellrs.core.TransferQuestionKind
@@ -56,6 +60,7 @@ import org.junit.Test
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -649,7 +654,59 @@ class ServerTests {
         assertNotNull(monitor.disks)
         assertEquals("services only where there is systemd", has("systemctl"), monitor.failedUnits != null)
         monitoring.cancel()
+
+        val connections = session.openConnections()
+        connections.read()
+        waitUntil("sockets read") { !connections.reading }
+        assertNull(connections.unread)
+        val ssh = connections.read!!.sockets.first { it.role == SocketRole.LISTENING && it.local.endsWith(":22") }
+        // Without `ss` the kernel's own tables say who owns a socket, not what holds it.
+        assertEquals(if (has("ss")) SocketOwners.ALL else SocketOwners.NONE, connections.read!!.owners)
+        if (has("ss")) assertTrue("$ssh", ssh.processes.any { "ssh" in it.name })
+        assertTrue(connections.read!!.sockets.any { it.role == SocketRole.INBOUND })
+
+        dockerAndGpu(session)
         session.disconnect()
+    }
+
+    /** Docker and GPU/NPU with neither on the host, then with stand-ins for `docker` and `nvidia-smi`, gone after. */
+    private suspend fun CoroutineScope.dockerAndGpu(session: TerminalSession) {
+        val programs = listOf("docker", "nvidia-smi")
+        for (program in programs) {
+            assertTrue("a test host without $program", session.exec("command -v $program || true").isEmpty())
+        }
+        val docker = session.openDocker()
+        docker.read()
+        waitUntil("no Docker") { !docker.reading }
+        assertEquals(ToolProblem.Missing, docker.unread)
+        val gpu = session.openGpu()
+        val none = launch { gpu.watch() }
+        waitUntil("no GPU") { gpu.unread == ToolProblem.Missing }
+        none.cancel()
+
+        try {
+            session.exec("cat > /usr/bin/docker <<'END'\n${StandIns.DOCKER}\nEND\nchmod +x /usr/bin/docker; echo running > /tmp/shellrs-docker")
+            session.exec("cat > /usr/bin/nvidia-smi <<'END'\n${StandIns.NVIDIA_SMI}\nEND\nchmod +x /usr/bin/nvidia-smi")
+            docker.read()
+            waitUntil("Docker read") { !docker.reading }
+            assertNull(docker.unread)
+            val web = docker.read!!.standalone.single()
+            assertTrue(web.up)
+            assertEquals("one\ntwo", docker.logs(web.id).getOrThrow())
+            // It takes twelve seconds, longer than a reading may.
+            docker.control(Containers(web), ContainerCommand.STOP)
+            waitUntil("stopped", 30_000) { docker.notice != null || docker.problem != null }
+            assertNull(docker.problem)
+            waitUntil("read again") { !docker.reading && docker.container(web.id)?.up == false }
+
+            val watching = launch { gpu.watch() }
+            waitUntil("a GPU") { gpu.read != null }
+            assertEquals("NVIDIA H100", gpu.read!!.model)
+            assertNull(gpu.unread)
+            watching.cancel()
+        } finally {
+            session.exec("rm -f /usr/bin/docker /usr/bin/nvidia-smi /tmp/shellrs-docker")
+        }
     }
 
     private suspend fun passwordSession(): TerminalSession {
@@ -710,4 +767,26 @@ object TestServer {
         val port = value.substring(colon + 1).toIntOrNull() ?: return null
         return if (colon > 0) Endpoint(value.substring(0, colon), port) else null
     }
+}
+
+/** Stand-ins for programs the test hosts do not have. */
+private object StandIns {
+    /** A `docker` with one container, that takes twelve seconds to stop. */
+    val DOCKER = """
+        #!/bin/sh
+        case "${'$'}1 ${'$'}2" in
+          "version "*) echo 26.0.0;;
+          "ps "*) printf '{"ID":"aaa111","Image":"nginx","Labels":"","Names":"web","State":"%s"}\n' "${'$'}(cat /tmp/shellrs-docker)";;
+          "logs "*) echo one; echo two;;
+          "stop "*) sleep 12; echo exited > /tmp/shellrs-docker; echo aaa111;;
+        esac
+    """.trimIndent()
+
+    /** An `nvidia-smi` with one GPU and nothing computing on it. */
+    val NVIDIA_SMI = """
+        #!/bin/sh
+        case "${'$'}1" in
+          --query-gpu*) echo "0, GPU-aaa, NVIDIA H100, 00000000:1B:00.0, 550.54, P0, 97, 62668, 81559, 65, 512.3, 700.00, [N/A], 0";;
+        esac
+    """.trimIndent()
 }

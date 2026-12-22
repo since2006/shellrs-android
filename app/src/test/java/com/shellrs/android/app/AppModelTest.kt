@@ -108,30 +108,45 @@ class AppModelTest {
     /** 设置 › 侧栏功能: the desktop's tools in its order at first; what is changed kept on this device. */
     @Test
     fun theSideToolsOrderAndWhichAreShownAreKept() = TestMain.run {
-        val added = listOf(SideTool.TMUX, SideTool.SERVICES, SideTool.PROCESSES, SideTool.MONITOR)
+        val added = listOf(
+            SideTool.TMUX,
+            SideTool.DOCKER,
+            SideTool.SERVICES,
+            SideTool.PROCESSES,
+            SideTool.CONNECTIONS,
+            SideTool.MONITOR,
+        )
         val all = listOf(SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES, SideTool.ASSISTANT) + added
         assertEquals(all, model.sideToolsShown)
         assertTrue(model.sideToolsAreDefault)
+        // Few hosts have a GPU: it is there to turn on.
+        assertEquals(all + SideTool.GPU, model.orderedSideTools)
+        model.setSideToolShown(SideTool.GPU, true)
+        assertFalse(model.sideToolsAreDefault)
+        assertTrue(AppModel(test.core, settings, test.scope, test.files, "Test").isSideToolShown(SideTool.GPU))
+        model.setSideToolShown(SideTool.GPU, false)
+        assertTrue(model.sideToolsAreDefault)
+        assertNull("as it came is no choice kept", settings.hiddenSideTools)
 
         model.moveSideTool(SideTool.ASSISTANT, 0)
         model.setSideToolShown(SideTool.HISTORY, false)
         assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.FILES) + added, model.sideToolsShown)
         assertFalse(model.sideToolsAreDefault)
         val again = AppModel(test.core, settings, test.scope, test.files, "Test")
-        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES) + added, again.orderedSideTools)
+        assertEquals(listOf(SideTool.ASSISTANT, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.FILES) + added + SideTool.GPU, again.orderedSideTools)
         assertFalse(again.isSideToolShown(SideTool.HISTORY))
 
         // Moved back where it was, the order is the desktop's again, not a choice kept.
         model.moveSideTool(SideTool.ASSISTANT, 3)
         assertEquals(emptyList<String>(), settings.sideToolOrder)
         // A key this version does not know, from a later one, is passed over.
-        settings.sideToolOrder = listOf("docker", "files")
+        settings.sideToolOrder = listOf("kubernetes", "files")
         assertEquals(
-            listOf(SideTool.FILES, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.ASSISTANT) + added,
+            listOf(SideTool.FILES, SideTool.SNIPPETS, SideTool.HISTORY, SideTool.ASSISTANT) + added + SideTool.GPU,
             AppModel(test.core, settings, test.scope, test.files, "Test").orderedSideTools,
         )
         model.resetSideTools()
         assertTrue(model.sideToolsAreDefault)
-        assertEquals(emptySet<String>(), settings.hiddenSideTools)
+        assertNull(settings.hiddenSideTools)
     }
 }

@@ -14,6 +14,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.DialogBars
 import com.shellrs.android.app.SideTool
+import com.shellrs.android.connections.ConnectionsPane
+import com.shellrs.android.docker.DockerPane
+import com.shellrs.android.gpu.GpuPane
 import com.shellrs.android.history.HistoryPane
 import com.shellrs.android.processes.ProcessesPane
 import com.shellrs.android.services.ServicesPane
@@ -32,9 +35,12 @@ fun toolEnabled(session: TerminalSession, tool: SideTool): Boolean = when (tool)
     SideTool.FILES -> session.files != null || !session.isClosed
     SideTool.ASSISTANT -> session.assistant != null || !session.isClosed
     SideTool.TMUX -> session.tmux != null || !session.isClosed
+    SideTool.DOCKER -> session.docker != null || !session.isClosed
     SideTool.SERVICES -> session.services != null || !session.isClosed
     SideTool.PROCESSES -> session.processes != null || !session.isClosed
+    SideTool.CONNECTIONS -> session.connections != null || !session.isClosed
     SideTool.MONITOR -> session.monitor != null || !session.isClosed
+    SideTool.GPU -> session.gpu != null || !session.isClosed
 }
 
 /**
@@ -65,9 +71,12 @@ private fun Tool(model: AppModel, session: TerminalSession, tool: SideTool, plac
         SideTool.SNIPPETS -> SnippetsPane(model, session, place, onClose)
         SideTool.HISTORY -> HistoryPane(model, session, place, onClose)
         SideTool.TMUX -> TmuxPane(session, place, onClose)
+        SideTool.DOCKER -> DockerPane(session, place, onClose)
         SideTool.SERVICES -> ServicesPane(session, place, onClose)
         SideTool.PROCESSES -> ProcessesPane(session, place, onClose)
+        SideTool.CONNECTIONS -> ConnectionsPane(session, place, onClose)
         SideTool.MONITOR -> MonitorPane(session, place, onClose)
+        SideTool.GPU -> GpuPane(session, place, onClose)
         // Their own pages.
         SideTool.FILES, SideTool.ASSISTANT -> {}
     }

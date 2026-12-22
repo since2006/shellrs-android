@@ -421,7 +421,7 @@ class WideLayoutTest {
         assertTrue(model.sidebarVisible)
         model.sideTool = SideTool.TMUX
         assertTrue(model.sideToolDocked)
-        for (tool in listOf(SideTool.FILES, SideTool.SERVICES, SideTool.PROCESSES, SideTool.MONITOR)) {
+        for (tool in SideTool.entries - setOf(SideTool.SNIPPETS, SideTool.HISTORY, SideTool.TMUX, SideTool.ASSISTANT)) {
             model.sideTool = tool
             assertTrue("$tool", model.sideToolCoversTerminal)
             assertFalse("$tool", model.sideToolDocked)

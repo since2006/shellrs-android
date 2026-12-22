@@ -23,15 +23,21 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Lan
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,9 +64,12 @@ fun SideTool.icon(shown: Boolean): ImageVector = when (this) {
     SideTool.FILES -> if (shown) Icons.Filled.Folder else Icons.Outlined.Folder
     SideTool.ASSISTANT -> if (shown) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome
     SideTool.TMUX -> if (shown) Icons.Filled.GridView else Icons.Outlined.GridView
+    SideTool.DOCKER -> if (shown) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2
     SideTool.SERVICES -> if (shown) Icons.Filled.Dns else Icons.Outlined.Dns
     SideTool.PROCESSES -> if (shown) Icons.AutoMirrored.Filled.ListAlt else Icons.AutoMirrored.Outlined.ListAlt
+    SideTool.CONNECTIONS -> if (shown) Icons.Filled.Lan else Icons.Outlined.Lan
     SideTool.MONITOR -> if (shown) Icons.Filled.MonitorHeart else Icons.Outlined.MonitorHeart
+    SideTool.GPU -> if (shown) Icons.Filled.Memory else Icons.Outlined.Memory
 }
 
 /** The tool's name, the desktop's. */
@@ -72,9 +81,12 @@ val SideTool.label: Int
         SideTool.FILES -> R.string.files_title
         SideTool.ASSISTANT -> R.string.assistant_title
         SideTool.TMUX -> R.string.tool_tmux
+        SideTool.DOCKER -> R.string.tool_docker
         SideTool.SERVICES -> R.string.tool_services
         SideTool.PROCESSES -> R.string.tool_processes
+        SideTool.CONNECTIONS -> R.string.tool_connections
         SideTool.MONITOR -> R.string.tool_monitor
+        SideTool.GPU -> R.string.tool_gpu
     }
 
 /** What 设置 › 侧栏功能 says the tool is for, the desktop's words. */
@@ -86,9 +98,12 @@ val SideTool.summary: Int
         SideTool.FILES -> R.string.side_tools_files
         SideTool.ASSISTANT -> R.string.side_tools_assistant
         SideTool.TMUX -> R.string.side_tools_tmux
+        SideTool.DOCKER -> R.string.side_tools_docker
         SideTool.SERVICES -> R.string.side_tools_services
         SideTool.PROCESSES -> R.string.side_tools_processes
+        SideTool.CONNECTIONS -> R.string.side_tools_connections
         SideTool.MONITOR -> R.string.side_tools_monitor
+        SideTool.GPU -> R.string.side_tools_gpu
     }
 
 /**

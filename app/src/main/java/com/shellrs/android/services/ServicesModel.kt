@@ -9,6 +9,8 @@ import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.service
 import com.shellrs.android.describe.systemState
 import com.shellrs.android.tools.ToolProblem
+import com.shellrs.android.tools.Unread
+import com.shellrs.android.tools.askHost
 import com.shellrs.core.HostService
 import com.shellrs.core.ServiceCommand
 import com.shellrs.core.ServiceKind
@@ -150,27 +152,14 @@ class ServicesModel(private val exec: suspend (String) -> ByteArray, private val
     }
 
     /** [service]'s state in full, or why it could not be read. */
-    suspend fun status(service: HostService): Result<ServiceStatus> = ask(serviceStatusCommand(service.name)) {
+    suspend fun status(service: HostService): Result<ServiceStatus> = askHost(exec, serviceStatusCommand(service.name), R.string.services_unreadable) {
         parseServiceStatus(service, it) ?: throw Unread(Words.get(R.string.services_unreadable))
     }
 
     /** The last of [service]'s journal, the newest last, or why there is none. */
-    suspend fun journal(service: HostService): Result<String> = ask(serviceLogCommand(service.name)) {
+    suspend fun journal(service: HostService): Result<String> = askHost(exec, serviceLogCommand(service.name), R.string.services_unreadable) {
         it.decodeToString().trimEnd().ifEmpty { throw Unread(Words.get(R.string.services_no_journal)) }
     }
-
-    private suspend fun <T> ask(command: String?, parse: (ByteArray) -> T): Result<T> = try {
-        Result.success(parse(exec(command ?: throw Unread(Words.get(R.string.services_unreadable)))))
-    } catch (e: Unread) {
-        Result.failure(e)
-    } catch (e: SshException.NotConnected) {
-        Result.failure(Unread(Words.get(R.string.terminal_command_not_connected)))
-    } catch (e: SshException) {
-        Result.failure(Unread(Words.get(R.string.tools_read_failed, Describe.ssh(e))))
-    }
-
-    /** Why something of a service could not be read, in words. */
-    private class Unread(words: String) : Exception(words)
 
     companion object {
         /** What to ask before [command] on [service]: stopping and restarting take something away, if only for a moment; the rest ask nothing. */

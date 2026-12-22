@@ -12,6 +12,9 @@ import com.shellrs.android.files.FileFolders
 import com.shellrs.android.files.FilesModel
 import com.shellrs.android.history.HistoryModel
 import com.shellrs.android.processes.ProcessesModel
+import com.shellrs.android.connections.ConnectionsModel
+import com.shellrs.android.docker.DockerModel
+import com.shellrs.android.gpu.GpuModel
 import com.shellrs.android.services.ServicesModel
 import com.shellrs.android.status.TerminalMonitor
 import com.shellrs.android.tmux.TmuxModel
@@ -81,12 +84,24 @@ class TerminalSession(
     var tmux by mutableStateOf<TmuxModel?>(null)
         private set
 
+    /** Docker beside this terminal, once asked for. */
+    var docker by mutableStateOf<DockerModel?>(null)
+        private set
+
     /** 系统服务 beside this terminal, once asked for. */
     var services by mutableStateOf<ServicesModel?>(null)
         private set
 
     /** 进程管理 beside this terminal, once asked for. */
     var processes by mutableStateOf<ProcessesModel?>(null)
+        private set
+
+    /** 网络连接 beside this terminal, once asked for. */
+    var connections by mutableStateOf<ConnectionsModel?>(null)
+        private set
+
+    /** GPU/NPU beside this terminal, once asked for. */
+    var gpu by mutableStateOf<GpuModel?>(null)
         private set
 
     /** 系统监控 beside this terminal, once asked for. */
@@ -186,6 +201,16 @@ class TerminalSession(
     fun openTmux(): TmuxModel = tmux
         ?: TmuxModel(::exec, { enterCommand(it, run = true) }, scope).also { tmux = it }
 
+    /** Docker beside this terminal: its host's. */
+    fun openDocker(): DockerModel = docker
+        ?: DockerModel(::exec, { command, seconds -> exec(command, seconds) }, scope).also { docker = it }
+
+    /** 网络连接 beside this terminal: its host's. */
+    fun openConnections(): ConnectionsModel = connections ?: ConnectionsModel(::exec, scope).also { connections = it }
+
+    /** GPU/NPU beside this terminal: its host's. */
+    fun openGpu(): GpuModel = gpu ?: GpuModel(::exec, scope).also { gpu = it }
+
     /** 系统服务 beside this terminal: its host's. */
     fun openServices(): ServicesModel = services ?: ServicesModel(::exec, scope).also { services = it }
 
@@ -199,10 +224,13 @@ class TerminalSession(
      * Runs [command] on a channel of the terminal's connection, beside the shell, as the desktop's
      * right sidebar does: its output. Fails while the terminal is not connected.
      */
-    suspend fun exec(command: String): ByteArray {
-        val connection = connection.takeIf { state == State.Connected } ?: throw SshException.NotConnected()
-        return connection.exec(command).stdout
-    }
+    suspend fun exec(command: String): ByteArray = connected().exec(command).stdout
+
+    /** [exec] for a command that takes its time: it gives up only after [seconds]. */
+    private suspend fun exec(command: String, seconds: UInt): ByteArray = connected().execWithin(command, seconds).stdout
+
+    private fun connected(): Connection =
+        connection.takeIf { state == State.Connected } ?: throw SshException.NotConnected()
 
     /**
      * Puts [command] on the shell's line in place of what is typed there, and with [run] runs it,
@@ -257,6 +285,7 @@ class TerminalSession(
         // Before it is connected: a tool showing reads as soon as it is.
         processes?.terminalConnected()
         monitor?.terminalConnected()
+        gpu?.terminalConnected()
         state = State.Connected
         files?.terminalConnected()
         assistant?.terminalConnected()

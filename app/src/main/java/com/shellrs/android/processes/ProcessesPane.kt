@@ -17,12 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Dangerous
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +36,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
-import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.FormSection
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.copyText
@@ -153,11 +148,11 @@ fun ProcessesPane(session: TerminalSession, place: ToolPlace, onClose: () -> Uni
     }
     ending?.let {
         val process = it.process
-        val user = process.user ?: "—"
-        ConfirmDialog(
-            stringResource(if (it.force) R.string.processes_kill_title else R.string.processes_end_title, process.name),
-            stringResource(if (it.force) R.string.processes_kill_message else R.string.processes_end_message, process.pid.toString(), user),
-            stringResource(if (it.force) R.string.processes_kill else R.string.processes_end),
+        EndProcessDialog(
+            process.pid,
+            process.name,
+            process.user,
+            it.force,
             onConfirm = { processes.end(process, it.force) { opened = null } },
             onDismiss = { ending = null },
         )
@@ -186,22 +181,7 @@ private fun Details(processes: ProcessesModel, details: ProcessDetails, onEnd: (
         process.name,
         "PID ${process.pid} · ${process.user ?: "—"}",
         onClose,
-        commands = {
-            FilledTonalButton(onClick = { onEnd(false) }) {
-                Icon(Icons.Default.StopCircle, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
-                Text(stringResource(R.string.processes_end))
-            }
-            FilledTonalButton(
-                onClick = { onEnd(true) },
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-            ) {
-                Icon(Icons.Default.Dangerous, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
-                Text(stringResource(R.string.processes_kill))
-            }
-        },
+        commands = { EndProcessButtons(onEnd) },
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

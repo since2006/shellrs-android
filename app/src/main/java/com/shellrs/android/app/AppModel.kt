@@ -49,18 +49,26 @@ enum class SideTool(
     /** Its width beside a terminal, in dp. */
     val width: Float,
     val docked: Boolean,
+    /** Whether it is offered until 设置 › 侧栏功能 says otherwise; few hosts have a GPU. */
+    val shownAtFirst: Boolean = true,
 ) {
     SNIPPETS("snippets", AppLayout.FILES, docked = true),
     HISTORY("history", AppLayout.FILES, docked = true),
     FILES("files", AppLayout.FILES, docked = false),
     ASSISTANT("assistant", AppLayout.ASSISTANT, docked = false),
     TMUX("tmux", AppLayout.FILES, docked = true),
+    DOCKER("docker", AppLayout.FILES, docked = false),
     SERVICES("services", AppLayout.FILES, docked = false),
     PROCESSES("processes", AppLayout.FILES, docked = false),
+    CONNECTIONS("connections", AppLayout.FILES, docked = false),
     MONITOR("monitor", AppLayout.FILES, docked = false),
+    GPU("gpu", AppLayout.FILES, docked = false, shownAtFirst = false),
     ;
 
     companion object {
+        /** The keys of those not offered at first, as on the desktop. */
+        val hiddenAtFirst: Set<String> = entries.filterNot { it.shownAtFirst }.map { it.key }.toSet()
+
         fun of(key: String): SideTool? = entries.firstOrNull { it.key == key }
     }
 }
@@ -97,8 +105,8 @@ interface LocalSettings {
     /** 设置 › 侧栏功能: the tools' order, by [SideTool.key]; empty for the desktop's. */
     var sideToolOrder: List<String>
 
-    /** 设置 › 侧栏功能: the tools not offered, by [SideTool.key]. */
-    var hiddenSideTools: Set<String>
+    /** 设置 › 侧栏功能: the tools not offered, by [SideTool.key]; null for [SideTool.hiddenAtFirst]. */
+    var hiddenSideTools: Set<String>?
 }
 
 /**
@@ -228,7 +236,7 @@ class AppModel(
         }
 
     private var toolOrder by mutableStateOf(settings.sideToolOrder)
-    private var hiddenTools by mutableStateOf(settings.hiddenSideTools)
+    private var hiddenTools by mutableStateOf(settings.hiddenSideTools ?: SideTool.hiddenAtFirst)
 
     /** Every tool in the order 设置 › 侧栏功能 gives them: the keys it keeps, unknown ones ignored, the rest after in the desktop's order. */
     val orderedSideTools: List<SideTool>
@@ -243,7 +251,7 @@ class AppModel(
     /** Offers [tool] beside the terminals or not; one put away while beside a terminal goes. */
     fun setSideToolShown(tool: SideTool, shown: Boolean) {
         hiddenTools = if (shown) hiddenTools - tool.key else hiddenTools + tool.key
-        settings.hiddenSideTools = hiddenTools
+        keepHiddenTools()
         if (!shown) {
             sideTools = sideTools.filterValues { it != tool }
         }
@@ -259,15 +267,20 @@ class AppModel(
         settings.sideToolOrder = toolOrder
     }
 
-    /** Whether 侧栏功能 is as it came: every tool, in the desktop's order. */
+    /** Whether 侧栏功能 is as it came: the desktop's tools, in its order. */
     val sideToolsAreDefault: Boolean
-        get() = orderedSideTools == SideTool.entries && hiddenTools.isEmpty()
+        get() = orderedSideTools == SideTool.entries && hiddenTools == SideTool.hiddenAtFirst
 
     fun resetSideTools() {
         toolOrder = emptyList()
-        hiddenTools = emptySet()
+        hiddenTools = SideTool.hiddenAtFirst
         settings.sideToolOrder = toolOrder
-        settings.hiddenSideTools = hiddenTools
+        keepHiddenTools()
+    }
+
+    private fun keepHiddenTools() {
+        // As it came is no choice of the user's.
+        settings.hiddenSideTools = hiddenTools.takeIf { it != SideTool.hiddenAtFirst }
     }
 
     /** Whether the files of the terminal shown are shown beside it. */
