@@ -77,7 +77,7 @@ fun TmuxPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
     Said(tmux.notice) { tmux.notice = null }
 
     Column(Modifier.fillMaxSize()) {
-        ToolBar("tmux", place, onClose, subtitle = tmux.read?.let { { ToolSummary(it.version) } }) {
+        ToolBar("tmux", place, onClose, subtitle = tmux.read?.let { { ToolSummary(listOfNotNull(it.version, it.user?.name).joinToString(" · ")) } }) {
             IconButton(onClick = tmux::detach, enabled = connected && tmux.read?.client != null) {
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = stringResource(R.string.tmux_detach))
             }

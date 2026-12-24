@@ -88,6 +88,27 @@ class TmuxModelTest {
     }
 
     @Test
+    fun aTerminalThatSwitchedUserHasThatUsersSessions() = TestMain.run {
+        val model = model()
+        model.sessions()
+        assertNull(model.read!!.user)
+        // `sudo -i` in the terminal, then 刷新.
+        sessions = "@@user\n0 root\n" + LISTED.replace("@@clients\n", "@@clients\n/dev/pts/3 $1\n")
+        val (train, _) = model.sessions()
+        assertEquals("root", model.read!!.user!!.name)
+        host.commands.clear()
+        model.kill(train)
+        waitUntil("ended") { model.notice != null }
+        assertTrue(host.commands.first(), host.commands.first().contains("sudo -n -u \"#0\""))
+
+        // Where `sudo` asks for a password: whose they are, and none of them.
+        sessions = "@@user\n0 root\n@@denied\n"
+        model.read()
+        waitUntil("denied") { !model.reading && model.read == null }
+        assertEquals(ToolProblem.Failed("终端当前是 root，登录用户无权查看它的 tmux 会话。"), model.unread)
+    }
+
+    @Test
     fun aNameIsOneTmuxTakesAndNoOtherSessionHas() = TestMain.run {
         val model = model()
         val (train, job) = model.sessions()

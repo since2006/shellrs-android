@@ -99,6 +99,7 @@
     <string name="tmux_missing">tmux isn’t installed on the host</string>
     <string name="tmux_not_connected">The terminal isn’t connected. Once it is, the host’s tmux sessions show here.</string>
     <string name="tmux_unsupported">tmux on this host isn’t supported yet.</string>
+    <string name="tmux_denied">The terminal is now %1$s, whose tmux sessions the login user isn’t allowed to see.</string>
     <string name="tmux_unlisted">Couldn’t list the tmux sessions: %1$s</string>
     <string name="tmux_no_sessions">No tmux sessions</string>
     <string name="tmux_no_sessions_body">Programs in a session keep running when your phone loses its connection, so you can pick up where you left off.</string>

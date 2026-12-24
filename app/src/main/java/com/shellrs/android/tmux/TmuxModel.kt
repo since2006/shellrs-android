@@ -31,7 +31,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * tmux beside a terminal: its host's sessions with the one the terminal is in, as the desktop's
- * right sidebar has them, read on a channel of the terminal's own connection ([exec]) when the
+ * right sidebar has them: those of the user the terminal is now, another than the login after
+ * `sudo -i`. Read on a channel of the terminal's own connection ([exec]) when the
  * tool shows, on 刷新 and after a command.
  *
  * A terminal not in tmux is attached by typing the command into it ([type], which says why not):
@@ -44,7 +45,7 @@ class TmuxModel(
     private val type: (String) -> String?,
     private val scope: CoroutineScope,
 ) {
-    /** The host's sessions as last read; none before, and without tmux there. */
+    /** The host's sessions as last read; none before, without tmux there, and where they are not the login's to see. */
     var read by mutableStateOf<TmuxReading.Sessions?>(null)
         private set
 
@@ -60,6 +61,9 @@ class TmuxModel(
 
     /** What a command did that nothing else shows, until said. */
     var notice by mutableStateOf<String?>(null)
+
+    /** The user the commands run as, when not the login. */
+    private val uid get() = read?.user?.uid
 
     private var job: Job? = null
 
@@ -81,6 +85,11 @@ class TmuxModel(
                     TmuxReading.Missing -> {
                         read = null
                         ToolProblem.Missing
+                    }
+                    is TmuxReading.Denied -> {
+                        // What was read before is another user's.
+                        read = null
+                        ToolProblem.Failed(Words.get(R.string.tmux_denied, parsed.user.name))
                     }
                     is TmuxReading.Failed -> ToolProblem.Failed(Words.get(R.string.tmux_unlisted, Describe.tmux(parsed.refusal)))
                     TmuxReading.Unsupported -> ToolProblem.Unsupported(null)
@@ -104,7 +113,7 @@ class TmuxModel(
         val failed = { why: String -> Words.get(R.string.tmux_attach_failed, session.name, why) }
         when (val client = read.client) {
             null -> enter(tmuxAttachTyped(session), failed, onEntered)
-            else -> tell(tmuxSwitchCommand(client, session.id), failed, onEntered)
+            else -> tell(tmuxSwitchCommand(client, session.id, uid), failed, onEntered)
         }
     }
 
@@ -114,22 +123,22 @@ class TmuxModel(
         val failed = { why: String -> Words.get(R.string.tmux_new_failed, why) }
         when (val client = read.client) {
             null -> tmuxNewTyped(name)?.let { enter(it, failed, onEntered) }
-            else -> tell(tmuxNewCommand(name, client), failed, onEntered)
+            else -> tell(tmuxNewCommand(name, client, uid), failed, onEntered)
         }
     }
 
     /** The terminal out of its session, which runs on. */
     fun detach() {
         val client = read?.client ?: return
-        tell(tmuxDetachCommand(client), { Words.get(R.string.tmux_detach_failed, it) })
+        tell(tmuxDetachCommand(client, uid), { Words.get(R.string.tmux_detach_failed, it) })
     }
 
     fun rename(session: TmuxSession, name: String) =
-        tell(tmuxRenameCommand(session.id, name), { Words.get(R.string.tmux_rename_failed, session.name, it) })
+        tell(tmuxRenameCommand(session.id, name, uid), { Words.get(R.string.tmux_rename_failed, session.name, it) })
 
     /** Ends [session] and every program in it. */
     fun kill(session: TmuxSession) =
-        tell(tmuxKillCommand(session.id), { Words.get(R.string.tmux_kill_failed, session.name, it) }) {
+        tell(tmuxKillCommand(session.id, uid), { Words.get(R.string.tmux_kill_failed, session.name, it) }) {
             notice = Words.get(R.string.tmux_kill_done, session.name)
         }
 

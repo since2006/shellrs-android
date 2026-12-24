@@ -99,6 +99,7 @@
     <string name="tmux_missing">远端未安装 tmux</string>
     <string name="tmux_not_connected">终端没有连接。连接后这里显示主机上的 tmux 会话。</string>
     <string name="tmux_unsupported">暂不支持这台主机上的 tmux。</string>
+    <string name="tmux_denied">终端当前是 %1$s，登录用户无权查看它的 tmux 会话。</string>
     <string name="tmux_unlisted">无法列出 tmux 会话：%1$s</string>
     <string name="tmux_no_sessions">没有 tmux 会话</string>
     <string name="tmux_no_sessions_body">会话里的程序在手机断线后继续运行，重新连接后可以接着用。</string>
