@@ -7,14 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CloudSync
@@ -24,8 +26,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,8 +41,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.shellrs.android.BuildConfig
@@ -50,6 +61,9 @@ import com.shellrs.android.sync.SyncScreen
 import com.shellrs.android.tools.icon
 import com.shellrs.android.tools.label
 import com.shellrs.android.tools.summary
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
  * The settings: the credentials, sync, AI 助手, the terminal's text size, and what the app is. The
@@ -190,32 +204,75 @@ private fun SideToolsScreen(model: AppModel, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Column(
+        val tools = model.orderedSideTools
+        val listState = rememberLazyListState()
+        val reorder = rememberReorderableLazyListState(listState) { from, to ->
+            // By key: the description above them counts in the list's indices.
+            val order = model.orderedSideTools
+            val moving = order.firstOrNull { it.key == from.key } ?: return@rememberReorderableLazyListState
+            val index = order.indexOfFirst { it.key == to.key }
+            if (index >= 0) {
+                model.moveSideTool(moving, index)
+            }
+        }
+        LazyColumn(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .padding(padding),
+            state = listState,
         ) {
-            Footer(stringResource(R.string.side_tools_description))
-            val tools = model.orderedSideTools
-            tools.forEachIndexed { index, tool ->
-                ListItem(
-                    headlineContent = { Text(stringResource(tool.label)) },
-                    supportingContent = { Text(stringResource(tool.summary)) },
-                    leadingContent = { Icon(tool.icon(false), contentDescription = null) },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { model.moveSideTool(tool, index - 1) }, enabled = index > 0) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.move_up))
+            item { Footer(stringResource(R.string.side_tools_description)) }
+            itemsIndexed(tools, key = { _, tool -> tool.key }) { index, tool ->
+                ReorderableItem(reorder, key = tool.key) { isDragging ->
+                    SideToolRow(model, tool, index, tools.lastIndex, isDragging)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A tool in 侧栏功能: held anywhere, or taken by its handle, it is dragged to its place. TalkBack
+ * can't drag: it has 上移 and 下移 among the row's actions.
+ */
+@Composable
+private fun ReorderableCollectionItemScope.SideToolRow(model: AppModel, tool: SideTool, index: Int, last: Int, isDragging: Boolean) {
+    val haptics = LocalHapticFeedback.current
+    val pickedUp: (Offset) -> Unit = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
+    Surface(tonalElevation = if (isDragging) 4.dp else 0.dp, shadowElevation = if (isDragging) 4.dp else 0.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ListItem(
+                headlineContent = { Text(stringResource(tool.label)) },
+                supportingContent = { Text(stringResource(tool.summary)) },
+                leadingContent = { Icon(tool.icon(false), contentDescription = null) },
+                // The surface under it shows it lifted.
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier
+                    .weight(1f)
+                    .longPressDraggableHandle(onDragStarted = pickedUp)
+                    .semantics {
+                        customActions = buildList {
+                            if (index > 0) {
+                                add(CustomAccessibilityAction(moveUp) { model.moveSideTool(tool, index - 1); true })
                             }
-                            IconButton(onClick = { model.moveSideTool(tool, index + 1) }, enabled = index < tools.lastIndex) {
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.move_down))
+                            if (index < last) {
+                                add(CustomAccessibilityAction(moveDown) { model.moveSideTool(tool, index + 1); true })
                             }
-                            Switch(checked = model.isSideToolShown(tool), onCheckedChange = { model.setSideToolShown(tool, it) })
                         }
                     },
-                )
-            }
+            )
+            Switch(checked = model.isSideToolShown(tool), onCheckedChange = { model.setSideToolShown(tool, it) })
+            Icon(
+                Icons.Default.DragHandle,
+                contentDescription = stringResource(R.string.hosts_drag),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .draggableHandle(onDragStarted = pickedUp)
+                    .padding(12.dp),
+            )
         }
     }
 }
