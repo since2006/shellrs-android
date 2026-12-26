@@ -12,7 +12,7 @@
     <string name="tools_copied">Copied</string>
 
     <string name="side_tools_title">Sidebar tools</string>
-    <string name="side_tools_description">The tools beside a terminal: on a phone in the terminal’s Tools menu, on a tablet in the sidebar to its right, in this order. Those turned off don’t appear.</string>
+    <string name="side_tools_description">Show or hide the sidebar tools. Hold and drag one to reorder.</string>
     <string name="side_tools_reset">Restore defaults</string>
     <string name="side_tools_snippets">Commands you keep, typed or run with a tap.</string>
     <string name="side_tools_history">The host’s bash, zsh or fish history.</string>

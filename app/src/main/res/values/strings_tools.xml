@@ -14,7 +14,7 @@
 
     <!-- 设置 › 侧栏功能 -->
     <string name="side_tools_title">侧栏功能</string>
-    <string name="side_tools_description">终端旁的工具：手机上在终端的「工具」菜单里，平板上在终端右侧的侧栏里，按这里的顺序排列。关掉的不显示。</string>
+    <string name="side_tools_description">显示或隐藏侧栏功能，按住拖动可调整顺序。</string>
     <string name="side_tools_reset">恢复默认</string>
     <string name="side_tools_snippets">保存常用命令，点一下输入或执行。</string>
     <string name="side_tools_history">主机上 bash、zsh 或 fish 的历史命令。</string>
