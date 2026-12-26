@@ -18,14 +18,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shellrs.android.R
 import com.shellrs.core.Host
+import com.shellrs.core.HostOs
 
 /**
  * The host's colored mark: its system's logo on the brand's color once the system is known, else
- * its initial on the color its address picks. Always in color; gray is for offline.
+ * its initial on the color its address picks. Always in color; gray is for offline. [os] is for a
+ * [host] kept from before its system was known.
  */
 @Composable
-fun HostMark(host: Host, modifier: Modifier = Modifier, dimmed: Boolean = false, size: Dp = 36.dp) {
-    val os = host.os
+fun HostMark(host: Host, modifier: Modifier = Modifier, os: HostOs? = host.os, dimmed: Boolean = false, size: Dp = 36.dp) {
     val background = if (dimmed) Color.Gray else rgb(os?.brandColor ?: host.markColor)
     val foreground = if (!dimmed && os?.brandColor != null) os.brandForeground?.let(::rgb) ?: Color.White else Color.White
     val logo = os?.let { OsLogos.byKey[it.key] }

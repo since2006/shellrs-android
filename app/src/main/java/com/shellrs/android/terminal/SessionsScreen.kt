@@ -51,6 +51,7 @@ import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.app.warningColor
 import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.title
+import com.shellrs.core.HostOs
 
 /** The terminals open: tap one to show it, swipe or hold it to close it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,6 +115,8 @@ private fun SessionButton(model: AppModel, session: TerminalSession) {
     Box {
         SessionRow(
             session,
+            // Learned once connected, after the terminal took its copy of the host.
+            model.hosts.host(session.host.id)?.os ?: session.host.os,
             Modifier.combinedClickable(onClick = { model.show(session) }, onLongClick = { menu = true }),
         )
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -141,7 +144,7 @@ private fun SessionButton(model: AppModel, session: TerminalSession) {
  * key while its login waits for an answer.
  */
 @Composable
-private fun SessionRow(session: TerminalSession, modifier: Modifier = Modifier) {
+private fun SessionRow(session: TerminalSession, os: HostOs?, modifier: Modifier = Modifier) {
     val state = session.state
     val status = when (state) {
         TerminalSession.State.Connecting -> stringResource(R.string.sessions_connecting)
@@ -155,7 +158,7 @@ private fun SessionRow(session: TerminalSession, modifier: Modifier = Modifier) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HostMark(session.host, dimmed = state != TerminalSession.State.Connected)
+        HostMark(session.host, os = os, dimmed = state != TerminalSession.State.Connected)
         Column(Modifier.weight(1f)) {
             Text(session.host.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
