@@ -479,8 +479,21 @@ class AppModel(
     val settingsAttention: Boolean
         get() = sync.attention != null || updates?.attention == true
 
-    /** Opens a terminal on [host], as a tap on it in the hosts does; [failed] says why not. */
+    /** The host a terminal is wanted on that has some open already, until the user chose one of them or another. */
+    var askingToOpen by mutableStateOf<Host?>(null)
+
+    /** The terminals open on [host], the disconnected ones too, in the list's order. */
+    fun sessionsOn(host: Host): List<TerminalSession> = openSessions.filter { it.host.id == host.id }
+
+    /**
+     * Opens a terminal on [host], as a tap on it in the hosts does; [failed] says why not. One with
+     * terminals open already asks first, through [askingToOpen].
+     */
     fun openTerminal(host: Host, failed: (String) -> Unit) {
+        if (host.isSsh && sessionsOn(host).isNotEmpty()) {
+            askingToOpen = host
+            return
+        }
         try {
             connect(host)
         } catch (e: Exception) {

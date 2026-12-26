@@ -15,6 +15,11 @@
     <string name="sessions_connected">Connected</string>
     <string name="sessions_connected_latency">Connected · %1$s ms</string>
     <string name="sessions_waiting">Waiting for input</string>
+    <string name="sessions_open_title">“%1$s” already has a terminal open</string>
+    <string name="sessions_open_message">Go to an open terminal, or open a new one?</string>
+    <string name="sessions_open_existing">Go to open terminal</string>
+    <string name="sessions_open_numbered">Go to terminal %1$s</string>
+    <string name="sessions_open_new">Open new terminal</string>
     <string name="prompt_unknown_host">First connection to this host</string>
     <string name="prompt_host_key_changed">Server host key changed</string>
     <string name="prompt_ssh_login">SSH login</string>

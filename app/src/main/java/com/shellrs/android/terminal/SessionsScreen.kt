@@ -145,24 +145,16 @@ private fun SessionButton(model: AppModel, session: TerminalSession) {
  */
 @Composable
 private fun SessionRow(session: TerminalSession, os: HostOs?, modifier: Modifier = Modifier) {
-    val state = session.state
-    val status = when (state) {
-        TerminalSession.State.Connecting -> stringResource(R.string.sessions_connecting)
-        TerminalSession.State.Connected -> session.latency?.let {
-            stringResource(R.string.sessions_connected_latency, it.toString())
-        } ?: stringResource(R.string.sessions_connected)
-        is TerminalSession.State.Closed -> state.reason ?: stringResource(R.string.terminal_disconnected)
-    }
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HostMark(session.host, os = os, dimmed = state != TerminalSession.State.Connected)
+        HostMark(session.host, os = os, dimmed = session.state != TerminalSession.State.Connected)
         Column(Modifier.weight(1f)) {
             Text(session.host.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                status,
+                sessionStatus(session),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -173,4 +165,14 @@ private fun SessionRow(session: TerminalSession, os: HostOs?, modifier: Modifier
             Icon(Icons.Filled.Key, contentDescription = stringResource(R.string.sessions_waiting), tint = warningColor())
         }
     }
+}
+
+/** How a terminal is doing, in a line. */
+@Composable
+fun sessionStatus(session: TerminalSession): String = when (val state = session.state) {
+    TerminalSession.State.Connecting -> stringResource(R.string.sessions_connecting)
+    TerminalSession.State.Connected -> session.latency?.let {
+        stringResource(R.string.sessions_connected_latency, it.toString())
+    } ?: stringResource(R.string.sessions_connected)
+    is TerminalSession.State.Closed -> state.reason ?: stringResource(R.string.terminal_disconnected)
 }

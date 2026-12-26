@@ -174,13 +174,7 @@ fun HostListScreen(model: AppModel) {
     LaunchedEffect(query) { foldedInSearch.clear() }
 
     val actions = HostActions(
-        connect = { host ->
-            try {
-                model.connect(host)
-            } catch (e: Exception) {
-                failure = Describe.store(e)
-            }
-        },
+        connect = { host -> model.openTerminal(host) { failure = it } },
         edit = { editingHost = HostSubject.Edit(it) },
         duplicate = { host ->
             try {

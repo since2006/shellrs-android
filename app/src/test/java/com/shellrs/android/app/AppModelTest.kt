@@ -58,6 +58,55 @@ class AppModelTest {
         assertNull(model.shownSession)
     }
 
+    /** A tap on a host with terminals open already asks: one of them, or another. */
+    @Test
+    fun aHostWithATerminalOpenAsksBeforeOpeningAnother() = TestMain.run {
+        val store = test.core.store()
+        val port = closedPort()
+        val web = store.host(store.addHost(draft(name = "web", port = port, auth = HostAuth.NoPassword), SecretChange.Keep, SecretChange.Keep))!!
+        val db = store.host(store.addHost(draft(name = "db", port = port, auth = HostAuth.NoPassword), SecretChange.Keep, SecretChange.Keep))!!
+        val failed = { why: String -> fail(why) }
+        model.openTerminal(web, failed)
+        assertNull("none open: it connects at once", model.askingToOpen)
+        val first = model.sessions.single()
+
+        model.openTerminal(web, failed)
+        assertEquals(web, model.askingToOpen)
+        assertEquals(listOf(first), model.sessions)
+        model.askingToOpen = null
+        // Another host's terminals are not its own.
+        model.openTerminal(db, failed)
+        assertNull(model.askingToOpen)
+        assertEquals(2, model.sessions.size)
+
+        // A disconnected one still in the list counts, until it is closed.
+        waitUntil("the terminal closes") { first.isClosed }
+        model.openTerminal(web, failed)
+        assertEquals(web, model.askingToOpen)
+        model.askingToOpen = null
+        // Another one, as 新开终端 does: both are offered from then on.
+        model.connect(web)
+        assertEquals(listOf(first, model.sessions.last()), model.sessionsOn(web))
+        model.sessionsOn(web).forEach(model::close)
+        model.openTerminal(web, failed)
+        assertNull(model.askingToOpen)
+        assertEquals(1, model.sessionsOn(web).size)
+    }
+
+    /** A host turned to Telnet with its terminal open says it can't connect, rather than asks. */
+    @Test
+    fun aTelnetHostIsNotAskedAbout() = TestMain.run {
+        val store = test.core.store()
+        val id = store.addHost(draft(name = "router", port = closedPort(), auth = HostAuth.NoPassword), SecretChange.Keep, SecretChange.Keep)
+        model.connect(store.host(id)!!)
+        store.updateHost(id, draft(name = "router", protocol = HostProtocol.Telnet("", "")), SecretChange.Keep, SecretChange.Keep)
+        var why: String? = null
+        model.openTerminal(store.host(id)!!) { why = it }
+        assertNull(model.askingToOpen)
+        assertTrue(why != null)
+        assertEquals(1, model.sessions.size)
+    }
+
     /** 状态 first, once it has hosts to show; the hosts until then. */
     @Test
     fun theAppStartsOnStatusOnceItHasHosts() = TestMain.run {

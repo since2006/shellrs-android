@@ -44,6 +44,7 @@ import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.attention
 import com.shellrs.android.hosts.HostListScreen
 import com.shellrs.android.status.StatusScreen
+import com.shellrs.android.terminal.OpenTerminalDialog
 import com.shellrs.android.terminal.SessionsScreen
 import com.shellrs.android.terminal.TerminalScreen
 import com.shellrs.android.terminal.TerminalWorkspace
@@ -107,6 +108,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
         // A phone's terminal over the tabs: their ads would be out of sight.
         SideEffect { model.ads.covered = terminal }
     }
+    OpenTerminalDialog(model)
     AskForNotifications(model, settings)
     if (!model.isWide) {
         SyncNotice(model)
