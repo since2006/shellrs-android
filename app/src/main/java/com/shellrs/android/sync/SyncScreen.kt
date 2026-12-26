@@ -3,7 +3,6 @@ package com.shellrs.android.sync
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,6 +47,7 @@ import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.Footer
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SettingsHeader
@@ -383,7 +382,7 @@ private fun Others(sync: SyncModel, remove: (SyncDevice) -> Unit) {
 @Composable
 private fun DeviceRow(device: SyncDevice, remove: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Box {
+    HoldBox {
         ListItem(
             headlineContent = { Text(device.name) },
             supportingContent = {
@@ -403,7 +402,7 @@ private fun DeviceRow(device: SyncDevice, remove: () -> Unit) {
             },
             modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { menu = true }),
         )
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(R.string.sync_remove_device, Icons.Outlined.RemoveCircleOutline, destructive = true) {
                 menu = false
                 remove()

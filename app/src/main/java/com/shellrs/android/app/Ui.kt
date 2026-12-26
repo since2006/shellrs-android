@@ -7,8 +7,11 @@ import android.content.Intent
 import android.os.PersistableBundle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +36,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -57,6 +62,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,9 +73,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -80,6 +89,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -433,6 +443,36 @@ fun SearchBar(query: String, placeholder: String, onQuery: (String) -> Unit, onC
     LaunchedEffect(Unit) {
         if (query.isEmpty()) {
             focus.requestFocus()
+        }
+    }
+}
+
+/**
+ * A row with a menu, [HoldScope.HoldMenu], that opens where the row is held, as the system's own
+ * context menus do. A `DropdownMenu` alone opens at the row's start, wherever the finger is.
+ */
+@Composable
+fun HoldBox(content: @Composable HoldScope.() -> Unit) {
+    val touched = remember { mutableStateOf<Offset?>(null) }
+    Box(
+        Modifier.pointerInput(Unit) {
+            // Only watched, before the row takes it: the row still sees its taps and holds.
+            awaitEachGesture {
+                touched.value = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+            }
+        },
+    ) {
+        HoldScope(this, touched).content()
+    }
+}
+
+class HoldScope(box: BoxScope, private val touched: State<Offset?>) : BoxScope by box {
+    @Composable
+    fun HoldMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+        // Nothing touched, as from TalkBack or a keyboard: under the row.
+        val at = touched.value
+        Box(if (at == null) Modifier.align(Alignment.BottomStart) else Modifier.offset { at.round() }) {
+            DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
         }
     }
 }

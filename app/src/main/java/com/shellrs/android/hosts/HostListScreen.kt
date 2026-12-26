@@ -61,6 +61,7 @@ import com.shellrs.android.ads.adItem
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SearchBar
@@ -334,13 +335,13 @@ private fun LazyListScope.header(title: Int) {
 private fun HostButton(host: Host, depth: Int, actions: HostActions) {
     var menu by remember { mutableStateOf(false) }
     SwipeRow(onDelete = { actions.delete(TreeNode.Host(host.id)) }, onStart = { actions.edit(host) }) {
-        Box {
+        HoldBox {
             HostRow(
                 host,
                 Modifier.combinedClickable(onClick = { actions.connect(host) }, onLongClick = { menu = true }),
                 depth,
             )
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 MenuItem(R.string.hosts_connect, Icons.Default.Terminal) {
                     menu = false
                     actions.connect(host)
@@ -394,12 +395,12 @@ private fun GroupButton(row: TreeRow.OfGroup, actions: HostActions, onExpand: (B
     var menu by remember { mutableStateOf(false) }
     val group = row.group
     SwipeRow(onDelete = { actions.delete(TreeNode.Group(group.id)) }, onStart = { actions.editGroup(group) }) {
-        Box {
+        HoldBox {
             GroupRow(
                 row,
                 Modifier.combinedClickable(onClick = { onExpand(!row.expanded) }, onLongClick = { menu = true }),
             )
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 MenuItem(R.string.hosts_new_host_menu, Icons.Outlined.Dns) {
                     menu = false
                     actions.newHost(group.id)

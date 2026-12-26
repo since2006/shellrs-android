@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +45,7 @@ import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.ads.adItem
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.app.warningColor
@@ -112,14 +112,14 @@ fun SessionsScreen(model: AppModel) {
 @Composable
 private fun SessionButton(model: AppModel, session: TerminalSession) {
     var menu by remember { mutableStateOf(false) }
-    Box {
+    HoldBox {
         SessionRow(
             session,
             // Learned once connected, after the terminal took its copy of the host.
             model.hosts.host(session.host.id)?.os ?: session.host.os,
             Modifier.combinedClickable(onClick = { model.show(session) }, onLongClick = { menu = true }),
         )
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (session.isClosed) {
                 MenuItem(R.string.terminal_reconnect, Icons.Default.Refresh) {
                     menu = false

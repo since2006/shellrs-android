@@ -83,6 +83,7 @@ import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SwipeRow
@@ -475,7 +476,7 @@ private fun EntryButton(
         startIcon = Icons.Default.Download,
         startLabel = R.string.file_download,
     ) {
-        Box {
+        HoldBox {
             EntryRow(
                 entry,
                 onClick = {
@@ -488,7 +489,7 @@ private fun EntryButton(
                 },
                 onLongClick = { menu = true },
             )
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 if (entry.isFile) {
                     MenuItem(R.string.file_preview, Icons.Outlined.RemoveRedEye) {
                         menu = false

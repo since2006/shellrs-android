@@ -3,7 +3,6 @@ package com.shellrs.android.files
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.ArrowCircleDown
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SwipeRow
@@ -159,7 +158,7 @@ fun DownloadsPage(files: FilesModel, folder: File, title: String?, actions: File
 private fun LocalRow(item: LocalItem, onClick: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
-    Box {
+    HoldBox {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -192,7 +191,7 @@ private fun LocalRow(item: LocalItem, onClick: () -> Unit, onDelete: () -> Unit)
                 )
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             // A folder is not handed to other apps: the system's Files app shows it.
             if (!item.isFolder) {
                 MenuItem(R.string.downloads_share, Icons.Default.Share) {

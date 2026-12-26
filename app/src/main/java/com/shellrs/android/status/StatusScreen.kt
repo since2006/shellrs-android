@@ -52,7 +52,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -103,6 +102,7 @@ import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.DialogBars
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.Footer
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SidebarButton
@@ -278,7 +278,7 @@ private fun StatusCard(model: AppModel, host: Host, monitor: HostMonitor, onFail
             }
         },
     ) {
-        Box {
+        HoldBox {
             Card(
                 shape = shape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -290,7 +290,7 @@ private fun StatusCard(model: AppModel, host: Host, monitor: HostMonitor, onFail
                 // Its rings a little bigger where there is room: a wide window's grid.
                 HostStatusCard(model, monitor, Modifier.padding(16.dp), ring = if (model.isWide) 56.dp else 48.dp, onFailure = onFailure)
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 MenuItem(R.string.hosts_connect, Icons.Outlined.Terminal) {
                     menu = false
                     model.openTerminal(host, onFailure)

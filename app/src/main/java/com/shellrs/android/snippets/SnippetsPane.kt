@@ -65,6 +65,7 @@ import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.FieldKind
 import com.shellrs.android.app.FormDialog
 import com.shellrs.android.app.FormNote
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.LabeledField
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
@@ -256,7 +257,7 @@ private fun CategoryRow(
     onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Box {
+    HoldBox {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -280,7 +281,7 @@ private fun CategoryRow(
             )
             Text("${row.count}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(R.string.snippets_new_snippet, Icons.Default.Add) {
                 menu = false
                 onNewSnippet()
@@ -318,7 +319,7 @@ private fun SnippetRow(
 ) {
     var menu by remember { mutableStateOf(false) }
     val snippet = row.snippet
-    Box {
+    HoldBox {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -347,7 +348,7 @@ private fun SnippetRow(
                 )
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(R.string.tools_insert, Icons.AutoMirrored.Filled.KeyboardReturn) {
                 menu = false
                 onInsert()

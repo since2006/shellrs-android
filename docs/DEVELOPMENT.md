@@ -119,6 +119,7 @@ SHELLRS_TEST_SSH=127.0.0.1:2224 SHELLRS_TEST_SSH_PASSWORD=shellrs-test \
 - https：测试连接到公网的 `https://example.com/…`，服务器回 405，证书经 Android 的 TrustManager 校验通过。真正的 https WebDAV 服务（比如 Nextcloud）还要找一个验证一次。
 - 系统栏：手势导航和三键导航下，标签栏的颜色铺到屏幕底边、没有另一条底色；浅色外观下终端页的状态栏和导航按钮是浅色图标；App 开着时切换深浅色，图标跟着变。MIUI（小米）全面屏手势下手势条那里不再是白的，要在真机上看。
 - 主机已有终端时的询问：进入已打开的、新开、取消，开了两个时逐个列出；平板上在「主机」页选了进入，切到「终端」页显示那一个。
+- 长按菜单（`Ui.kt` 的 `HoldBox`、`HoldMenu`，列表里长按的都用它，不直接用 `DropdownMenu`：那样总贴着行的左边）：在手指按的地方弹出，靠右边、底边时往回收、往上翻；左滑删除和点一下照常。看过主机、终端、状态三处。
 - 「设置 › 侧栏功能」的排序：长按一行或直接拖右侧的手柄，拖到边缘时列表跟着滚动，普通滑动仍是滚动，开关照常，重启后顺序还在。TalkBack 用行上的「上移」「下移」操作，还没用 TalkBack 试过。
 - 设置里没有「开源许可」（同 iOS 1.0，页面和清单留着）；桌面和系统「文件」App 里的图标。
 - 广告（debug 包是 Google 的测试广告，可以点）：手机上「主机」在最近连接之后是横幅（没有最近连接时在最上面，搜索、排序时没有），「终端」在终端之后、没有终端时在「没有打开的终端」下面是原生广告；平板上「主机」、「状态」网格第一台主机之后、没开终端时的开始页是原生广告。测试原生广告时 SDK 弹出「AdMob native ad validator」，结果是 No implementation issues found；AdChoices 标记在卡片的内边距里，不被圆角裁掉。编 debug 包时加 `-Pshellrs.umpDebugEea=true`、清掉 App 数据，启动时弹出欧洲经济区的同意书。release 包（R8）里广告照样加载；清单里没有 `AD_ID` 和 `ACCESS_ADSERVICES_AD_ID`。

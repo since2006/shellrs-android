@@ -48,6 +48,7 @@ import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.Footer
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.copyText
@@ -207,7 +208,7 @@ private fun FilePicker(read: HistoryReading.History, onPick: (String) -> Unit) {
 @Composable
 private fun EntryRow(entry: HistoryEntry, now: Long, onTap: () -> Unit, onRun: () -> Unit, onCopy: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Box {
+    HoldBox {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -228,7 +229,7 @@ private fun EntryRow(entry: HistoryEntry, now: Long, onTap: () -> Unit, onRun: (
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuItem(R.string.tools_insert, Icons.AutoMirrored.Filled.KeyboardReturn) {
                 menu = false
                 onTap()

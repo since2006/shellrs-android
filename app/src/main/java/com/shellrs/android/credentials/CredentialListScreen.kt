@@ -53,6 +53,7 @@ import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SearchBar
@@ -202,9 +203,9 @@ private fun CredentialButton(
 ) {
     var menu by remember { mutableStateOf(false) }
     SwipeRow(onDelete = onDelete) {
-        Box {
+        HoldBox {
             CredentialRow(credential, users, Modifier.combinedClickable(onClick = onEdit, onLongClick = { menu = true }))
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 MenuItem(R.string.credentials_edit_menu, Icons.Default.Edit) {
                     menu = false
                     onEdit()

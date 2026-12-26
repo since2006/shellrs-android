@@ -4,7 +4,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
+import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.describe.Describe
 import com.shellrs.core.TransferDetail
@@ -113,7 +112,7 @@ private fun TransferRow(entry: TransferEntry, files: FilesModel) {
     var expanded by remember { mutableStateOf(false) }
     val upload = entry.job.direction == TransferDirection.UPLOAD
     val failed = entry.state == TransferEntry.State.DONE && (entry.progress?.failed ?: 0u) > 0u
-    Box {
+    HoldBox {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -184,7 +183,7 @@ private fun TransferRow(entry: TransferEntry, files: FilesModel) {
                 }
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             fun act(action: () -> Unit): () -> Unit = {
                 menu = false
                 action()
