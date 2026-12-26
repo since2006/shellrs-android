@@ -177,6 +177,7 @@
     <string name="sftp_no_path">The server didn’t return the folder’s path</string>
     <string name="sftp_no_link_target">Couldn’t read the link target</string>
     <string name="sftp_ambiguous_name">A remote name has characters that can’t be shown reliably, so the operation stopped</string>
+    <string name="sftp_name_not_in_charset">The host’s encoding can’t represent some characters in “%1$s”, so this name can’t be used</string>
     <string name="sftp_remote_path_invalid">A remote path can’t be empty or contain a null character</string>
     <string name="sftp_file_name_invalid">Invalid file name: %1$s</string>
     <string name="sftp_nothing_to_upload">Choose files or folders to upload</string>
@@ -194,6 +195,7 @@
     <string name="sftp_remote_folder_missing">The remote folder %1$s doesn’t exist</string>
     <string name="sftp_not_a_folder">The remote path %1$s isn’t a folder</string>
     <string name="sftp_sync_to_root">Can’t sync to the root folder /</string>
+    <string name="sftp_source_changed_kept">Transfer complete. The source file changed during transfer, so it wasn’t deleted</string>
     <string name="sftp_reconnect_in">Reconnecting in %1$d s (%2$d/3)</string>
     <string name="upload_source_name_not_utf8">The source file name isn’t valid UTF-8</string>
     <string name="upload_target_busy">Another transfer is uploading to the same destination. Resume this upload later</string>

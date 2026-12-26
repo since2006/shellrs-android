@@ -201,6 +201,7 @@
     <string name="sftp_no_path">服务器未返回目录路径</string>
     <string name="sftp_no_link_target">无法读取链接目标</string>
     <string name="sftp_ambiguous_name">远端名称包含无法可靠表示的字符，已停止操作</string>
+    <string name="sftp_name_not_in_charset">主机的编码格式无法表示「%1$s」中的某些字符，无法使用这个名称</string>
     <string name="sftp_remote_path_invalid">远程路径不能为空或包含空字符</string>
     <string name="sftp_file_name_invalid">无效的文件名：%1$s</string>
     <string name="sftp_nothing_to_upload">请选择要上传的文件或目录</string>
@@ -218,6 +219,7 @@
     <string name="sftp_remote_folder_missing">远程目录 %1$s 不存在</string>
     <string name="sftp_not_a_folder">远程路径 %1$s 不是目录</string>
     <string name="sftp_sync_to_root">不能同步到根目录 /</string>
+    <string name="sftp_source_changed_kept">传输已完成，但源文件在传输期间有变动，已保留源文件</string>
     <string name="sftp_reconnect_in">将在 %1$d 秒后重连（%2$d/3）</string>
 
     <string name="upload_source_name_not_utf8">来源文件名不是有效的 UTF-8</string>

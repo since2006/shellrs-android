@@ -46,6 +46,7 @@ fun Describe.sftp(error: SftpError, rest: List<FailureLink>): String = when (err
     is SftpError.NoPath -> w(R.string.sftp_no_path)
     is SftpError.NoLinkTarget -> w(R.string.sftp_no_link_target)
     is SftpError.AmbiguousName -> w(R.string.sftp_ambiguous_name)
+    is SftpError.NameNotInCharset -> w(R.string.sftp_name_not_in_charset, error.name)
     is SftpError.RemotePathInvalid -> w(R.string.sftp_remote_path_invalid)
     is SftpError.FileNameInvalid -> w(R.string.sftp_file_name_invalid, error.name)
     is SftpError.NothingToUpload -> w(R.string.sftp_nothing_to_upload)
@@ -63,6 +64,7 @@ fun Describe.sftp(error: SftpError, rest: List<FailureLink>): String = when (err
     is SftpError.RemoteFolderMissing -> w(R.string.sftp_remote_folder_missing, error.path)
     is SftpError.NotAFolder -> w(R.string.sftp_not_a_folder, error.path)
     is SftpError.SyncToRoot -> w(R.string.sftp_sync_to_root)
+    is SftpError.SourceChangedKept -> w(R.string.sftp_source_changed_kept)
     is SftpError.ReconnectIn -> w(R.string.sftp_reconnect_in, error.seconds.toLong(), error.attempt.toLong())
 }
 
