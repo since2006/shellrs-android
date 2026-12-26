@@ -156,9 +156,7 @@ fun SettingsScreen(model: AppModel) {
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.side_tools_title)) },
-                supportingContent = {
-                    Text(model.sideToolsShown.map { stringResource(it.label) }.joinToString(stringResource(R.string.list_separator)))
-                },
+                supportingContent = { Text(stringResource(R.string.side_tools_note)) },
                 modifier = Modifier.clickable { model.showingSideTools = true },
             )
             HorizontalDivider()

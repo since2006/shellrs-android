@@ -12,6 +12,7 @@
     <string name="tools_copied">Copied</string>
 
     <string name="side_tools_title">Sidebar tools</string>
+    <string name="side_tools_note">Show, hide and reorder the sidebar tools</string>
     <string name="side_tools_description">Show or hide the sidebar tools. Hold and drag one to reorder.</string>
     <string name="side_tools_reset">Restore defaults</string>
     <string name="side_tools_snippets">Commands you keep, typed or run with a tap.</string>
