@@ -31,7 +31,7 @@ Hosts, groups and credentials live in a local SQLite database. Passwords, key pa
 
 Every feature is free. The app shows a few ads.
 
-ShellRS for Android is in beta: see what changed in each version in the [Android changelog](https://shellrs.com/changelog/android).
+See what changed in each version in the [Android changelog](https://shellrs.com/changelog/android).
 
 ## Features
 
@@ -65,6 +65,11 @@ ShellRS for Android is in beta: see what changed in each version in the [Android
 - Upload what you pick in the system's file picker. Downloads are kept by host and full server path, and appear in the system's Files app under ShellRS.
 - Text and images open in the app; other files open in the apps that can.
 - Transfers queue up one batch at a time. A batch cut off by a dropped connection carries on after the terminal reconnects.
+
+**Tools beside the terminal**
+
+- The desktop's sidebar tools: snippets, command history, tmux, Docker, systemd services, processes, network connections, a system monitor, and GPU/NPU (NVIDIA and Huawei Ascend). On a phone they are in the terminal's Tools menu, on a tablet in the sidebar to its right.
+- Choose which ones show, and in what order, in Settings › Sidebar tools.
 
 **AI assistant**
 
@@ -171,7 +176,7 @@ Compared with the desktop app, the Android edition doesn't have these yet:
 
 - Port forwarding
 - Telnet connections and proxy commands
-- The desktop's other sidebar tools: Docker, services, network connections, tmux, Kubernetes, command history and snippets
+- Kubernetes, among the desktop's sidebar tools
 - ZMODEM (`rz` / `sz`) in the terminal
 - Running the AI assistant's commands in the terminal itself (they run on a channel of their own)
 - Removing ads with a purchase

@@ -4,6 +4,29 @@
 
 One section per version, titled `## [version]`, optionally followed by a date. Each section is written in English here and in Chinese in [CHANGELOG.zh.md](CHANGELOG.zh.md), in the same change; the release workflow (`.github/workflows/release.yml`) wants both. It takes this file’s section, as it is, for the GitHub release and the update manifest. The website’s Android changelog (`/changelog/android`) shows this file in English and Japanese and CHANGELOG.zh.md in Chinese; the app’s What’s new opens it, as the desktop’s does its own. Written in Markdown, for users.
 
+## [1.1.0]
+
+The first stable release of ShellRS for Android.
+
+### Added
+
+- More tools beside the terminal, as on your computer: snippets, command history, tmux, Docker, services, processes, connections, a system monitor and GPU/NPU. On a phone, open them from Tools at the top of the terminal; on a tablet, from the sidebar to its right.
+- Settings › Sidebar tools shows or hides them. Hold and drag one to change the order. GPU/NPU is off until you turn it on.
+- Tapping a host that already has a terminal open asks whether to go to it or open a new one.
+- Two options set for a host in the desktop app now work here too, once synced: “Encoding”, for SFTP file names in GBK, Big5, Shift_JIS or EUC-JP, and “Allow old algorithms”, for old servers.
+
+### Improved
+
+- Holding an item in a list opens its menu at your finger, no longer always at the left.
+- Disconnect and Close in a terminal’s menu are now one: Disconnect ends the connection and takes the terminal off the list. A terminal whose connection dropped stays there, to reconnect or close.
+
+### Fixed
+
+- In Terminals, a host’s icon changes to its system’s logo as soon as it first connects, without restarting the app.
+- Saved passwords now work on bastion hosts that accept them only through keyboard-interactive login.
+- Huawei VRP and other network devices whose host key signature was rejected now connect.
+- On tablets, Status no longer leaves a gap after the first host when there is no ad to show.
+
 ## [1.0.0-beta.3]
 
 ### Fixed

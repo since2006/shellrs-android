@@ -31,7 +31,7 @@ ShellRS for Android 是跨平台 SSH 客户端 [ShellRS](https://github.com/sinc
 
 全部功能免费，App 里有少量广告。
 
-ShellRS for Android 目前是 Beta 版，每个版本的变化见[安卓版更新日志](https://shellrs.com/zh/changelog/android)。
+每个版本的变化见[安卓版更新日志](https://shellrs.com/zh/changelog/android)。
 
 ## 功能
 
@@ -65,6 +65,11 @@ ShellRS for Android 目前是 Beta 版，每个版本的变化见[安卓版更�
 - 用系统的文件选择器选文件上传。下载的文件按主机和服务器上的完整路径存放，在系统的「文件」App 里也能看到（在 ShellRS 下）。
 - 文本和图片在 App 里直接看，其他文件交给能打开它的 App。
 - 传输按批次排队。连接断开而中断的那一批，终端重连后自动接着传。
+
+**终端旁的工具**
+
+- 电脑版侧栏里的工具：命令片段、历史命令、tmux、Docker、系统服务、进程管理、网络连接、系统监控和 GPU/NPU（NVIDIA 和华为昇腾）。手机上在终端的「工具」菜单里，平板上在终端右侧的侧栏里。
+- 在「设置 › 侧栏功能」里选择显示哪些、按什么顺序排列。
 
 **AI 助手**
 
@@ -169,7 +174,7 @@ scripts/build-core.sh
 
 - 端口转发
 - Telnet 连接和代理命令
-- 电脑版侧栏的其他工具：Docker、系统服务、网络连接、tmux、Kubernetes、命令历史和代码片段
+- 电脑版侧栏里的 Kubernetes
 - 终端里的 ZMODEM（`rz` / `sz`）
 - 让 AI 助手的命令在终端里执行（目前在单独的通道里执行）
 - 付费去除广告
