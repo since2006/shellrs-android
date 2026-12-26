@@ -287,7 +287,10 @@ private fun TerminalTitle(session: TerminalSession) {
     }
 }
 
-/** The bar's 更多: reconnect or disconnect, paste, and close. */
+/**
+ * The bar's 更多: paste and disconnect, which closes the terminal too; for one that ended by itself,
+ * reconnect or close.
+ */
 @Composable
 private fun TerminalMenu(model: AppModel, session: TerminalSession) {
     val context = LocalContext.current
@@ -316,18 +319,21 @@ private fun TerminalMenu(model: AppModel, session: TerminalSession) {
                         paste(context, session)
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.terminal_disconnect)) },
-                    leadingIcon = { Icon(Icons.Default.LinkOff, contentDescription = null) },
-                    onClick = {
-                        open = false
-                        session.disconnect()
-                    },
-                )
             }
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.close), color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                text = {
+                    Text(
+                        stringResource(if (session.isClosed) R.string.close else R.string.terminal_disconnect),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        if (session.isClosed) Icons.Default.Close else Icons.Default.LinkOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
                 onClick = {
                     open = false
                     model.close(session)

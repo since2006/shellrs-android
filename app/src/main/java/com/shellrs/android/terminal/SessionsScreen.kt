@@ -86,7 +86,11 @@ fun SessionsScreen(model: AppModel) {
                                         .padding(horizontal = 24.dp),
                                     contentAlignment = Alignment.CenterEnd,
                                 ) {
-                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
+                                    if (session.isClosed) {
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
+                                    } else {
+                                        Icon(Icons.Default.LinkOff, contentDescription = stringResource(R.string.terminal_disconnect))
+                                    }
                                 }
                             },
                             onDismiss = { value ->
@@ -125,15 +129,16 @@ private fun SessionButton(model: AppModel, session: TerminalSession) {
                     menu = false
                     session.start()
                 }
-            } else {
-                MenuItem(R.string.terminal_disconnect, Icons.Default.LinkOff) {
+                MenuItem(R.string.close, Icons.Default.Close, destructive = true) {
                     menu = false
-                    session.disconnect()
+                    model.close(session)
                 }
-            }
-            MenuItem(R.string.close, Icons.Default.Close, destructive = true) {
-                menu = false
-                model.close(session)
+            } else {
+                // Takes it off the list too: one that ended by itself stays, to read or reconnect.
+                MenuItem(R.string.terminal_disconnect, Icons.Default.LinkOff, destructive = true) {
+                    menu = false
+                    model.close(session)
+                }
             }
         }
     }
