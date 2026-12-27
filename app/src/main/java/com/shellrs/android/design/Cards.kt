@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,8 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** Rows that belong together, in a frame, a line between each two: `CardLine()`. */
@@ -44,12 +49,19 @@ fun CardLine() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Theme.colors.line))
 }
 
-/** A fact in a card: its name, and what it is at the row's end; under it when the text is large. */
+/** A fact in a card: its name, and what it is at the row's end; under it when the text is large. One that [copies] is selected by holding it. */
 @Composable
-fun FactRow(label: String, value: String, mono: Boolean = false) {
+fun FactRow(label: String, value: String, mono: Boolean = false, copies: Boolean = false) {
     val name = @Composable { modifier: Modifier -> Text(label, modifier, style = Type.body, color = Theme.colors.text) }
     val said = @Composable { modifier: Modifier, align: TextAlign ->
-        Text(value, modifier, style = if (mono) Type.dataLg else Type.body, color = Theme.colors.textMuted, textAlign = align)
+        val text = @Composable { own: Modifier ->
+            Text(value, own, style = if (mono) Type.dataLg else Type.body, color = Theme.colors.textMuted, textAlign = align)
+        }
+        if (copies) {
+            SelectionContainer(modifier) { text(Modifier.fillMaxWidth()) }
+        } else {
+            text(modifier)
+        }
     }
     val frame = Modifier
         .fillMaxWidth()
@@ -107,4 +119,87 @@ fun PressRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Space.x12),
         content = content,
     )
+}
+
+/**
+ * A card of readings: its [title] with [note] beside it, and how it is now at the end, marked when
+ * [alert].
+ */
+@Composable
+fun ReadingCard(
+    title: String,
+    note: String? = null,
+    value: String? = null,
+    alert: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = Theme.colors
+    val shape = RoundedCornerShape(Radius.lg)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.chrome)
+            .border(1.dp, colors.line, shape)
+            .padding(Space.x16),
+        verticalArrangement = Arrangement.spacedBy(Space.x12),
+    ) {
+        Row(Modifier.semantics(mergeDescendants = true) { heading() }, horizontalArrangement = Arrangement.spacedBy(Space.x8)) {
+            Text(title, Modifier.alignByBaseline(), style = Type.itemStrong, color = colors.text, maxLines = 1)
+            Text(
+                note.orEmpty(),
+                Modifier.alignByBaseline().weight(1f),
+                style = Type.note,
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (value != null) {
+                if (alert) {
+                    LucideIcon(Lucide.TRIANGLE_ALERT, null, Modifier.align(Alignment.CenterVertically), size = 14.dp, tint = colors.danger, weight = Weight.STRONG)
+                }
+                Text(value, Modifier.alignByBaseline(), style = Type.dataLg.copy(fontWeight = FontWeight.Bold), color = colors.text, maxLines = 1)
+            }
+        }
+        content()
+    }
+}
+
+/** A figure of a [FigureGrid]: its name, what it is, and whether it is worth a second look. */
+class Figure(val name: String, val value: String, val alert: Boolean = false)
+
+/** Figures side by side, their names over them: three in a row, one by itself, else two; three one under another when the text is large. */
+@Composable
+fun FigureGrid(vararg figures: Figure) {
+    val columns = when (figures.size) {
+        1 -> 1
+        3 -> if (largeText()) 1 else 3
+        else -> 2
+    }
+    val colors = Theme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(Space.x12)) {
+        for (row in figures.toList().chunked(columns)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.x12)) {
+                for (figure in row) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                        Text(figure.name, style = Type.note, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x6)) {
+                            Text(
+                                figure.value,
+                                Modifier.weight(1f, fill = false),
+                                style = Type.dataLg,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (figure.alert) {
+                                LucideIcon(Lucide.TRIANGLE_ALERT, null, size = 14.dp, tint = colors.warn, weight = Weight.STRONG)
+                            }
+                        }
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
 }

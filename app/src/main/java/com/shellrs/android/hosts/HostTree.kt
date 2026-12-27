@@ -19,6 +19,19 @@ data class HostTree(val branches: List<Branch>, val hosts: List<Host>) {
     val count: Int
         get() = hosts.size + branches.sumOf { it.tree.count }
 
+    /** The hosts by the group they are in, each group named by its path, in the tree's order; those in none last, under `null`. */
+    val sections: List<Pair<String?, List<Host>>>
+        get() = sections(null)
+
+    private fun sections(path: String?): List<Pair<String?, List<Host>>> = buildList {
+        for (branch in branches) {
+            addAll(branch.tree.sections(if (path == null) branch.group.name else "$path / ${branch.group.name}"))
+        }
+        if (hosts.isNotEmpty()) {
+            add(path to hosts)
+        }
+    }
+
     companion object {
         /**
          * The tree of [groups] and [hosts], each in the store's order. A query keeps the hosts it

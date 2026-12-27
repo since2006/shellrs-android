@@ -5,6 +5,7 @@ import com.shellrs.android.TestCore
 import com.shellrs.android.TestMain
 import com.shellrs.android.closedPort
 import com.shellrs.android.draft
+import com.shellrs.android.status.StatusRoute
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.core.HostAuth
 import com.shellrs.core.SecretChange
@@ -179,10 +180,10 @@ class WideLayoutTest {
         assertFalse(model.tabsShown)
         model.choose(AppTab.HOSTS)
         assertTrue(model.tabsShown)
-        model.statusHost = "gone"
+        model.statusPath += StatusRoute.Host("gone")
         model.choose(AppTab.STATUS)
         assertFalse(model.tabsShown)
-        model.statusHost = null
+        model.statusPath.clear()
         model.updateLayout(WIDE)
         assertFalse(model.tabsShown)
     }

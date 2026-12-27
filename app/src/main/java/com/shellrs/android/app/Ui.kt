@@ -476,9 +476,9 @@ fun MenuItem(label: Int, icon: ImageVector, destructive: Boolean = false, onClic
 }
 
 /**
- * A row that swipes: toward the start to delete (asked first), toward the end for [onStart] when
- * there is one, editing unless [startIcon] says otherwise. Either swipe springs back once it has
- * asked.
+ * A row that swipes: toward the start to delete (asked first), or for what [endIcon] says and is not
+ * [danger]; toward the end for [onStart] when there is one, editing unless [startIcon] says
+ * otherwise. Either swipe springs back once it has asked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -487,6 +487,9 @@ fun SwipeRow(
     onStart: (() -> Unit)? = null,
     startIcon: Lucide = Lucide.PENCIL,
     @StringRes startLabel: Int = R.string.edit,
+    endIcon: Lucide = Lucide.TRASH,
+    @StringRes endLabel: Int = R.string.delete,
+    danger: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -504,7 +507,8 @@ fun SwipeRow(
                     .fillMaxSize()
                     .background(
                         when {
-                            deleting -> Theme.colors.dangerFill
+                            deleting && danger -> Theme.colors.dangerFill
+                            deleting -> Theme.colors.selected
                             editing -> Theme.colors.selected
                             else -> Color.Transparent
                         },
@@ -513,7 +517,7 @@ fun SwipeRow(
                 contentAlignment = if (deleting) Alignment.CenterEnd else Alignment.CenterStart,
             ) {
                 if (deleting) {
-                    LucideIcon(Lucide.TRASH, stringResource(R.string.delete), tint = Theme.colors.onDanger)
+                    LucideIcon(endIcon, stringResource(endLabel), tint = if (danger) Theme.colors.onDanger else Theme.colors.text)
                 } else if (editing) {
                     LucideIcon(startIcon, stringResource(startLabel), tint = Theme.colors.text)
                 }

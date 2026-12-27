@@ -1,8 +1,6 @@
 package com.shellrs.android.processes
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -117,10 +115,8 @@ fun ProcessesPane(session: TerminalSession) {
             val shown = remember(read, processes.query, order) { processes.shown }
             val list = rememberLazyListState()
             LaunchedEffect(order, processes.query) { list.scrollToItem(0) }
+            ProcessHeadings(order) { processes.order = it }
             LazyColumn(Modifier.fillMaxSize(), state = list) {
-                stickyHeader(key = "heading") {
-                    ProcessHeadings(order, Modifier.background(MaterialTheme.colorScheme.surface)) { processes.order = it }
-                }
                 if (shown.isEmpty()) {
                     item { ToolNote(stringResource(if (processes.query.isBlank()) R.string.processes_empty else R.string.processes_no_match)) }
                 }
@@ -131,7 +127,7 @@ fun ProcessesPane(session: TerminalSession) {
                         process.cpu,
                         process.memory,
                         order,
-                        Modifier.clickable { opened = processes.details(process.pid) },
+                        onOpen = { opened = processes.details(process.pid) },
                     )
                 }
             }

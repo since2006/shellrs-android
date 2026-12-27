@@ -16,7 +16,7 @@ class StatusPartsTest {
         // The widest row fits.
         val row = geometry.perRow * geometry.bar + (geometry.perRow - 1) * 3
         assertTrue(row <= WIDTH + 0.001f)
-        assertEquals((4 * 30 + 3 * 6).toFloat(), geometry.height)
+        assertEquals((4 * 32 + 3 * 6).toFloat(), geometry.height)
     }
 
     @Test
@@ -32,14 +32,22 @@ class StatusPartsTest {
         val geometry = CoreBarLayout.geometry(WIDTH, 4)
         assertEquals(1, geometry.rows)
         assertEquals(4, geometry.perRow)
-        assertEquals(36f, geometry.bar)
+        assertEquals(24f, geometry.bar)
+        assertEquals(6f, geometry.gap)
+        assertEquals(1, CoreBarLayout.index(24f + 6 + 1, 1f, geometry, 4))
+        // Twelve have that room, thirteen do not.
+        assertEquals(24f, CoreBarLayout.geometry(WIDTH, 12).bar)
+        val more = CoreBarLayout.geometry(WIDTH, 14)
+        assertEquals(1, more.rows)
+        assertEquals(3f, more.gap)
+        assertTrue(more.bar <= 24f)
     }
 
     @Test
     fun beforeItIsMeasuredItIsOneRow() {
         val geometry = CoreBarLayout.geometry(0f, 16)
         assertEquals(1, geometry.rows)
-        assertEquals(30f, geometry.height)
+        assertEquals(32f, geometry.height)
     }
 
     @Test
@@ -69,6 +77,38 @@ class StatusPartsTest {
     }
 
     @Test
+    fun aRateOnACardIsOneWidth() {
+        for (bytes in listOf(null, 0.0, 999.0, 1.6 * 1024 * 1024, 10.74 * 1024 * 1024)) {
+            assertEquals("$bytes", 8, StatusFormat.evenRate(bytes).length)
+        }
+        assertEquals(" 1.6 M/s", StatusFormat.evenRate(1.6 * 1024 * 1024))
+    }
+
+    @Test
+    fun aChartOfRatesEndsAtARoundFigureOverTheHighest() {
+        val kilo = 1024.0
+        val cases = listOf(
+            0.0 to 2 * kilo,
+            1.5 * kilo to 2 * kilo,
+            2 * kilo to 2 * kilo,
+            9 * kilo to 10 * kilo,
+            130 * kilo to 200 * kilo,
+            700 * kilo to 800 * kilo,
+            900 * kilo to 2 * kilo * kilo,
+            2.4 * kilo * kilo to 4 * kilo * kilo,
+        )
+        for ((highest, top) in cases) {
+            assertEquals("$highest", top, StatusFormat.rateTop(highest), 0.0)
+        }
+    }
+
+    @Test
+    fun someOfAllSaysTheUnitOnce() {
+        assertEquals("0.4 / 4 GB", StatusFormat.outOf("0.4 GB", "4 GB"))
+        assertEquals("512 MB / 4 GB", StatusFormat.outOf("512 MB", "4 GB"))
+    }
+
+    @Test
     fun anUptimeOnACardIsShortAndWhole() {
         val minute = 60.0
         val hour = 60 * minute
@@ -88,11 +128,11 @@ class StatusPartsTest {
         val geometry = CoreBarLayout.geometry(WIDTH, 100)
         val column = geometry.bar + 3
         // Row 1, column 2.
-        assertEquals(34 + 2, CoreBarLayout.index(2 * column + 1, 36f + 1, geometry, 100))
+        assertEquals(34 + 2, CoreBarLayout.index(2 * column + 1, 38f + 1, geometry, 100))
         // The last row has 32: nothing at its 34th place.
-        assertNull(CoreBarLayout.index(33 * column + 1, 2 * 36f + 1, geometry, 100))
+        assertNull(CoreBarLayout.index(33 * column + 1, 2 * 38f + 1, geometry, 100))
         // Below the last row, and right of the widest.
-        assertNull(CoreBarLayout.index(1f, 3 * 36f + 1, geometry, 100))
+        assertNull(CoreBarLayout.index(1f, 3 * 38f + 1, geometry, 100))
         assertNull(CoreBarLayout.index(34 * column + 1, 1f, geometry, 100))
     }
 

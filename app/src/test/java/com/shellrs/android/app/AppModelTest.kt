@@ -119,11 +119,9 @@ class AppModelTest {
     /** All the cards' rings turn over together, and stay so at the next launch. */
     @Test
     fun theRingsStayTurnedOver() = TestMain.run {
-        model.status.showsLoad = true
-        model.status.showsDiskBusy = true
-        val again = AppModel(test.core, settings, test.scope, test.files, "Test").status
-        assertTrue(again.showsLoad && again.showsDiskBusy)
-        assertFalse(again.showsSwap)
+        assertFalse(model.status.turned)
+        model.status.turned = true
+        assertTrue(AppModel(test.core, settings, test.scope, test.files, "Test").status.turned)
     }
 
     /** The credentials are in the settings, as iOS has them: no tab of their own. */

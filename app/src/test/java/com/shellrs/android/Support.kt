@@ -53,9 +53,7 @@ class MemorySettings : LocalSettings {
     override var askedForNotifications = false
     override var showHidden = false
     override var statusHosts = emptySet<String>()
-    override var statusShowsLoad = false
-    override var statusShowsSwap = false
-    override var statusShowsDiskBusy = false
+    override var statusTurned = false
     override var assistantEnabled = false
     override var assistantProvider: String? = null
     override var assistantModel: String? = null

@@ -149,3 +149,19 @@ fun ToggleMark(on: Boolean, modifier: Modifier = Modifier) {
         Box(Modifier.offset(x = at).size(20.dp).background(knob, CircleShape))
     }
 }
+
+/** Whether one of several is chosen, drawn alone, as [ToggleMark]. */
+@Composable
+fun CheckMark(on: Boolean, modifier: Modifier = Modifier) {
+    val colors = Theme.colors
+    Box(
+        modifier
+            .size(22.dp)
+            .then(if (on) Modifier.background(colors.accent, CircleShape) else Modifier.border(1.5.dp, colors.control, CircleShape)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (on) {
+            LucideIcon(Lucide.CHECK, null, size = 15.dp, tint = colors.onAccent, weight = 3f)
+        }
+    }
+}

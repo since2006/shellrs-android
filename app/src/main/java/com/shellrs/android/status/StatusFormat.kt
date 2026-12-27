@@ -43,6 +43,12 @@ object StatusFormat {
         return "${decimals(0, places, RoundingMode.HALF_UP).format(value)} ${byteUnits[unit]}"
     }
 
+    /** 「0.4 / 4 GB」, 「512 MB / 4 GB」: some of all there is, the unit once where it is the same. */
+    fun outOf(some: String, all: String): String {
+        val unit = " " + all.substringAfterLast(' ')
+        return "${some.removeSuffix(unit)} / $all"
+    }
+
     /** 「5.4 KB/s」, or 「—」 before there is one. */
     fun rate(bytesPerSecond: Double?): String =
         bytesPerSecond?.let { bytes(max(it, 0.0).roundToLong().toULong()) + "/s" } ?: "—"
@@ -68,6 +74,20 @@ object StatusFormat {
         }
         val places = if (unit > 0 && value < 99.95) 1 else 0
         return CompactRate(decimals(0, places).format(value), RATE_UNITS[unit])
+    }
+
+    /** [compactRate] in one piece and of one width whatever it is, in a face whose letters are all as wide: 「 2.4 M/s」. */
+    fun evenRate(bytesPerSecond: Double?): String = compactRate(bytesPerSecond).let { "${it.number.padStart(4)} ${it.unit}" }
+
+    private val rateSteps = listOf(2, 4, 8, 10, 20, 40, 80, 100, 200, 400, 800)
+
+    /** Where a chart of rates ends: a round figure whose half is round too, no lower than [highest]. */
+    fun rateTop(highest: Double): Double {
+        var unit = 1024.0
+        while (highest > rateSteps.last() * unit) {
+            unit *= 1024
+        }
+        return rateSteps.first { it * unit >= highest } * unit
     }
 
     /**
@@ -102,7 +122,7 @@ object StatusFormat {
 }
 
 /** How each core's column lies in a width: as many to a row as fit, the rows evenly filled. */
-data class CoreBarGeometry(val bar: Float, val perRow: Int, val rows: Int) {
+data class CoreBarGeometry(val bar: Float, val perRow: Int, val rows: Int, val gap: Float = CoreBarLayout.GAP) {
     val height: Float
         get() = rows * CoreBarLayout.HEIGHT + max(rows - 1, 0) * CoreBarLayout.ROW_GAP
 }
@@ -113,14 +133,20 @@ data class CoreBarGeometry(val bar: Float, val perRow: Int, val rows: Int) {
  */
 object CoreBarLayout {
     const val GAP = 3f
+
+    /** Between the columns of a few cores, which all have their full width. */
+    const val WIDE_GAP = 6f
     const val ROW_GAP = 6f
-    const val HEIGHT = 30f
+    const val HEIGHT = 32f
     const val NARROWEST = 6f
-    const val WIDEST = 36f
+    const val WIDEST = 24f
 
     fun geometry(width: Float, count: Int): CoreBarGeometry {
         if (count <= 0 || width <= 0) {
             return CoreBarGeometry(NARROWEST, max(count, 1), 1)
+        }
+        if (count * (WIDEST + WIDE_GAP) - WIDE_GAP <= width) {
+            return CoreBarGeometry(WIDEST, count, 1, WIDE_GAP)
         }
         val fitting = max(1, ((width + GAP) / (NARROWEST + GAP)).toInt())
         // 100 cores at 41 a row are rows of 34, not 41, 41 and 18.
@@ -135,7 +161,7 @@ object CoreBarLayout {
         if (x < 0 || y < 0) {
             return null
         }
-        val column = (x / (geometry.bar + GAP)).toInt()
+        val column = (x / (geometry.bar + geometry.gap)).toInt()
         val row = (y / (HEIGHT + ROW_GAP)).toInt()
         val index = row * geometry.perRow + column
         return index.takeIf { column < geometry.perRow && it < count }

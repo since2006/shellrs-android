@@ -15,6 +15,7 @@ import com.shellrs.android.hosts.HostsModel
 import com.shellrs.android.hosts.isSsh
 import com.shellrs.android.snippets.SnippetsModel
 import com.shellrs.android.status.StatusModel
+import com.shellrs.android.status.StatusRoute
 import com.shellrs.android.sync.SyncModel
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.core.Core
@@ -88,10 +89,8 @@ interface LocalSettings {
     /** The public ids of the hosts 状态 shows: this device's choice, not synced. */
     var statusHosts: Set<String>
 
-    /** Whether 状态's cards show the load where the CPU is, the swap for the memory, how busy the disks are for how full. */
-    var statusShowsLoad: Boolean
-    var statusShowsSwap: Boolean
-    var statusShowsDiskBusy: Boolean
+    /** Whether 状态's rings are turned to their other side: the load where the CPU is, the swap for the memory, how busy the disks are for how full. */
+    var statusTurned: Boolean
 
     /** Whether AI 助手 is on: 设置 › AI 助手's first switch, off from the factory as on the desktop. */
     var assistantEnabled: Boolean
@@ -161,13 +160,13 @@ class AppModel(
     /** Whether a narrow window shows its tabs: under each page, not under one that is over another. */
     val tabsShown: Boolean
         get() = !isWide && when (tab) {
-            AppTab.STATUS -> statusHost == null
+            AppTab.STATUS -> statusPath.isEmpty()
             AppTab.SETTINGS -> !showingSync && !showingCredentials && !showingAssistant && !showingSideTools
             else -> true
         }
 
-    /** The host whose details 状态 shows over its list, by its public id. */
-    var statusHost by mutableStateOf<String?>(null)
+    /** What 状态 shows over its list, one page over another. */
+    val statusPath = mutableStateListOf<StatusRoute>()
 
     /** The sync page, over the settings. */
     var showingSync by mutableStateOf(false)

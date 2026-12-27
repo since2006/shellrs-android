@@ -6,72 +6,46 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,36 +54,54 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.google.android.gms.ads.nativead.NativeAd
 import com.shellrs.android.R
 import com.shellrs.android.ads.AdGridCard
 import com.shellrs.android.ads.AdPlacement
 import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.DialogBars
-import com.shellrs.android.app.EmptyState
-import com.shellrs.android.app.Footer
 import com.shellrs.android.app.HoldBox
-import com.shellrs.android.app.MenuItem
+import com.shellrs.android.app.OnTabAgain
 import com.shellrs.android.app.ProblemDialog
+import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.describe.Describe
-import com.shellrs.android.hosts.subtitle
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.CardLine
+import com.shellrs.android.design.CheckMark
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.MenuAction
+import com.shellrs.android.design.MenuRule
+import com.shellrs.android.design.Opacity
+import com.shellrs.android.design.PageFoot
+import com.shellrs.android.design.PageHeader
+import com.shellrs.android.design.Radius
+import com.shellrs.android.design.ScrollEdge
+import com.shellrs.android.design.SearchField
+import com.shellrs.android.design.SectionTitle
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Type
+import com.shellrs.android.design.Weight
+import com.shellrs.android.design.pressable
 import com.shellrs.android.hosts.HostMark
-import com.shellrs.android.hosts.HostRow
-import com.shellrs.android.hosts.matches
+import com.shellrs.android.hosts.HostTree
+import com.shellrs.android.hosts.login
+import com.shellrs.android.hosts.subtitle
 import com.shellrs.android.hosts.title
 import com.shellrs.android.terminal.PromptDialog
 import com.shellrs.core.DiskUsage
@@ -118,25 +110,70 @@ import com.shellrs.core.HostSnapshot
 import com.shellrs.core.Prompt
 import com.shellrs.core.PromptKind
 
+/** What 状态 shows over its list; a host by its public id. */
+sealed interface StatusRoute {
+    /** A host's details. */
+    data class Host(val id: String) : StatusRoute
+
+    data class Processes(val id: String) : StatusRoute
+
+    /** Which hosts it shows. */
+    data object Choice : StatusRoute
+}
+
+/** What a page of 状态 has the others and the dialogs over them do. */
+class StatusActions(
+    val open: (StatusRoute) -> Unit,
+    val back: () -> Unit,
+    /** Answers what a host's login asks. */
+    val answer: (HostMonitor) -> Unit,
+    val connect: (Host) -> Unit,
+)
+
 /**
- * 状态, the first tab: the hosts chosen for it, each with its load, a host's details over them when
- * one is tapped. As iOS's `StatusTab`.
+ * 状态: the hosts chosen for it, each with its load; over them a host's details once one is tapped,
+ * its processes, or which hosts to show. As iOS's `StatusTab`.
  */
 @Composable
 fun StatusScreen(model: AppModel) {
     val status = model.status
-    val id = model.statusHost
-    if (id != null) {
-        BackHandler { model.statusHost = null }
-        val host = status.shownHosts.firstOrNull { it.publicId == id }
-        if (host != null) {
-            HostStatusScreen(model, status.monitor(host)) { model.statusHost = null }
-        } else {
-            HostGone { model.statusHost = null }
+    val path = model.statusPath
+    var answering by remember { mutableStateOf<HostMonitor?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    // Each page is as it was once the one over it goes.
+    val pages = rememberSaveableStateHolder()
+    val actions = StatusActions(
+        open = { path += it },
+        back = {
+            pages.removeState(path.size)
+            path.removeAt(path.lastIndex)
+        },
+        answer = { answering = it },
+        connect = { host -> model.openTerminal(host) { failure = it } },
+    )
+    BackHandler(path.isNotEmpty()) { actions.back() }
+    Box(Modifier.fillMaxSize().background(Theme.colors.bg)) {
+        pages.SaveableStateProvider(path.size) {
+            val host = { id: String -> status.shownHosts.firstOrNull { it.publicId == id }?.let(status::monitor) }
+            when (val route = path.lastOrNull()) {
+                null -> StatusList(model, actions)
+                is StatusRoute.Host -> host(route.id)?.let { HostStatusScreen(model, it, actions) } ?: HostGone(actions.back)
+                is StatusRoute.Processes -> host(route.id)?.let { ProcessesPage(model, it, actions.back) } ?: HostGone(actions.back)
+                StatusRoute.Choice -> HostChoice(model, actions.back)
+            }
         }
-        return
     }
-    StatusList(model)
+    answering?.let { monitor ->
+        (monitor.state as? HostMonitor.State.Asking)?.prompt?.let { prompt ->
+            key(prompt.id) {
+                PromptDialog(monitor.host.subtitle, prompt) { reply ->
+                    monitor.answer(reply)
+                    answering = null
+                }
+            }
+        }
+    }
+    ProblemDialog(failure) { failure = null }
 }
 
 /**
@@ -160,146 +197,121 @@ fun StatusPage(model: AppModel, monitor: HostMonitor? = null) {
     }
 }
 
+/** The narrowest a card in the grid, and a column of a host's details. */
+internal val CARD_MINIMUM = 320.dp
+
+/** The widest a page of rows. */
+internal val ROWS_MAXIMUM = 640.dp
+
 /**
  * The hosts chosen for 状态, each with its load: tap one for its details. A card each, as many
- * side by side as fit (one on a phone), each at least 320 wide.
+ * side by side as fit, one on a phone.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StatusList(model: AppModel) {
+private fun StatusList(model: AppModel, actions: StatusActions) {
     val status = model.status
     val hosts = status.shownHosts
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    var answering by remember { mutableStateOf<HostMonitor?>(null) }
-    var failure by remember { mutableStateOf<String?>(null) }
+    val wide = model.isWide
+    val choose = { actions.open(StatusRoute.Choice) }
     StatusPage(model)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.tab_status)) },
-                actions = {
-                    if (status.candidates.isNotEmpty()) {
-                        IconButton(onClick = { choosing = true }) {
-                            Icon(Icons.Outlined.Checklist, contentDescription = stringResource(R.string.status_choose_hosts))
-                        }
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    val grid = rememberLazyGridState()
+    val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
+    OnTabAgain(model) { grid.animateScrollToItem(0) }
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(stringResource(R.string.tab_status), pane = wide) {
+            if (status.candidates.isNotEmpty()) {
+                IconAction(
+                    Lucide.LIST_CHECKS,
+                    stringResource(R.string.status_choose_hosts),
+                    choose,
+                    size = if (wide) Dimens.icon else Dimens.iconLg,
+                )
+            }
+        }
         if (hosts.isEmpty()) {
-            EmptyState(
-                Icons.Outlined.Speed,
+            val none = status.candidates.isEmpty()
+            EmptyPage(
                 stringResource(R.string.status_empty_title),
-                Modifier.padding(padding),
-                body = stringResource(if (status.candidates.isEmpty()) R.string.status_no_ssh_hosts else R.string.status_empty_body),
-                action = if (status.candidates.isEmpty()) {
-                    null
-                } else {
-                    { Button(onClick = { choosing = true }) { Text(stringResource(R.string.status_choose_hosts)) } }
-                },
-            )
-        } else {
-            // A wide window's grid has an ad after the first host, as iOS's; a phone's column has none.
-            val showsAd = model.isWide
-            LoadsAd(model.ads, AdPlacement.WIDE_STATUS, showsAd)
-            val card: @Composable (Host) -> Unit = { host ->
-                val monitor = status.monitor(host)
-                StatusCard(model, host, monitor, onFailure = { failure = it }) {
-                    if (monitor.isAsking) {
-                        // The login waits: answer before anything else.
-                        answering = monitor
-                    } else {
-                        model.statusHost = monitor.id
-                    }
-                }
-            }
-            LazyVerticalGrid(
-                GridCells.Adaptive(CARD_MINIMUM),
-                Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                icon = Lucide.GAUGE,
+                text = stringResource(if (none) R.string.status_no_ssh_hosts else R.string.status_empty_body),
             ) {
-                items(hosts.take(1), key = { it.publicId }) { card(it) }
-                // Only an ad that is there takes a cell: none yet, none to be had or none built in leaves no gap.
-                if (showsAd && model.ads.ad(AdPlacement.WIDE_STATUS)?.content is NativeAd) {
-                    item(key = "ad", contentType = "ad") { AdGridCard(model.ads, AdPlacement.WIDE_STATUS) }
-                }
-                items(hosts.drop(1), key = { it.publicId }) { card(it) }
-            }
-        }
-    }
-    if (choosing) {
-        StatusHostPicker(model) { choosing = false }
-    }
-    answering?.let { monitor ->
-        (monitor.state as? HostMonitor.State.Asking)?.prompt?.let { prompt ->
-            key(prompt.id) {
-                PromptDialog(monitor.host.subtitle, prompt) { reply ->
-                    monitor.answer(reply)
-                    answering = null
+                if (none) {
+                    ActionButton(stringResource(R.string.sessions_go_to_hosts), model::showHosts, kind = ButtonKind.SECONDARY)
+                } else {
+                    ActionButton(stringResource(R.string.status_choose_hosts), choose)
                 }
             }
+            return@Column
+        }
+        ScrollEdge(scrolled)
+        // A wide window's grid has an ad after the first host, as iOS's; a phone's column has none.
+        LoadsAd(model.ads, AdPlacement.WIDE_STATUS, wide)
+        val card: @Composable (Host) -> Unit = { StatusCard(model, it, status.monitor(it), actions) }
+        LazyVerticalGrid(
+            GridCells.Adaptive(CARD_MINIMUM),
+            Modifier.fillMaxSize(),
+            state = grid,
+            contentPadding = PaddingValues(start = Space.x16, end = Space.x16, top = Space.x4),
+            horizontalArrangement = Arrangement.spacedBy(Space.x12),
+            verticalArrangement = Arrangement.spacedBy(Space.x12),
+        ) {
+            items(hosts.take(1), key = { it.publicId }) { card(it) }
+            // Only an ad that is there takes a cell: none yet, none to be had or none built in leaves no gap.
+            if (wide && model.ads.ad(AdPlacement.WIDE_STATUS)?.content is NativeAd) {
+                item(key = "ad", contentType = "ad") { AdGridCard(model.ads, AdPlacement.WIDE_STATUS) }
+            }
+            items(hosts.drop(1), key = { it.publicId }) { card(it) }
+            item(key = "foot", span = { GridItemSpan(maxLineSpan) }) { PageFoot(Space.x8) }
         }
     }
-    ProblemDialog(failure) { failure = null }
 }
 
 /**
- * A host's card in the list: a tap opens it, holding it offers to connect, read again or take it
- * off 状态, and so does swiping it away (gray, not red, and not asked: the host stays).
+ * A host's card in the list: a tap opens it, or answers what its login asks; holding it offers to
+ * connect, read again or take it off 状态, and so does swiping it away (not red, and not asked: the
+ * host stays).
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun StatusCard(model: AppModel, host: Host, monitor: HostMonitor, onFailure: (String) -> Unit, onOpen: () -> Unit) {
+private fun StatusCard(model: AppModel, host: Host, monitor: HostMonitor, actions: StatusActions) {
     var menu by remember { mutableStateOf(false) }
-    val swipe = rememberSwipeToDismissBoxState()
-    val shape = RoundedCornerShape(16.dp)
-    SwipeToDismissBox(
-        state = swipe,
-        enableDismissFromStartToEnd = false,
-        backgroundContent = {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(Color.Gray)
-                    .padding(horizontal = 24.dp),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                Text(stringResource(R.string.remove), color = Color.White)
-            }
-        },
-        onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                model.status.setShown(false, host)
-            }
-        },
+    val colors = Theme.colors
+    val shape = RoundedCornerShape(Radius.lg)
+    SwipeRow(
+        onDelete = { model.status.setShown(false, host) },
+        endIcon = Lucide.EYE_OFF,
+        endLabel = R.string.status_remove_from_status,
+        danger = false,
+        modifier = Modifier.clip(shape),
     ) {
         HoldBox {
-            Card(
-                shape = shape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                modifier = Modifier
+            Column(
+                Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
+                    .pressable(
+                        radius = Radius.lg,
+                        resting = if (menu) colors.selected else colors.chrome,
+                        onHold = { menu = true },
+                    ) { if (monitor.isAsking) actions.answer(monitor) else actions.open(StatusRoute.Host(monitor.id)) }
+                    .border(1.dp, colors.line, shape)
+                    .padding(top = Space.x12, bottom = Space.x16),
+                verticalArrangement = Arrangement.spacedBy(Space.x12),
             ) {
-                // Its rings a little bigger where there is room: a wide window's grid.
-                HostStatusCard(model, monitor, Modifier.padding(16.dp), ring = if (model.isWide) 56.dp else 48.dp, onFailure = onFailure)
+                CardHead(monitor, actions)
+                monitor.snapshot?.takeIf { monitor.state !is HostMonitor.State.Unsupported }?.let {
+                    CardFigures(model.status, monitor, it, Modifier.padding(horizontal = Space.x16))
+                }
             }
             HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                MenuItem(R.string.hosts_connect, Icons.Outlined.Terminal) {
+                MenuAction(stringResource(R.string.hosts_connect), Lucide.SQUARE_TERMINAL) {
                     menu = false
-                    model.openTerminal(host, onFailure)
+                    actions.connect(host)
                 }
-                MenuItem(R.string.status_read_again, Icons.Default.Refresh) {
+                MenuAction(stringResource(R.string.status_read_again), Lucide.REFRESH_CW) {
                     menu = false
                     monitor.reconnect()
                 }
-                HorizontalDivider()
-                MenuItem(R.string.status_remove_from_status, Icons.Outlined.VisibilityOff) {
+                MenuRule()
+                MenuAction(stringResource(R.string.status_remove_from_status), Lucide.EYE_OFF) {
                     menu = false
                     model.status.setShown(false, host)
                 }
@@ -308,311 +320,264 @@ private fun StatusCard(model: AppModel, host: Host, monitor: HostMonitor, onFail
     }
 }
 
-/** How a card lays out its figures, the first that fits: the network beside the rings or under them, the rings as far apart as fits. */
-private sealed interface CardLayout {
-    val gap: Dp
-
-    data class Beside(override val gap: Dp) : CardLayout
-
-    data class Under(override val gap: Dp) : CardLayout
-}
-
-private val arrangements: List<CardLayout> =
-    listOf(22.dp, 14.dp, 8.dp).map(CardLayout::Beside) + listOf(22.dp, 14.dp, 10.dp, 6.dp, 2.dp).map(CardLayout::Under)
-
-/**
- * A host on 状态: its mark and name, how it is doing, its processes and a terminal a tap away, its
- * CPU (or its load), memory and main disk as rings, and beside them its network. The figures of a
- * host not connected now are faint: they are what was read last.
- */
+/** A card's host and how it is doing, its processes and a terminal a tap away. */
 @Composable
-fun HostStatusCard(model: AppModel, monitor: HostMonitor, modifier: Modifier = Modifier, ring: Dp = 48.dp, onFailure: (String) -> Unit) {
-    var showsProcesses by remember { mutableStateOf(false) }
-    val dimmed = monitor.state != HostMonitor.State.Live
-    val snapshot = monitor.snapshot?.takeIf { monitor.state !is HostMonitor.State.Unsupported }
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val rateStyle = MaterialTheme.typography.bodyMedium.merge(Figures).copy(fontWeight = FontWeight.Medium)
-    val unitStyle = MaterialTheme.typography.labelSmall
-    val loadStyle = MaterialTheme.typography.bodySmall.merge(Figures)
-    val loadText = snapshot?.load?.let { stringResource(R.string.status_load_value, StatusFormat.load(it.one)) }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Too narrow for the buttons beside the name, as in a narrow column: they go at the bottom, with the load.
-        val room = maxWidth
-        val narrow = room < NARROW_CARD
-        val actions: @Composable () -> Unit = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Nothing to read on a host not connected, or not Linux.
-                CardButton(stringResource(R.string.status_view_processes), Icons.AutoMirrored.Outlined.ListAlt, enabled = monitor.state == HostMonitor.State.Live) {
-                    showsProcesses = true
-                }
-                CardButton(stringResource(R.string.status_open_terminal), Icons.Outlined.Terminal) {
-                    model.openTerminal(monitor.host, onFailure)
-                }
-            }
+private fun CardHead(monitor: HostMonitor, actions: StatusActions) {
+    val live = monitor.state == HostMonitor.State.Live
+    Row(
+        // The icons' own room goes into the card's edge.
+        Modifier.heightIn(min = Dimens.touch).padding(start = Space.x16, end = Space.x6),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HostMark(monitor.host, dimmed = !live)
+        Column(
+            Modifier.weight(1f).padding(horizontal = Space.x12),
+            verticalArrangement = Arrangement.spacedBy(Space.x2),
+        ) {
+            Text(monitor.host.title, style = Type.itemStrong, color = Theme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            StatusLine(monitor)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HostMark(monitor.host, dimmed = dimmed)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(monitor.host.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    StatusLine(monitor, MaterialTheme.typography.bodySmall)
-                }
-                if (!narrow) {
-                    actions()
-                }
-            }
-            if (snapshot != null) {
-                // As wide as the widest rate and its unit, or the load under them.
-                val rateWidth = with(density) {
-                    val number = measurer.measure("00.0", rateStyle).size.width.toDp()
-                    val unit = StatusFormat.RATE_UNITS.maxOf { measurer.measure(it, unitStyle).size.width }.toDp()
-                    12.dp + 3.dp + number + 2.dp + unit
-                }
-                val loadWidth = with(density) { loadText?.let { measurer.measure(it, loadStyle).size.width.toDp() } ?: 0.dp }
-                val side = maxOf(rateWidth, loadWidth)
-                val rings = { gap: Dp -> ring * 3 + gap * 2 }
-                val chosen = arrangements.firstOrNull { arrangement ->
-                    when (arrangement) {
-                        is CardLayout.Beside -> rings(arrangement.gap) + 12.dp + side <= room
-                        is CardLayout.Under -> maxOf(rings(arrangement.gap), rateWidth * 2 + 12.dp) <= room
-                    }
-                } ?: arrangements.last()
-                Box(Modifier.alpha(if (dimmed) 0.5f else 1f)) {
-                    when (chosen) {
-                        is CardLayout.Beside -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Rings(model.status, monitor, snapshot, ring, chosen.gap)
-                            Spacer(Modifier.weight(1f))
-                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Network(snapshot, vertical = true)
-                                loadText?.let { LoadLine(it, loadStyle) }
-                            }
-                        }
-                        is CardLayout.Under -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Rings(model.status, monitor, snapshot, ring, chosen.gap)
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Network(snapshot, vertical = false)
-                                if (!narrow) {
-                                    loadText?.let { LoadLine(it, loadStyle) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (narrow) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (snapshot != null) {
-                        loadText?.let { Box(Modifier.alpha(if (dimmed) 0.5f else 1f)) { LoadLine(it, loadStyle) } }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    actions()
-                }
-            }
-        }
-    }
-    if (showsProcesses) {
-        ProcessSheet(model, monitor, asDialog = model.isWide) { showsProcesses = false }
-    }
-}
-
-/** The last minute's load: the five and fifteen are on the details. There with the load's rings too, so that turning them over moves nothing else. */
-@Composable
-private fun LoadLine(text: String, style: TextStyle) {
-    Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-}
-
-/**
- * The rings [gap] apart, taking the room of three so that every card in the list chooses the same
- * gap and its rings line up with the others'.
- */
-@Composable
-private fun Rings(status: StatusModel, monitor: HostMonitor, snapshot: HostSnapshot, ring: Dp, gap: Dp) {
-    Row(Modifier.width(ring * 3 + gap * 2), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top) {
-        FlipButton(
-            status.showsLoad,
-            { status.showsLoad = !status.showsLoad },
-            hint = stringResource(if (status.showsLoad) R.string.status_hint_cpu else R.string.status_hint_load),
-            front = { RingTile("CPU", snapshot.cpu?.total, ring, swaps = true) },
-            back = { LoadTile(snapshot.load, snapshot.cores, ring, swaps = true) },
-        )
-        val memory = snapshot.memory
-        val memoryTitle = stringResource(R.string.status_memory)
-        if (memory.swapTotal > 0uL) {
-            FlipButton(
-                status.showsSwap,
-                { status.showsSwap = !status.showsSwap },
-                hint = stringResource(if (status.showsSwap) R.string.status_hint_memory else R.string.status_hint_swap),
-                front = { RingTile(memoryTitle, memory.percent, ring, swaps = true) },
-                back = { RingTile(stringResource(R.string.status_swap), memory.swapPercent, ring, swaps = true) },
+        if (monitor.isAsking) {
+            LucideIcon(
+                Lucide.CHEVRON_RIGHT,
+                null,
+                Modifier.padding(end = Space.x12),
+                size = 18.dp,
+                tint = Theme.colors.textMuted,
+                weight = Weight.STRONG,
             )
         } else {
-            // No swap to show: the memory alone, a tap on it the card's.
-            RingTile(memoryTitle, memory.percent, ring)
+            // Nothing to read on a host not connected, or not Linux.
+            IconAction(
+                Lucide.LIST_FILTER,
+                stringResource(R.string.status_view_processes),
+                { actions.open(StatusRoute.Processes(monitor.id)) },
+                enabled = live,
+                size = Dimens.icon,
+            )
+            IconAction(
+                Lucide.SQUARE_TERMINAL,
+                stringResource(R.string.status_open_terminal),
+                { actions.connect(monitor.host) },
+                size = Dimens.icon,
+            )
         }
-        mainDisk(monitor.disks)?.let { disk ->
-            val title = stringResource(R.string.status_disk_named, disk.mount)
-            if (snapshot.diskIo != null) {
-                FlipButton(
-                    status.showsDiskBusy,
-                    { status.showsDiskBusy = !status.showsDiskBusy },
-                    hint = stringResource(if (status.showsDiskBusy) R.string.status_hint_disk_space else R.string.status_hint_disk_busy),
-                    front = { RingTile(title, disk.percent, ring, swaps = true) },
-                    // The busiest disk's: on most hosts, the one there is.
-                    back = { RingTile("I/O", snapshot.diskBusy, ring, swaps = true) },
+    }
+}
+
+/**
+ * A host's rings, and its network and load beside them, or under them where that does not fit: the
+ * same on every card of a list, as none measures its own figures. Those of a host not connected now
+ * are faint: they are what was read last.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardFigures(status: StatusModel, monitor: HostMonitor, snapshot: HostSnapshot, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val load = @Composable {
+        snapshot.load?.let {
+            // The five and fifteen minutes' are in the details.
+            Text(
+                stringResource(R.string.status_load_value, StatusFormat.load(it.one)),
+                style = Type.note.copy(fontFeatureSettings = "tnum"),
+                color = Theme.colors.textMuted,
+                maxLines = 1,
+            )
+        }
+    }
+    val widest = listOf(
+        measurer.measure(StatusFormat.evenRate(0.0), Type.data).size.width to 20.dp,
+        measurer.measure(stringResource(R.string.status_load_value, "00.00"), Type.note).size.width to 0.dp,
+    )
+    val side = with(LocalDensity.current) { widest.maxOf { (text, icon) -> text.toDp() + icon } }
+    val main = snapshot.mainInterface
+    val described = main?.let { stringResource(R.string.status_rates, StatusFormat.rate(it.received), StatusFormat.rate(it.transmitted)) }
+    BoxWithConstraints(modifier.fillMaxWidth().alpha(if (monitor.state == HostMonitor.State.Live) 1f else Opacity.stale)) {
+        val gap = listOf(18.dp, 12.dp, 8.dp).firstOrNull { RING * 3 + it * 2 + Space.x12 + side <= maxWidth }
+        if (gap != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.x12)) {
+                Rings(monitor, snapshot, gap, status.turned) { status.turned = !status.turned }
+                Column(
+                    Modifier.weight(1f).padding(top = Space.x2),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(Space.x6),
+                ) {
+                    if (main != null) {
+                        Column(
+                            Modifier.clearAndSetSemantics { contentDescription = described.orEmpty() },
+                            verticalArrangement = Arrangement.spacedBy(Space.x6),
+                        ) {
+                            RateFigure(main.received, received = true)
+                            RateFigure(main.transmitted, received = false)
+                        }
+                    }
+                    load()
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.x12)) {
+                Rings(monitor, snapshot, null, status.turned) { status.turned = !status.turned }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x16), verticalArrangement = Arrangement.spacedBy(Space.x4)) {
+                    if (main != null) {
+                        Row(
+                            Modifier.clearAndSetSemantics { contentDescription = described.orEmpty() },
+                            horizontalArrangement = Arrangement.spacedBy(Space.x16),
+                        ) {
+                            RateFigure(main.received, received = true)
+                            RateFigure(main.transmitted, received = false)
+                        }
+                    }
+                    load()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The CPU, the memory and the main disk as rings [gap] apart, or sharing the width when it is
+ * `null`; [turned], the load, the swap and how busy the disks are. A tap turns every card's together,
+ * unless there is no [onTurn].
+ */
+@Composable
+internal fun Rings(monitor: HostReadings, snapshot: HostSnapshot, gap: Dp?, turned: Boolean = false, onTurn: (() -> Unit)? = null) {
+    val memory = snapshot.memory
+    val memoryTitle = stringResource(R.string.status_memory)
+    val swapTitle = stringResource(R.string.status_swap)
+    val disk = mainDisk(monitor.disks)
+    val diskTitle = disk?.let { stringResource(R.string.status_disk_named, it.mount) }
+    BoxWithConstraints(if (gap != null) Modifier.width(RING * 3 + gap * 2) else Modifier.fillMaxWidth()) {
+        // What a name may take, not to meet the next.
+        val room = if (gap != null) RING + gap - Space.x4 else maxWidth / 3 - Space.x4
+        val tile = @Composable { front: @Composable () -> Unit, back: (@Composable () -> Unit)? ->
+            if (onTurn != null) TurningTile(turned, onTurn, back, front) else front()
+        }
+        val tiles = listOf<@Composable () -> Unit>(
+            {
+                tile({ RingTile("CPU", snapshot.cpu?.total, room) }) { LoadTile(snapshot.load, snapshot.cores, room) }
+            },
+            {
+                tile(
+                    { RingTile(memoryTitle, memory.percent, room) },
+                    if (memory.swapTotal > 0uL) {
+                        { RingTile(swapTitle, memory.swapPercent, room) }
+                    } else {
+                        null
+                    },
                 )
-            } else {
-                RingTile(title, disk.percent, ring)
+            },
+            {
+                if (disk != null && diskTitle != null) {
+                    tile(
+                        { RingTile(diskTitle, disk.percent, room) },
+                        // The busiest disk's: on most hosts, the one there is.
+                        if (snapshot.diskIo != null) {
+                            { RingTile("I/O", snapshot.diskBusy, room) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(gap ?: 0.dp)) {
+            for (one in tiles) {
+                Box(if (gap != null) Modifier.width(RING) else Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { one() }
             }
         }
     }
 }
 
 /** `/`, or the biggest disk where there is none. */
-fun mainDisk(disks: List<DiskUsage>?): DiskUsage? =
+private fun mainDisk(disks: List<DiskUsage>?): DiskUsage? =
     disks.orEmpty().let { all -> all.firstOrNull { it.mount == "/" } ?: all.maxByOrNull { it.total } }
-
-/** The main interface's rates, down over up beside the rings, side by side under them. */
-@Composable
-private fun Network(snapshot: HostSnapshot, vertical: Boolean) {
-    val main = snapshot.mainInterface ?: return
-    val described = stringResource(R.string.status_rates, StatusFormat.rate(main.received), StatusFormat.rate(main.transmitted))
-    val modifier = Modifier.clearAndSetSemantics { contentDescription = described }
-    if (vertical) {
-        Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Rate(main.received, Icons.Filled.ArrowDownward, StatusColors.received())
-            Rate(main.transmitted, Icons.Filled.ArrowUpward, StatusColors.transmitted())
-        }
-    } else {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Rate(main.received, Icons.Filled.ArrowDownward, StatusColors.received())
-            Rate(main.transmitted, Icons.Filled.ArrowUpward, StatusColors.transmitted())
-        }
-    }
-}
-
-/**
- * 「↓ 10.7 M/s」, the unit smaller and fainter. As wide whatever the rate, its figure right-aligned
- * and its unit left: a rate going from 2 K/s to 900 B/s moves nothing, and never wraps.
- */
-@Composable
-private fun Rate(value: Double?, icon: ImageVector, color: Color) {
-    val rate = StatusFormat.compactRate(value)
-    val numberStyle = MaterialTheme.typography.bodyMedium.merge(Figures).copy(fontWeight = FontWeight.Medium)
-    val unitStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Icon(icon, contentDescription = null, Modifier.size(12.dp), tint = color)
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.alignByBaseline(), contentAlignment = Alignment.CenterEnd) {
-                Text("00.0", style = numberStyle, maxLines = 1, modifier = Modifier.alpha(0f))
-                Text(rate.number, style = numberStyle, maxLines = 1)
-            }
-            Box(Modifier.alignByBaseline(), contentAlignment = Alignment.CenterStart) {
-                for (unit in StatusFormat.RATE_UNITS) {
-                    Text(unit, style = unitStyle, maxLines = 1, modifier = Modifier.alpha(0f))
-                }
-                Text(rate.unit, style = unitStyle, maxLines = 1)
-            }
-        }
-    }
-}
-
-/** One of a card's buttons: an icon in the accent, faint when it cannot be used, a finger's room around it. */
-@Composable
-private fun CardButton(label: String, icon: ImageVector, enabled: Boolean = true, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    Box(
-        Modifier
-            .size(36.dp)
-            .graphicsLayer {
-                alpha = if (!enabled) 0.35f else if (pressed) 0.55f else 1f
-                scaleX = if (pressed) 0.96f else 1f
-                scaleY = if (pressed) 0.96f else 1f
-            }
-            .clickable(interaction, indication = null, enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = label, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-    }
-}
 
 /** How a host on 状态 is doing, in a line or two: connected and how quickly, or why not. */
 @Composable
-fun StatusLine(monitor: HostMonitor, style: TextStyle) {
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+fun StatusLine(monitor: HostMonitor) {
+    val colors = Theme.colors
     when (val state = monitor.state) {
-        HostMonitor.State.Idle, HostMonitor.State.Connecting -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CircularProgressIndicator(Modifier.size(10.dp), strokeWidth = 1.5.dp, color = secondary)
-            Text(stringResource(R.string.sessions_connecting), style = style, color = secondary, maxLines = 1)
-        }
-        is HostMonitor.State.Asking -> Labelled(Icons.Filled.Key, asking(state.prompt), StatusColors.warning(), style)
+        HostMonitor.State.Idle, HostMonitor.State.Connecting -> Line({ Dot(waiting = true) }, stringResource(R.string.sessions_connecting), colors.textMuted)
+        is HostMonitor.State.Asking -> Line({ Sign(Lucide.LOCK, colors.warn) }, asking(state.prompt), colors.warn)
         HostMonitor.State.Live -> {
             val problem = monitor.readingProblem
             if (problem != null) {
-                Labelled(Icons.Filled.Warning, problem, StatusColors.warning(), style)
+                Line({ Sign(Lucide.TRIANGLE_ALERT, colors.warn) }, problem, colors.warn)
             } else {
-                LiveLine(monitor, style)
+                LiveLine(monitor)
             }
         }
-        is HostMonitor.State.Unsupported -> Text(Describe.unsupportedSystem(state.system), style = style, color = secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        is HostMonitor.State.Failed -> Labelled(Icons.Filled.Error, state.reason, StatusColors.bad(), style)
+        is HostMonitor.State.Unsupported -> Text(
+            Describe.unsupportedSystem(state.system),
+            style = Type.note,
+            color = colors.textMuted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        is HostMonitor.State.Failed -> Line({ Sign(Lucide.CIRCLE_ALERT, colors.danger) }, state.reason, colors.danger)
     }
 }
 
 @Composable
-private fun Labelled(icon: ImageVector, text: String, color: Color, style: TextStyle) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, contentDescription = null, Modifier.padding(top = 1.dp).size(with(LocalDensity.current) { style.fontSize.toDp() }), tint = color)
-        Text(text, style = style, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+private fun Line(sign: @Composable () -> Unit, text: String, color: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.x6)) {
+        // Level with the first line.
+        Box(Modifier.heightIn(min = firstLine()), contentAlignment = Alignment.Center) { sign() }
+        Text(text, style = Type.note, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
+}
+
+@Composable
+private fun firstLine(): Dp = with(LocalDensity.current) { Type.note.lineHeight.toDp() }
+
+@Composable
+private fun Sign(icon: Lucide, color: Color) {
+    LucideIcon(icon, null, size = 14.dp, tint = color, weight = Weight.STRONG)
 }
 
 /** 「在线 · 6 ms · 运行 87d 5h」 on one line where it fits, else the uptime on a line of its own: never broken in the middle of it. */
 @Composable
-private fun LiveLine(monitor: HostMonitor, style: TextStyle) {
+private fun LiveLine(monitor: HostMonitor) {
     val connection = listOfNotNull(
         stringResource(R.string.status_online),
         monitor.latency?.let { stringResource(R.string.status_latency, it.toString()) },
     ).joinToString(" · ")
     val uptime = monitor.snapshot?.uptime?.let { stringResource(R.string.status_uptime_short, StatusFormat.shortUptime(it)) }
     val measurer = rememberTextMeasurer()
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        // Until the CPU is in, which takes a second reading (the network's speeds too): what the card has is half of it.
-        LiveDot(reading = monitor.snapshot?.cpu == null, Modifier.padding(top = with(LocalDensity.current) { (style.lineHeight.toDp() - 7.dp) / 2 }))
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.x6)) {
+        Box(Modifier.heightIn(min = firstLine()), contentAlignment = Alignment.Center) {
+            // Until the CPU is in, which takes a second reading (the network's speeds too): what the card has is half of it.
+            Dot(waiting = monitor.snapshot?.cpu == null)
+        }
         BoxWithConstraints {
             val whole = listOfNotNull(connection, uptime).joinToString(" · ")
-            val fits = measurer.measure(whole, style, maxLines = 1).size.width <= constraints.maxWidth
-            val color = MaterialTheme.colorScheme.onSurfaceVariant
-            if (fits || uptime == null) {
-                Text(whole, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else {
-                Column {
-                    Text(connection, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(uptime, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val fits = uptime == null || measurer.measure(whole, Type.note, maxLines = 1).size.width <= constraints.maxWidth
+            Column {
+                for (line in if (fits) listOf(whole) else listOf(connection, uptime.orEmpty())) {
+                    Text(line, style = Type.note, color = Theme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     }
 }
 
-/** The dot before 「在线」: green once the readings are in, orange and breathing while they are on their way. */
+/** The dot before how a host is: green once the readings are in, orange and breathing while they are on their way. */
 @Composable
-private fun LiveDot(reading: Boolean, modifier: Modifier = Modifier) {
-    if (reading) {
+private fun Dot(waiting: Boolean) {
+    if (waiting) {
         val transition = rememberInfiniteTransition(label = "dot")
         val faint by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "faint")
         val described = stringResource(R.string.status_reading)
         Box(
-            modifier
-                .size(7.dp)
-                .graphicsLayer { alpha = 1f - 0.75f * faint }
-                .scale(1f - 0.3f * faint)
-                .background(StatusColors.warning(), CircleShape)
+            Modifier
+                .size(8.dp)
+                .graphicsLayer { alpha = 1f - 0.7f * faint }
+                .scale(1f - 0.25f * faint)
+                .background(Theme.colors.warnMark, CircleShape)
                 .clearAndSetSemantics { contentDescription = described },
         )
     } else {
-        Box(modifier.size(7.dp).background(StatusColors.good(), CircleShape).clearAndSetSemantics {})
+        Box(Modifier.size(8.dp).background(Theme.colors.okMark, CircleShape).clearAndSetSemantics {})
     }
 }
 
@@ -627,79 +592,108 @@ fun asking(prompt: Prompt): String = stringResource(
     },
 )
 
-/** Which hosts 状态 shows: this device's own choice, each a tap on or off. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Which hosts 状态 shows: this device's own choice, each a tap on or off, by the groups they are in. */
 @Composable
-private fun StatusHostPicker(model: AppModel, onDone: () -> Unit) {
+private fun HostChoice(model: AppModel, onBack: () -> Unit) {
     val status = model.status
     var query by rememberSaveable { mutableStateOf("") }
-    val hosts = status.candidates.filter { it.matches(query) }
-    Dialog(
-        onDismissRequest = onDone,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false),
-    ) {
-        DialogBars()
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.status_choose_hosts)) },
-                    actions = { TextButton(onClick = onDone) { Text(stringResource(R.string.done)) } },
-                )
-            },
-        ) { padding ->
-            Column(Modifier.padding(padding).fillMaxSize()) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.status_search_hosts)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                if (hosts.isEmpty() && query.isNotEmpty()) {
-                    EmptyState(Icons.Outlined.SearchOff, stringResource(R.string.hosts_no_results))
-                } else {
-                    LazyColumn(Modifier.fillMaxSize()) {
-                        items(hosts, key = { it.id.toLong() }) { host ->
-                            val shown = status.isShown(host)
-                            HostRow(host, Modifier.clickable { status.setShown(!shown, host) }) {
-                                if (shown) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                }
-                            }
+    val sections = HostTree.of(model.hosts.groups, status.candidates, query).sections
+    val list = rememberLazyListState()
+    // The connections stay while one chooses, and are made for each chosen.
+    StatusPage(model)
+    Column(Modifier.fillMaxSize()) {
+        BackHeader(stringResource(R.string.status_choose_hosts), onBack) {
+            ActionButton(stringResource(R.string.done), onBack, kind = ButtonKind.PLAIN)
+        }
+        Column(Modifier.widthIn(max = ROWS_MAXIMUM).imePadding()) {
+            SearchField(
+                query,
+                stringResource(R.string.status_search_hosts),
+                stringResource(R.string.hosts_clear_search),
+                {
+                    query = it
+                    list.requestScrollToItem(0)
+                },
+                Modifier.padding(horizontal = Space.x16, vertical = Space.x4),
+            )
+            if (sections.isEmpty()) {
+                EmptyPage(stringResource(R.string.hosts_no_results, query.trim())) {
+                    ActionButton(stringResource(R.string.hosts_clear_search), { query = "" }, kind = ButtonKind.PLAIN)
+                }
+                return@Column
+            }
+            ScrollEdge(list.canScrollBackward)
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = list,
+                contentPadding = PaddingValues(horizontal = Space.x16, vertical = Space.x8),
+                verticalArrangement = Arrangement.spacedBy(Space.x16),
+            ) {
+                if (query.isBlank()) {
+                    item(key = "note") {
+                        Text(
+                            stringResource(R.string.status_picker_note),
+                            Modifier.padding(horizontal = Space.x4),
+                            style = Type.note,
+                            color = Theme.colors.textMuted,
+                        )
+                    }
+                }
+                items(sections, key = { (group, _) -> "in $group" }) { (group, hosts) ->
+                    Column {
+                        if (group != null) {
+                            SectionTitle(group)
                         }
-                        item {
-                            Footer(stringResource(R.string.status_picker_note))
+                        CardColumn {
+                            hosts.forEachIndexed { index, host ->
+                                if (index > 0) {
+                                    CardLine()
+                                }
+                                ChoiceRow(host, status.isShown(host)) { status.setShown(it, host) }
+                            }
                         }
                     }
                 }
+                item(key = "foot") { PageFoot(0.dp) }
             }
         }
     }
 }
 
-/** A host's details asked for once it is no longer on 状态: deleted, or taken off through sync. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HostGone(onBack: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        EmptyState(Icons.Outlined.Dns, stringResource(R.string.status_host_gone), Modifier.padding(padding))
+private fun ChoiceRow(host: Host, shown: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(shown, role = Role.Checkbox, onValueChange = onChange)
+            .heightIn(min = Dimens.row)
+            .padding(horizontal = Space.x16, vertical = Space.x6),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x12),
+    ) {
+        HostMark(host, size = 32.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            Text(host.title, style = Type.item, color = Theme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(host.login, style = Type.data, color = Theme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        CheckMark(shown)
     }
 }
 
-/** The narrowest a card in the grid: its rings with the network beside them, and its buttons beside its name. */
-val CARD_MINIMUM = 320.dp
+/** The first line of a page over the list. */
+@Composable
+internal fun BackHeader(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
+    PageHeader(title, under = true, lead = { IconAction(Lucide.ARROW_LEFT, stringResource(R.string.back), onBack) }) {
+        actions()
+        Spacer(Modifier.width(Space.x4))
+    }
+}
 
-/** Narrower than this, a card's buttons go at its bottom. */
-private val NARROW_CARD = 280.dp
+/** A host's page asked for once it is no longer on 状态: deleted, or taken off through sync. */
+@Composable
+private fun HostGone(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        BackHeader("", onBack)
+        EmptyPage(stringResource(R.string.status_host_gone), icon = Lucide.SERVER)
+    }
+}

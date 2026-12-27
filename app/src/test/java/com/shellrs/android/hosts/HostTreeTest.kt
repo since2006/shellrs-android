@@ -54,6 +54,18 @@ class HostTreeTest {
         assertEquals(listOf("生产" to 2, "测试" to 1), tree.branches.map { it.group.name to it.tree.count })
     }
 
+    /** As the choice of 状态's hosts lists them. */
+    @Test
+    fun theSectionsNameEachGroupByItsPath() {
+        fun sections(query: String = "") = HostTree.of(groups, hosts, query).sections.map { (path, hosts) -> path to hosts.map { it.name } }
+        assertEquals(
+            listOf("生产 / 数据库" to listOf("db"), "生产" to listOf("web"), "测试" to listOf("ci"), null to listOf("laptop")),
+            sections(),
+        )
+        assertEquals(listOf("生产 / 数据库" to listOf("db")), sections("10.0.0.2"))
+        assertEquals(emptyList<Any>(), sections("nothing"))
+    }
+
     @Test
     fun aRowTooDeepToGoFurtherInNamesTheGroupItIsIn() {
         val deep = (1u..6u).map { group(it.toULong(), "g$it", parent = (it - 1u).toULong().takeIf { id -> id > 0u }) }

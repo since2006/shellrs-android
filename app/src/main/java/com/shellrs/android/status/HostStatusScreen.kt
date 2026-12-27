@@ -2,448 +2,438 @@ package com.shellrs.android.status
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.Footer
-import com.shellrs.android.app.ProblemDialog
+import com.shellrs.android.describe.Describe
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.CardLine
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.FactRow
+import com.shellrs.android.design.Figure
+import com.shellrs.android.design.FigureGrid
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.PageFoot
+import com.shellrs.android.design.ReadingCard
+import com.shellrs.android.design.ScrollEdge
+import com.shellrs.android.design.SectionTitle
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Type
+import com.shellrs.android.design.Weight
+import com.shellrs.android.design.largeText
 import com.shellrs.android.hosts.HostMark
+import com.shellrs.android.hosts.login
 import com.shellrs.android.hosts.subtitle
 import com.shellrs.android.hosts.title
-import com.shellrs.android.terminal.PromptDialog
+import com.shellrs.core.DiskRate
 import com.shellrs.core.HostSnapshot
-import com.shellrs.core.LoadAverage
+import com.shellrs.core.InterfaceRate
 
 /**
  * A host's details on 状态, as someone looking after it would want them at a glance: how busy the
  * CPU is and on what, the load, memory and swap, each network interface and TCP, the disks filling
- * and how hard they work, the services that failed, and what the host is. The processes are a
- * panel of their own, from the bar. As iOS's `HostStatusView`.
+ * and how hard they work, the services that failed, and what the host is. The processes are a page
+ * of their own, from its first line. As iOS's `HostStatusView`.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HostStatusScreen(model: AppModel, monitor: HostMonitor, onBack: () -> Unit) {
-    var answering by remember { mutableStateOf(false) }
-    var showsProcesses by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
+fun HostStatusScreen(model: AppModel, monitor: HostMonitor, actions: StatusActions) {
     StatusPage(model, monitor)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(monitor.host.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showsProcesses = true }, enabled = monitor.state == HostMonitor.State.Live) {
-                        Icon(Icons.AutoMirrored.Outlined.ListAlt, contentDescription = stringResource(R.string.status_view_processes))
-                    }
-                    IconButton(onClick = { model.openTerminal(monitor.host) { failure = it } }) {
-                        Icon(Icons.Outlined.Terminal, contentDescription = stringResource(R.string.status_open_terminal))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        val snapshot = monitor.snapshot
-        val state = monitor.state
-        val sections = DetailSections(monitor)
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item(key = "header") { Header(monitor, onAnswer = { answering = true }) }
-            when {
-                // Nothing more to read.
-                state is HostMonitor.State.Unsupported -> Unit
-                snapshot != null -> with(sections) { all(snapshot) }
-                state == HostMonitor.State.Live || state == HostMonitor.State.Connecting -> item(key = "reading") {
-                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+    val scroll = rememberScrollState()
+    val snapshot = monitor.snapshot
+    val state = monitor.state
+    Column(Modifier.fillMaxSize()) {
+        Head(monitor, actions)
+        ScrollEdge(scroll.canScrollBackward)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val columns = maxWidth >= CARD_MINIMUM * 2 + Space.x12 + Space.x16 * 2
+            Column(
+                Modifier.verticalScroll(scroll).padding(start = Space.x16, end = Space.x16, top = Space.x4),
+                verticalArrangement = Arrangement.spacedBy(Space.x12),
+            ) {
+                Trouble(monitor, onAnswer = { actions.answer(monitor) })
+                if (state is HostMonitor.State.Unsupported) {
+                    // Nothing more to read.
+                } else if (snapshot != null) {
+                    Readings(monitor, snapshot, columns)
+                } else if (state == HostMonitor.State.Live || state == HostMonitor.State.Connecting) {
+                    Waiting(Modifier.fillMaxWidth().padding(Space.x32))
                 }
+                PageFoot(Space.x12)
             }
         }
     }
-    if (answering) {
-        val prompt = (monitor.state as? HostMonitor.State.Asking)?.prompt
-        if (prompt != null) {
-            key(prompt.id) {
-                PromptDialog(monitor.host.subtitle, prompt) { reply ->
-                    monitor.answer(reply)
-                    answering = false
-                }
-            }
-        }
-    }
-    if (showsProcesses) {
-        ProcessSheet(model, monitor, asDialog = model.isWide) { showsProcesses = false }
-    }
-    ProblemDialog(failure) { failure = null }
 }
 
+/** That something is on its way. */
 @Composable
-private fun Header(monitor: HostMonitor, onAnswer: () -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HostMark(monitor.host, dimmed = monitor.state != HostMonitor.State.Live, size = 44.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+internal fun Waiting(modifier: Modifier = Modifier) {
+    val said = stringResource(R.string.status_reading)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = said }, color = Theme.colors.accent, strokeWidth = 2.dp)
+    }
+}
+
+/** The page's first line: the host and how it is, its processes and a terminal; in words where there is room. */
+@Composable
+private fun Head(monitor: HostMonitor, actions: StatusActions) {
+    val live = monitor.state == HostMonitor.State.Live
+    val processes = { actions.open(StatusRoute.Processes(monitor.id)) }
+    val connect = { actions.connect(monitor.host) }
+    BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+        val words = maxWidth >= 600.dp && !largeText()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Dimens.header).padding(start = Space.x4, end = if (words) Space.x16 else Space.x8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconAction(Lucide.ARROW_LEFT, stringResource(R.string.back), actions.back)
+            HostMark(monitor.host, dimmed = !live, size = 32.dp)
+            Column(Modifier.weight(1f).padding(start = Space.x12, end = Space.x8).padding(vertical = Space.x4)) {
                 Text(
-                    monitor.host.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    monitor.host.title,
+                    style = Type.panelTitle,
+                    color = Theme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
-                StatusLine(monitor, MaterialTheme.typography.bodyMedium)
-            }
-        }
-        when (monitor.state) {
-            is HostMonitor.State.Asking -> TextButton(onClick = onAnswer) { Text(stringResource(R.string.sync_notice_review)) }
-            is HostMonitor.State.Failed, is HostMonitor.State.Unsupported -> TextButton(onClick = monitor::reconnect) {
-                Text(stringResource(R.string.terminal_reconnect))
-            }
-            HostMonitor.State.Idle, HostMonitor.State.Connecting, HostMonitor.State.Live -> Unit
-        }
-    }
-    HorizontalDivider()
-}
-
-/** The detail page's sections, each a heading, its rows and what it says under them. */
-class DetailSections(private val monitor: HostReadings) {
-    fun LazyListScope.all(snapshot: HostSnapshot) {
-        cpu(snapshot)
-        memory(snapshot)
-        network(snapshot)
-        disks(snapshot)
-        services()
-        system(snapshot)
-    }
-
-    private fun LazyListScope.cpu(snapshot: HostSnapshot) = section("cpu", { CpuHeading(snapshot) }, footer = { CpuFooter(snapshot) }) {
-        val cpu = snapshot.cpu
-        if (cpu != null) {
-            Hero(
-                cpu.total,
-                first = {
-                    StatTile(stringResource(R.string.status_user), StatusFormat.percent(cpu.user), Modifier.weight(1f))
-                    StatTile(stringResource(R.string.status_system), StatusFormat.percent(cpu.system), Modifier.weight(1f))
-                },
-                second = {
-                    StatTile(stringResource(R.string.status_iowait), StatusFormat.percent(cpu.iowait), Modifier.weight(1f), note = cpu.iowait >= 10)
-                    StatTile(stringResource(R.string.status_steal), StatusFormat.percent(cpu.steal), Modifier.weight(1f), note = cpu.steal >= 10)
-                },
-            )
-        }
-        HistoryChart(
-            monitor.history,
-            listOf(ChartSeries("CPU", MaterialTheme.colorScheme.primary) { it.cpu }),
-            percent = true,
-            format = StatusFormat::percent,
-        )
-        snapshot.load?.let { load ->
-            LoadAverageRow(load, snapshot.cores)
-            if (load.running != null && load.tasks != null) {
-                Figure(stringResource(R.string.status_processes), stringResource(R.string.status_running_of, load.running.toString(), load.tasks.toString()))
-            }
-        }
-        val cores = cpu?.cores.orEmpty()
-        if (cores.size > 1) {
-            Box(Modifier.padding(vertical = 4.dp)) { CoreBars(cores) }
-        }
-    }
-
-    private fun LazyListScope.memory(snapshot: HostSnapshot) = section("memory", { Heading(stringResource(R.string.status_memory)) }) {
-        val memory = snapshot.memory
-        Hero(
-            memory.percent,
-            first = {
-                StatTile(stringResource(R.string.status_used), StatusFormat.bytes(memory.used), Modifier.weight(1f))
-                StatTile(stringResource(R.string.status_total), StatusFormat.bytes(memory.total), Modifier.weight(1f))
-            },
-            second = {
-                StatTile(stringResource(R.string.status_available), StatusFormat.bytes(memory.available), Modifier.weight(1f))
-                StatTile(stringResource(R.string.status_cache), StatusFormat.bytes(memory.buffers + memory.cached), Modifier.weight(1f))
-            },
-        )
-        HistoryChart(
-            monitor.history,
-            listOf(ChartSeries(stringResource(R.string.status_memory), MaterialTheme.colorScheme.primary) { it.memory }),
-            percent = true,
-            format = StatusFormat::percent,
-        )
-        if (memory.swapTotal > 0uL) {
-            MeterRow(
-                stringResource(R.string.status_swap_space),
-                memory.swapPercent,
-                "${StatusFormat.bytes(memory.swapUsed)} / ${StatusFormat.bytes(memory.swapTotal)}",
-            )
-        } else {
-            Figure(stringResource(R.string.status_swap_space), stringResource(R.string.status_off))
-        }
-    }
-
-    private fun LazyListScope.network(snapshot: HostSnapshot) = section("network", { Heading(stringResource(R.string.status_network)) }) {
-        val received = StatusColors.received()
-        val transmitted = StatusColors.transmitted()
-        snapshot.mainInterface?.let { main ->
-            HistoryChart(
-                monitor.history,
-                listOf(
-                    ChartSeries(stringResource(R.string.status_received), received) { it.received },
-                    ChartSeries(stringResource(R.string.status_sent), transmitted) { it.transmitted },
-                ),
-                format = StatusFormat::rate,
-            )
-            Text(
-                stringResource(R.string.status_chart_main_interface, main.name),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        val interfaces = snapshot.busyInterfaces
-        if (interfaces.isEmpty()) {
-            Text(stringResource(R.string.status_no_interfaces), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        for (interfaceRate in interfaces) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(interfaceRate.name)
-                    Text(
-                        stringResource(R.string.status_in_all, StatusFormat.bytes(interfaceRate.bytes)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    RateText(interfaceRate.received, Icons.Filled.ArrowDownward, received)
-                    RateText(interfaceRate.transmitted, Icons.Filled.ArrowUpward, transmitted)
+                when (monitor.state) {
+                    // What is wrong is the first card's to say.
+                    is HostMonitor.State.Asking, is HostMonitor.State.Failed, is HostMonitor.State.Unsupported ->
+                        Text(monitor.host.login, style = Type.data, color = Theme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    else -> StatusLine(monitor)
                 }
             }
-        }
-        snapshot.tcp?.takeIf { it.established != null || it.timeWait != null }?.let { tcp ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StatTile(stringResource(R.string.status_tcp_established), tcp.established?.toString() ?: "—", Modifier.weight(1f))
-                StatTile(stringResource(R.string.status_time_wait), tcp.timeWait?.toString() ?: "—", Modifier.weight(1f))
-            }
-        }
-    }
-
-    private fun LazyListScope.disks(snapshot: HostSnapshot) = section("disks", { Heading(stringResource(R.string.status_disks)) }) {
-        val disks = monitor.disks.orEmpty()
-        if (disks.isEmpty()) {
-            Text(
-                stringResource(if (monitor.disks == null) R.string.status_reading else R.string.status_no_disks),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        for (disk in disks) {
-            MeterRow(disk.mount, disk.percent, "${StatusFormat.size(disk.used)} / ${StatusFormat.size(disk.used + disk.available)}")
-        }
-        for (disk in snapshot.diskIo.orEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Storage, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(disk.name)
-                // How busy, as the card's I/O ring has the busiest.
-                disk.busy?.let { busy ->
-                    val severity = Severity.of(busy)
-                    Text(
-                        stringResource(R.string.status_busy, StatusFormat.percent(busy)),
-                        style = MaterialTheme.typography.bodySmall.merge(Figures),
-                        color = if (severity == Severity.NORMAL) MaterialTheme.colorScheme.onSurfaceVariant else StatusColors.of(severity),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                DiskRate(stringResource(R.string.status_read), disk.read)
-                DiskRate(stringResource(R.string.status_write), disk.written)
-            }
-        }
-    }
-
-    private fun LazyListScope.services() {
-        val failed = monitor.failedUnits ?: return
-        section("services", { Heading(stringResource(R.string.status_services)) }) {
-            if (failed.isEmpty()) {
-                Labelled(Icons.Filled.CheckCircle, StatusColors.good()) {
-                    Text(stringResource(R.string.status_no_failed_services), color = StatusColors.good())
+            if (words) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.x8)) {
+                    ActionButton(stringResource(R.string.status_view_processes), processes, kind = ButtonKind.SECONDARY, icon = Lucide.LIST_FILTER, enabled = live)
+                    ActionButton(stringResource(R.string.status_open_terminal), connect, icon = Lucide.SQUARE_TERMINAL)
                 }
             } else {
-                for (unit in failed) {
-                    Labelled(Icons.Filled.Error, StatusColors.bad()) {
-                        SelectionContainer { Text(unit) }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun LazyListScope.system(snapshot: HostSnapshot) = section("system", { Heading(stringResource(R.string.status_system)) }) {
-        monitor.system?.let { system ->
-            Figure(stringResource(R.string.status_host_name), system.hostName)
-            Figure(stringResource(R.string.status_system), system.os)
-            if (system.kernel.isNotEmpty()) {
-                Figure(stringResource(R.string.status_kernel), system.kernel)
-            }
-            Figure(stringResource(R.string.status_arch), system.arch)
-            if (system.cpuModel.isNotEmpty()) {
-                Figure(stringResource(R.string.status_cpu_model), system.cpuModel)
-            }
-        }
-        snapshot.uptime?.let { Figure(stringResource(R.string.status_uptime), StatusFormat.uptime(it)) }
-        Figure(stringResource(R.string.host_address), monitor.host.subtitle)
-    }
-
-    /** A section: its heading, its rows 12 apart, what it says under them, and a line under it all. */
-    private fun LazyListScope.section(
-        key: String,
-        heading: @Composable () -> Unit,
-        footer: @Composable () -> Unit = {},
-        content: @Composable () -> Unit,
-    ) {
-        item(key = key) {
-            Column(Modifier.fillMaxWidth()) {
-                heading()
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    content()
-                }
-                footer()
-                HorizontalDivider(Modifier.padding(top = 12.dp))
+                IconAction(Lucide.LIST_FILTER, stringResource(R.string.status_view_processes), processes, enabled = live, size = Dimens.icon)
+                IconAction(Lucide.SQUARE_TERMINAL, stringResource(R.string.status_open_terminal), connect, size = Dimens.icon)
             }
         }
     }
 }
 
+/** Why the host is not read now, and what to do about it. */
 @Composable
-private fun Heading(title: String, trailing: String? = null) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.weight(1f))
-        trailing?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+private fun Trouble(monitor: HostMonitor, onAnswer: () -> Unit) {
+    val state = monitor.state
+    val (text, kind) = when (state) {
+        is HostMonitor.State.Asking -> asking(state.prompt) to NoticeKind.WARN
+        is HostMonitor.State.Failed -> state.reason to NoticeKind.BAD
+        is HostMonitor.State.Unsupported -> Describe.unsupportedSystem(state.system) to NoticeKind.WARN
+        else -> return
+    }
+    CardColumn {
+        Column(Modifier.padding(Space.x16), verticalArrangement = Arrangement.spacedBy(Space.x12)) {
+            Notice(text, kind)
+            if (state is HostMonitor.State.Asking) {
+                ActionButton(stringResource(R.string.sync_notice_review), onAnswer)
+            } else {
+                ActionButton(stringResource(R.string.terminal_reconnect), monitor::reconnect, kind = ButtonKind.SECONDARY)
+            }
+        }
     }
 }
 
+/**
+ * What was read of a host, a card for each part: in [columns], the CPU and the memory beside the
+ * rest. On a host's details, and in 系统监控 beside a terminal.
+ */
 @Composable
-private fun CpuHeading(snapshot: HostSnapshot) {
-    Heading("CPU", snapshot.cores.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.status_cores, it, it) })
+fun Readings(monitor: HostReadings, snapshot: HostSnapshot, columns: Boolean) {
+    val load = @Composable {
+        CpuCard(monitor, snapshot)
+        MemoryCard(monitor, snapshot)
+    }
+    val rest = @Composable {
+        NetworkCard(monitor, snapshot)
+        DiskCard(monitor, snapshot)
+        monitor.failedUnits?.let { ServicesCard(it) }
+        SystemCard(monitor, snapshot)
+    }
+    if (columns) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.x12)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x12)) { load() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x12)) { rest() }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.x12)) {
+            load()
+            rest()
+        }
+    }
+}
+
+/** A share's last minutes, in the colour of how full it is now. */
+@Composable
+private fun ShareChart(monitor: HostReadings, name: String, now: Double?, height: Int, value: (HostMonitor.Point) -> Double?) {
+    HistoryChart(
+        monitor.history,
+        listOf(ChartSeries(name, Severity.of(now).mark, value)),
+        top = 100.0,
+        height = height.dp,
+        axis = { "${it.toInt()}%" },
+        format = StatusFormat::percent,
+    )
 }
 
 @Composable
-private fun CpuFooter(snapshot: HostSnapshot) {
+private fun CpuCard(monitor: HostReadings, snapshot: HostSnapshot) {
     val cpu = snapshot.cpu
     val load = snapshot.load
-    when {
-        cpu != null && (cpu.iowait >= 10 || cpu.steal >= 10) -> Footer(stringResource(R.string.status_iowait_steal_note))
-        load != null && snapshot.cores > 0 && load.one >= snapshot.cores -> Footer(stringResource(R.string.status_load_over_cores))
-    }
-}
-
-/** What a section leads with, as the desktop's 系统监控 does: the share as a ring, and its parts as tiles beside it, two rows of two. */
-@Composable
-private fun Hero(percent: Double?, first: @Composable RowScope.() -> Unit, second: @Composable RowScope.() -> Unit) {
-    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        RingGauge(percent, 84.dp, 9.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), content = first)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), content = second)
+    val cores = snapshot.cores
+    ReadingCard(
+        "CPU",
+        note = cores.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.status_cores, it, it) },
+        value = cpu?.total?.let(StatusFormat::percent) ?: "—",
+        alert = Severity.of(cpu?.total) == Severity.CRITICAL,
+    ) {
+        ShareChart(monitor, "CPU", cpu?.total, 96) { it.cpu }
+        if (cpu != null) {
+            FigureGrid(
+                Figure(stringResource(R.string.status_user), StatusFormat.percent(cpu.user)),
+                Figure(stringResource(R.string.status_system), StatusFormat.percent(cpu.system)),
+                Figure(stringResource(R.string.status_iowait), StatusFormat.percent(cpu.iowait), alert = cpu.iowait >= 10),
+                Figure(stringResource(R.string.status_steal), StatusFormat.percent(cpu.steal), alert = cpu.steal >= 10),
+            )
+            if (cpu.cores.size > 1) {
+                CoreBars(cpu.cores)
+            }
         }
-    }
-}
-
-/** The load over the last one, five and fifteen minutes, marked where it is more than the cores can take. */
-@Composable
-private fun LoadAverageRow(load: LoadAverage, cores: Int) {
-    fun over(value: Double) = cores > 0 && value >= cores
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.status_load), style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            StatTile(stringResource(R.string.status_one_minute), StatusFormat.load(load.one), Modifier.weight(1f), note = over(load.one))
-            StatTile(stringResource(R.string.status_five_minutes), StatusFormat.load(load.five), Modifier.weight(1f), note = over(load.five))
-            StatTile(stringResource(R.string.status_fifteen_minutes), StatusFormat.load(load.fifteen), Modifier.weight(1f), note = over(load.fifteen))
+        if (load != null) {
+            fun over(value: Double) = cores > 0 && value >= cores
+            FigureGrid(
+                Figure(stringResource(R.string.status_load_one_minute), StatusFormat.load(load.one), over(load.one)),
+                Figure(stringResource(R.string.status_five_minutes), StatusFormat.load(load.five), over(load.five)),
+                Figure(stringResource(R.string.status_fifteen_minutes), StatusFormat.load(load.fifteen), over(load.fifteen)),
+            )
+            if (load.running != null && load.tasks != null) {
+                FigureGrid(Figure(stringResource(R.string.status_processes), stringResource(R.string.status_running_of, load.running.toString(), load.tasks.toString())))
+            }
         }
-    }
-}
-
-/** A figure's row: its name, and the value, which a long press selects to copy. */
-@Composable
-private fun Figure(title: String, value: String, note: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title)
-        Spacer(Modifier.weight(1f))
-        if (note) {
-            Icon(Icons.Filled.Warning, contentDescription = null, Modifier.size(14.dp), tint = StatusColors.warning())
-        }
-        SelectionContainer(Modifier.widthIn(max = 240.dp)) {
-            Text(value, style = Figures, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+        when {
+            cpu != null && (cpu.iowait >= 10 || cpu.steal >= 10) -> Notice(stringResource(R.string.status_iowait_steal_note), NoticeKind.WARN)
+            load != null && cores > 0 && load.one >= cores -> Notice(stringResource(R.string.status_load_over_cores), NoticeKind.WARN)
         }
     }
 }
 
 @Composable
-private fun RateText(value: Double?, icon: ImageVector, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, contentDescription = null, Modifier.size(14.dp), tint = color)
-        Text(StatusFormat.rate(value), style = Figures)
+private fun MemoryCard(monitor: HostReadings, snapshot: HostSnapshot) {
+    val memory = snapshot.memory
+    val title = stringResource(R.string.status_memory)
+    ReadingCard(
+        title,
+        note = stringResource(R.string.status_total_of, StatusFormat.bytes(memory.total)),
+        value = StatusFormat.percent(memory.percent),
+        alert = Severity.of(memory.percent) == Severity.CRITICAL,
+    ) {
+        ShareChart(monitor, title, memory.percent, 72) { it.memory }
+        FigureGrid(
+            Figure(stringResource(R.string.status_used), StatusFormat.bytes(memory.used)),
+            Figure(stringResource(R.string.status_available), StatusFormat.bytes(memory.available)),
+            Figure(stringResource(R.string.status_cache), StatusFormat.bytes(memory.buffers + memory.cached)),
+            Figure(
+                stringResource(R.string.status_swap_space),
+                if (memory.swapTotal > 0uL) StatusFormat.outOf(StatusFormat.bytes(memory.swapUsed), StatusFormat.bytes(memory.swapTotal)) else stringResource(R.string.status_off),
+                alert = memory.swapTotal > 0uL && Severity.of(memory.swapPercent) != Severity.NORMAL,
+            ),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NetworkCard(monitor: HostReadings, snapshot: HostSnapshot) {
+    val colors = Theme.colors
+    val main = snapshot.mainInterface
+    val received = stringResource(R.string.status_received)
+    val sent = stringResource(R.string.status_sent)
+    ReadingCard(stringResource(R.string.status_network), note = main?.let { stringResource(R.string.status_main_interface, it.name) }) {
+        if (main == null) {
+            Text(stringResource(R.string.status_no_interfaces), style = Type.body, color = colors.textMuted)
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x20), verticalArrangement = Arrangement.spacedBy(Space.x4)) {
+                NamedRate(received, main.received, Lucide.ARROW_DOWN, colors.chartIn)
+                NamedRate(sent, main.transmitted, Lucide.ARROW_UP, colors.chartOut)
+            }
+            val history = monitor.history
+            HistoryChart(
+                history,
+                listOf(ChartSeries(received, colors.chartIn) { it.received }, ChartSeries(sent, colors.chartOut) { it.transmitted }),
+                top = StatusFormat.rateTop(history.maxOfOrNull { maxOf(it.received ?: 0.0, it.transmitted ?: 0.0) } ?: 0.0),
+                axis = { rate -> StatusFormat.compactRate(rate).let { "${it.number} ${it.unit}" } },
+                format = StatusFormat::rate,
+            )
+        }
+        snapshot.busyInterfaces.filter { it.name != main?.name }.forEach { OtherInterface(it) }
+        val figures = listOfNotNull(
+            main?.let { Figure(stringResource(R.string.status_traffic), StatusFormat.bytes(it.bytes)) },
+            snapshot.tcp?.established?.let { Figure(stringResource(R.string.status_tcp_established), it.toString()) },
+            snapshot.tcp?.timeWait?.let { Figure(stringResource(R.string.status_time_wait), it.toString()) },
+        )
+        if (figures.isNotEmpty()) {
+            FigureGrid(*figures.toTypedArray())
+        }
     }
 }
 
 @Composable
-private fun DiskRate(label: String, value: Double) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(StatusFormat.rate(value), style = MaterialTheme.typography.bodyMedium.merge(Figures))
+private fun NamedRate(name: String, value: Double?, icon: Lucide, color: Color) {
+    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x6)) {
+        LucideIcon(icon, null, size = 14.dp, tint = color, weight = 2.25f)
+        Text(name, style = Type.note, color = Theme.colors.textMuted)
+        Text(StatusFormat.rate(value), style = Type.dataLg, color = Theme.colors.text, maxLines = 1)
+    }
+}
+
+/** An interface besides the main one. */
+@Composable
+private fun OtherInterface(one: InterfaceRate) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x12)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            Text(one.name, style = Type.dataLg, color = Theme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.status_in_all, StatusFormat.bytes(one.bytes)), style = Type.note, color = Theme.colors.textMuted)
+        }
+        val described = stringResource(R.string.status_rates, StatusFormat.rate(one.received), StatusFormat.rate(one.transmitted))
+        Column(Modifier.semantics { contentDescription = described }, verticalArrangement = Arrangement.spacedBy(Space.x4)) {
+            RateFigure(one.received, received = true)
+            RateFigure(one.transmitted, received = false)
+        }
     }
 }
 
 @Composable
-private fun Labelled(icon: ImageVector, tint: Color, content: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(icon, contentDescription = null, Modifier.size(18.dp), tint = tint)
-        content()
+private fun DiskCard(monitor: HostReadings, snapshot: HostSnapshot) {
+    val disks = monitor.disks
+    ReadingCard(stringResource(R.string.status_disks)) {
+        if (disks.isNullOrEmpty()) {
+            Text(
+                stringResource(if (disks == null) R.string.status_reading else R.string.status_no_disks),
+                style = Type.body,
+                color = Theme.colors.textMuted,
+            )
+        }
+        for (disk in disks.orEmpty()) {
+            MeterRow(disk.mount, disk.percent, StatusFormat.outOf(StatusFormat.size(disk.used), StatusFormat.size(disk.used + disk.available)))
+        }
+        snapshot.diskIo.orEmpty().forEach { DiskWork(it) }
+    }
+}
+
+/** How hard a disk works: how busy, as the card's I/O ring has the busiest, and what it reads and writes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DiskWork(disk: DiskRate) {
+    val muted = Theme.colors.textMuted
+    FlowRow(
+        Modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Space.x16),
+        verticalArrangement = Arrangement.spacedBy(Space.x2),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(disk.name, style = Type.data, color = Theme.colors.text)
+        disk.busy?.let { Text(stringResource(R.string.status_busy, StatusFormat.percent(it)), style = Type.note, color = Severity.of(it).words) }
+        Text("${stringResource(R.string.status_read)} ${StatusFormat.rate(disk.read)}", style = Type.note, color = muted)
+        Text("${stringResource(R.string.status_write)} ${StatusFormat.rate(disk.written)}", style = Type.note, color = muted)
+    }
+}
+
+/** The services that failed, or that none did. */
+@Composable
+private fun ServicesCard(failed: List<String>) {
+    val colors = Theme.colors
+    Column {
+        SectionTitle(stringResource(R.string.status_services), Modifier.padding(top = Space.x4))
+        CardColumn {
+            if (failed.isEmpty()) {
+                Service(Lucide.CIRCLE_CHECK, colors.ok) { Text(stringResource(R.string.status_no_failed_services), style = Type.body, color = colors.text) }
+            }
+            failed.forEachIndexed { index, unit ->
+                if (index > 0) {
+                    CardLine()
+                }
+                Service(Lucide.CIRCLE_ALERT, colors.danger) {
+                    SelectionContainer { Text(unit, style = Type.dataLg, color = colors.text) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Service(icon: Lucide, color: Color, text: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.rowSetting).padding(horizontal = Space.x16, vertical = Space.x8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x12),
+    ) {
+        LucideIcon(icon, null, size = 18.dp, tint = color, weight = Weight.STRONG)
+        text()
+    }
+}
+
+@Composable
+private fun SystemCard(monitor: HostReadings, snapshot: HostSnapshot) {
+    val system = monitor.system
+    val facts = listOfNotNull(
+        system?.let { R.string.status_host_name to it.hostName },
+        system?.let { R.string.status_system to it.os },
+        system?.let { R.string.status_kernel to it.kernel },
+        system?.let { R.string.status_arch to it.arch },
+        system?.let { R.string.status_cpu_model to it.cpuModel },
+        snapshot.uptime?.let { R.string.status_uptime to StatusFormat.uptime(it) },
+        R.string.host_address to monitor.host.subtitle,
+    ).filter { (_, value) -> value.isNotEmpty() }
+    Column {
+        SectionTitle(stringResource(R.string.status_system), Modifier.padding(top = Space.x4))
+        CardColumn {
+            facts.forEachIndexed { index, (name, value) ->
+                if (index > 0) {
+                    CardLine()
+                }
+                FactRow(stringResource(name), value, mono = name != R.string.status_uptime, copies = true)
+            }
+        }
     }
 }

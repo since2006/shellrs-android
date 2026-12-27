@@ -175,17 +175,10 @@ class PrefsSettings(context: Context) : LocalSettings {
         get() = preferences.getStringSet("statusHosts", null)?.toSet() ?: emptySet()
         set(value) = preferences.edit { putStringSet("statusHosts", value.toSet()) }
 
-    override var statusShowsLoad: Boolean
+    override var statusTurned: Boolean
+        // The name it had while the CPU's ring alone turned.
         get() = preferences.getBoolean("statusShowsLoad", false)
         set(value) = preferences.edit { putBoolean("statusShowsLoad", value) }
-
-    override var statusShowsSwap: Boolean
-        get() = preferences.getBoolean("statusShowsSwap", false)
-        set(value) = preferences.edit { putBoolean("statusShowsSwap", value) }
-
-    override var statusShowsDiskBusy: Boolean
-        get() = preferences.getBoolean("statusShowsDiskBusy", false)
-        set(value) = preferences.edit { putBoolean("statusShowsDiskBusy", value) }
 
     override var assistantEnabled: Boolean
         get() = preferences.getBoolean("assistantEnabled", false)
