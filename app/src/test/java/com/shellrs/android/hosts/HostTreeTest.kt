@@ -48,6 +48,25 @@ class HostTreeTest {
     }
 
     @Test
+    fun aGroupCountsTheHostsAtAnyDepth() {
+        val tree = HostTree.of(groups, hosts)
+        assertEquals(4, tree.count)
+        assertEquals(listOf("生产" to 2, "测试" to 1), tree.branches.map { it.group.name to it.tree.count })
+    }
+
+    @Test
+    fun aRowTooDeepToGoFurtherInNamesTheGroupItIsIn() {
+        val deep = (1u..6u).map { group(it.toULong(), "g$it", parent = (it - 1u).toULong().takeIf { id -> id > 0u }) }
+        val tree = HostTree.of(deep, listOf(host(1u, "web", group = 6u)))
+        val rows = TreeRow.of(tree, { true })
+        assertEquals(
+            listOf("g1", "g2", "g3", "g4", "g4 / g5", "g5 / g6"),
+            rows.filterIsInstance<TreeRow.OfGroup>().map { it.name },
+        )
+        assertEquals("a group folded has none under it", listOf("g1", "g2"), TreeRow.of(tree, { it.id == 1uL }).map { (it as TreeRow.OfGroup).name })
+    }
+
+    @Test
     fun aDragLandsBeforeTheRowItNowPrecedesOrAfterTheOneItFollows() {
         val siblings = listOf(TreeNode.Host(1u), TreeNode.Host(2u), TreeNode.Host(3u))
         // Dropped where it was, or nowhere.

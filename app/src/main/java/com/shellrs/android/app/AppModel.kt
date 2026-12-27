@@ -358,6 +358,10 @@ class AppModel(
     val sidebarVisible: Boolean
         get() = layout.showsSidebar(sidebarShown, toolBeside?.width)
 
+    /** Whether a list's page has room for the details of what is chosen beside it; in the list's place else. */
+    val detailBeside: Boolean
+        get() = layout.fitsDetail(sidebarVisible)
+
     /** Whether a wide window has room for a tool beside the terminal: its bar has 侧栏 then, else a phone's 工具 menu. */
     val sideToolsFitBeside: Boolean
         get() = isWide && layout.fitsBesideTerminal(AppLayout.FILES)

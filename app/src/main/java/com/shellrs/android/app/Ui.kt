@@ -29,14 +29,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -95,6 +92,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.shellrs.android.R
+import com.shellrs.android.design.FloatingMenu
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.Theme
 import kotlinx.coroutines.launch
 
 /**
@@ -472,7 +473,7 @@ class HoldScope(box: BoxScope, private val touched: State<Offset?>) : BoxScope b
         // Nothing touched, as from TalkBack or a keyboard: under the row.
         val at = touched.value
         Box(if (at == null) Modifier.align(Alignment.BottomStart) else Modifier.offset { at.round() }) {
-            DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
+            FloatingMenu(expanded, onDismissRequest, content)
         }
     }
 }
@@ -498,14 +499,16 @@ fun MenuItem(label: Int, icon: ImageVector, destructive: Boolean = false, onClic
 fun SwipeRow(
     onDelete: () -> Unit,
     onStart: (() -> Unit)? = null,
-    startIcon: ImageVector = Icons.Default.Edit,
+    startIcon: Lucide = Lucide.PENCIL,
     @StringRes startLabel: Int = R.string.edit,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val state = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
     SwipeToDismissBox(
         state = state,
+        modifier = modifier,
         enableDismissFromStartToEnd = onStart != null,
         backgroundContent = {
             val deleting = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
@@ -515,8 +518,8 @@ fun SwipeRow(
                     .fillMaxSize()
                     .background(
                         when {
-                            deleting -> MaterialTheme.colorScheme.errorContainer
-                            editing -> MaterialTheme.colorScheme.primaryContainer
+                            deleting -> Theme.colors.dangerFill
+                            editing -> Theme.colors.selected
                             else -> Color.Transparent
                         },
                     )
@@ -524,9 +527,9 @@ fun SwipeRow(
                 contentAlignment = if (deleting) Alignment.CenterEnd else Alignment.CenterStart,
             ) {
                 if (deleting) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
+                    LucideIcon(Lucide.TRASH, stringResource(R.string.delete), tint = Theme.colors.onDanger)
                 } else if (editing) {
-                    Icon(startIcon, contentDescription = stringResource(startLabel))
+                    LucideIcon(startIcon, stringResource(startLabel), tint = Theme.colors.text)
                 }
             }
         },
@@ -558,13 +561,11 @@ fun Footer(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVaria
 
 /** The green iOS says something works in, dark on a light surface and light on a dark one. */
 @Composable
-fun goodColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFF2E7D32) else Color(0xFF81C784)
+fun goodColor(): Color = Theme.colors.ok
 
 /** The orange iOS warns in, where red would say something failed. */
 @Composable
-fun warningColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFFE65100) else Color(0xFFFFB74D)
+fun warningColor(): Color = Theme.colors.warn
 
 /**
  * Text on the clipboard, shown as the system shows what is copied: a public key or a path. A

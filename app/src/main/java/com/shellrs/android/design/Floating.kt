@@ -1,0 +1,141 @@
+package com.shellrs.android.design
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+
+/** A menu beside what opened it, of [MenuAction]s; a tap elsewhere puts it away. */
+@Composable
+fun FloatingMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val colors = Theme.colors
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.widthIn(min = 240.dp),
+        shape = RoundedCornerShape(Radius.lg),
+        containerColor = colors.chrome,
+        tonalElevation = 0.dp,
+        // As far as its window goes past it: a longer shadow is cut off there.
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, colors.line),
+        content = content,
+    )
+}
+
+/** One of a menu's: what it does, in a word or two. What deletes is last and [danger]. */
+@Composable
+fun MenuAction(text: String, icon: Lucide, danger: Boolean = false, onClick: () -> Unit) {
+    val colors = Theme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.x6)
+            .pressable(radius = Radius.sm, onClick = onClick)
+            .heightIn(min = Dimens.rowCompact)
+            .padding(horizontal = Space.x12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x12),
+    ) {
+        LucideIcon(icon, null, tint = if (danger) colors.danger else colors.text)
+        Text(text, style = Type.body, color = if (danger) colors.danger else colors.text)
+    }
+}
+
+/** What keeps the last of a menu apart. */
+@Composable
+fun MenuRule() {
+    Box(
+        Modifier
+            .padding(horizontal = Space.x16, vertical = Space.x6)
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Theme.colors.line),
+    )
+}
+
+/** One of a dialog's answers. */
+class DialogAnswer(val text: String, val kind: ButtonKind, val onClick: () -> Unit)
+
+/**
+ * A question the user has to answer first. [title] asks it, naming what it is about; [text] says
+ * what follows. [answers] stand side by side, 取消 first; [stacked], one under another with 取消
+ * last, for more than two or longer ones. A tap outside does nothing; the system's back is
+ * [onDismiss], as 取消 is.
+ */
+@Composable
+fun QuestionDialog(
+    title: String,
+    text: String?,
+    answers: List<DialogAnswer>,
+    onDismiss: () -> Unit,
+    stacked: Boolean = false,
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
+        val colors = Theme.colors
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(colors.scrim.alpha) }
+        val shape = RoundedCornerShape(Radius.xl)
+        Column(
+            Modifier
+                .padding(Space.x24)
+                .widthIn(max = 320.dp)
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.chrome)
+                .border(1.dp, colors.line, shape)
+                .padding(Space.x20),
+            verticalArrangement = Arrangement.spacedBy(Space.x20),
+        ) {
+            val stack = stacked || largeText()
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.x8),
+            ) {
+                Text(title, style = Type.panelTitle, color = colors.text, modifier = Modifier.semantics { heading() })
+                if (text != null) {
+                    Text(text, style = Type.body, color = colors.textSoft)
+                }
+                if (stack) {
+                    // With the words, so that however many there are they can all be reached. What is
+                    // asked about is on top, whichever way the answers stand.
+                    Spacer(Modifier.height(Space.x4))
+                    val order = if (stacked) answers else answers.reversed()
+                    order.forEach { ActionButton(it.text, it.onClick, Modifier.fillMaxWidth(), it.kind) }
+                }
+            }
+            if (!stack) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.x12)) {
+                    answers.forEach { ActionButton(it.text, it.onClick, Modifier.weight(1f), it.kind) }
+                }
+            }
+        }
+    }
+}

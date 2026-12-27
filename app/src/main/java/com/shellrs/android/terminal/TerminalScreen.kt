@@ -42,7 +42,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.doOnAttach
 import com.shellrs.android.R
+import com.shellrs.android.design.ShellRSTheme
+import com.shellrs.android.design.Theme
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.SideTool
 import com.shellrs.android.assistant.AssistantScreen
@@ -120,7 +121,7 @@ fun TerminalPane(
     val keys = remember(session) { ExtraKeysState() }
     // The keyboard may be up for AI 助手 beside it: the terminal's own keys only while it takes the typing.
     var focused by remember(session) { mutableStateOf(true) }
-    val appColors = MaterialTheme.colorScheme
+    val appDark = Theme.colors.isDark
     val view = LocalView.current
     val keyboardUp = WindowInsets.isImeVisible
     // A tool docked under the terminal wants the room the keyboard took; a tap on the terminal, to
@@ -135,7 +136,7 @@ fun TerminalPane(
             shown?.let(onTool)
         }
     }
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    ShellRSTheme(dark = true) {
         Scaffold(
             containerColor = Color.Black,
             // Black is none of the scheme's colours, so its content colour has to be said.
@@ -183,8 +184,8 @@ fun TerminalPane(
                     ClosedBar(model, session)
                 }
                 if (docked != null) {
-                    MaterialTheme(colorScheme = appColors) {
-                        Surface(Modifier.weight(1f).fillMaxWidth(), shape = DockedShape, color = appColors.surface) {
+                    ShellRSTheme(dark = appDark) {
+                        Surface(Modifier.weight(1f).fillMaxWidth(), shape = DockedShape) {
                             docked()
                         }
                     }

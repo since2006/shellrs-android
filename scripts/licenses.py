@@ -11,8 +11,8 @@ from shell-rs's Cargo metadata: shellrs-mobile's normal dependencies,
 without proc-macros (they run while compiling and ship nothing) and without
 shell-rs's own crates. Termux's terminal is the copy in terminal/, its
 version from terminal/UPSTREAM.md and its license terminal/LICENSE. Then the
-system icons, from Simple Icons. scripts/build-core.sh runs this after
-building the core.
+system icons, from Simple Icons, and the design's font and icons, JetBrains
+Mono and Lucide. scripts/build-core.sh runs this after building the core.
 
 A crate under a choice of licenses ("MIT OR Apache-2.0") is listed with the
 text of the one taken, MIT first; one under several at once gets every
@@ -183,6 +183,18 @@ def main():
                   "(https://github.com/simple-icons/simple-icons), dedicated to the public "
                   "domain under CC0 1.0 Universal: "
                   "https://creativecommons.org/publicdomain/zero/1.0/\n"],
+    })
+    # What the pages are drawn with: shell-rs's design/mobile has both texts.
+    design = os.path.join(SHELLRS, "design", "mobile")
+    entries.append({
+        "name": "JetBrains Mono", "version": "2.304", "license": "OFL-1.1",
+        "url": "https://www.jetbrains.com/lp/mono/",
+        "texts": [read(os.path.join(design, "JetBrainsMono-OFL.txt"))],
+    })
+    entries.append({
+        "name": "Lucide", "version": "1.43.0", "license": "ISC",
+        "url": "https://lucide.dev",
+        "texts": [read(os.path.join(design, "icons", "LICENSE"))],
     })
 
     # Each text once: most crates share the standard Apache text.

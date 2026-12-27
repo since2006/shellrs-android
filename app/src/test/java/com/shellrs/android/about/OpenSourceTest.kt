@@ -20,6 +20,7 @@ class OpenSourceTest {
     fun theListHasWhatTheAppShips() {
         for (shipped in listOf(
             "Termux", "russh", "tokio", "uniffi", "jni", "rustls-platform-verifier-android", "Simple Icons",
+            "JetBrains Mono", "Lucide",
             "net.java.dev.jna:jna", "androidx.core:core", "androidx.work:work-runtime", "sh.calvin.reorderable:reorderable",
             "com.google.zxing:core", "androidx.camera:camera-core",
         )) {

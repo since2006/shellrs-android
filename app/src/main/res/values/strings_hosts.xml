@@ -21,6 +21,12 @@
     <string name="hosts_edit_host_menu">编辑主机…</string>
     <string name="hosts_duplicate">创建副本</string>
     <string name="hosts_delete_open_terminals">已打开的终端不受影响。</string>
+    <string name="hosts_connect_to">连接 %1$s</string>
+    <string name="hosts_open">已打开的终端</string>
+    <string name="hosts_connection">连接</string>
+    <string name="hosts_other">其他</string>
+    <string name="hosts_delete_host_menu">删除主机…</string>
+    <string name="hosts_join_sync">加入云同步</string>
     <string name="hosts_telnet_subtitle">Telnet · %1$s</string>
     <string name="host_copy_name">%1$s 副本</string>
 

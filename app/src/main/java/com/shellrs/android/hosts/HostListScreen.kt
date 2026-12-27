@@ -1,45 +1,25 @@
 package com.shellrs.android.hosts
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,18 +38,30 @@ import com.shellrs.android.R
 import com.shellrs.android.ads.AdPlacement
 import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.ads.adItem
+import com.shellrs.android.app.AppLayout
 import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.ConfirmDialog
-import com.shellrs.android.app.EmptyState
-import com.shellrs.android.app.HoldBox
-import com.shellrs.android.app.MenuItem
+import com.shellrs.android.app.AppTab
 import com.shellrs.android.app.ProblemDialog
-import com.shellrs.android.app.SearchBar
-import com.shellrs.android.app.SidebarButton
-import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.deletingGroup
 import com.shellrs.android.describe.deletingHost
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.DialogAnswer
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.FloatingMenu
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.MenuAction
+import com.shellrs.android.design.PageHeader
+import com.shellrs.android.design.QuestionDialog
+import com.shellrs.android.design.ScrollEdge
+import com.shellrs.android.design.SearchField
+import com.shellrs.android.design.SectionTitle
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
 import com.shellrs.core.Dependents
 import com.shellrs.core.Group
 import com.shellrs.core.Host
@@ -79,107 +71,51 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** What is about to be deleted, and what goes with it. */
 private sealed interface Deletion {
-    val name: String
     val dependents: Dependents
 
-    data class OfHost(val host: Host, override val dependents: Dependents) : Deletion {
-        override val name get() = host.title
-    }
+    data class OfHost(val host: Host, override val dependents: Dependents) : Deletion
 
-    data class OfGroup(val group: Group, override val dependents: Dependents) : Deletion {
-        override val name get() = group.name
-    }
-}
-
-/** What the rows ask the list to do. */
-private class HostActions(
-    val connect: (Host) -> Unit,
-    val edit: (Host) -> Unit,
-    val duplicate: (Host) -> Unit,
-    /** Asks first. */
-    val delete: (TreeNode) -> Unit,
-    /** A new host, in the group given. */
-    val newHost: (ULong?) -> Unit,
-    /** A new group, in the group given. */
-    val newGroup: (ULong?) -> Unit,
-    val editGroup: (Group) -> Unit,
-)
-
-/** A row of the tree as the list lays it out: a group or a host, at its depth. */
-private sealed interface TreeRow {
-    val key: String
-    val parent: ULong?
-    val depth: Int
-
-    data class OfGroup(val group: Group, val expanded: Boolean, override val depth: Int) : TreeRow {
-        override val key get() = "g${group.id}"
-        override val parent get() = group.parent
-    }
-
-    data class OfHost(val host: Host, override val depth: Int) : TreeRow {
-        override val key get() = "h${host.id}"
-        override val parent get() = host.group
-    }
-
-    val node: TreeNode
-        get() = when (this) {
-            is OfGroup -> TreeNode.Group(group.id)
-            is OfHost -> TreeNode.Host(host.id)
-        }
-}
-
-/** The rows of [tree], each group's own under it while it is open. */
-private fun rows(tree: HostTree, open: (Group) -> Boolean, depth: Int = 0): List<TreeRow> = buildList {
-    for (branch in tree.branches) {
-        val expanded = open(branch.group)
-        add(TreeRow.OfGroup(branch.group, expanded, depth))
-        if (expanded) {
-            addAll(rows(branch.tree, open, depth + 1))
-        }
-    }
-    tree.hosts.forEach { add(TreeRow.OfHost(it, depth)) }
+    data class OfGroup(val group: Group, override val dependents: Dependents) : Deletion
 }
 
 /** How many of the latest connected go above the tree. */
-private const val RECENT_SHOWN = 3
+private const val RECENT_SHOWN = 6
 
 /**
- * The 主机 tab: the saved hosts as a tree of groups, the latest connected above it. Tap a host to
- * connect, swipe or hold a row for the rest, 排序 to drag.
+ * The 主机 page: the saved hosts as a tree of groups, the latest connected in a row above it, a
+ * search over both. On a phone a tap connects. A wide window has what the host is beside the list,
+ * or in its place where the two do not fit: a tap shows it there, and the button at a row's end
+ * connects. Swipe or hold a row for the rest, 排序 to drag.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HostListScreen(model: AppModel) {
     val hosts = model.hosts
     var query by rememberSaveable { mutableStateOf("") }
-    var searchShown by rememberSaveable { mutableStateOf(false) }
     // The groups folded in the search's results, for this search only.
     val foldedInSearch = remember { mutableStateListOf<ULong>() }
     var sorting by rememberSaveable { mutableStateOf(false) }
+    // The host a wide window shows, once one is chosen.
+    var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingHost by remember { mutableStateOf<HostSubject?>(null) }
     var editingGroup by remember { mutableStateOf<GroupSubject?>(null) }
     var deleting by remember { mutableStateOf<Deletion?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
-
-    val searching = query.isNotBlank()
-    val tree = HostTree.of(hosts.groups, hosts.hosts, query)
-    val showsRecent = !searching && !sorting && hosts.recent.isNotEmpty()
-    val isEmpty = hosts.hosts.isEmpty() && hosts.groups.isEmpty()
-    // As on iOS: after 最近连接, or first without them; a banner on a phone, a native ad where there is room.
-    val showsAd = !searching && !sorting && !isEmpty
-    val adPlacement = if (model.isWide) AdPlacement.WIDE_HOSTS else AdPlacement.HOSTS
-    LoadsAd(model.ads, adPlacement, showsAd)
+    val listState = rememberLazyListState()
 
     // Each search opens every group again, as the desktop's does.
     LaunchedEffect(query) { foldedInSearch.clear() }
 
+    val connect = { host: Host -> model.openTerminal(host) { failure = it } }
     val actions = HostActions(
-        connect = { host -> model.openTerminal(host) { failure = it } },
+        open = { host -> if (model.isWide) chosen = host.id.toLong() else connect(host) },
+        connect = connect,
         edit = { editingHost = HostSubject.Edit(it) },
         duplicate = { host ->
             try {
-                hosts.duplicate(host)
+                val copy = hosts.duplicate(host)
+                if (model.isWide) {
+                    chosen = copy.toLong()
+                }
             } catch (e: Exception) {
                 failure = Describe.store(e)
             }
@@ -196,121 +132,54 @@ fun HostListScreen(model: AppModel) {
         editGroup = { editingGroup = GroupSubject.Edit(it) },
     )
 
-    Scaffold(
-        topBar = {
-            if (searchShown) {
-                SearchBar(query, stringResource(R.string.hosts_search), onQuery = { query = it }, onClose = {
-                    query = ""
-                    searchShown = false
-                })
-            } else {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.tab_hosts)) },
-                    navigationIcon = { SidebarButton(model) },
-                    actions = {
-                        if (!isEmpty) {
-                            TextButton(onClick = { sorting = !sorting }) {
-                                Text(stringResource(if (sorting) R.string.done else R.string.hosts_sort))
-                            }
-                        }
-                        if (!sorting) {
-                            IconButton(onClick = { searchShown = true }) {
-                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.hosts_search))
-                            }
-                            Box {
-                                IconButton(onClick = { adding = true }) {
-                                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.hosts_new))
-                                }
-                                DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                                    MenuItem(R.string.hosts_new_host_menu, Icons.Outlined.Dns) {
-                                        adding = false
-                                        actions.newHost(null)
-                                    }
-                                    MenuItem(R.string.hosts_new_group_menu, Icons.Default.CreateNewFolder) {
-                                        adding = false
-                                        actions.newGroup(null)
-                                    }
-                                }
-                            }
-                        }
-                    },
-                )
-            }
-        },
-    ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
-            when {
-                isEmpty -> EmptyState(
-                    Icons.Outlined.Dns,
-                    stringResource(R.string.hosts_empty_title),
-                    body = stringResource(R.string.hosts_empty_body),
-                    action = {
-                        Button(onClick = { actions.newHost(null) }) { Text(stringResource(R.string.hosts_new_host)) }
-                    },
-                )
-                searching && tree.isEmpty -> EmptyState(
-                    Icons.Outlined.SearchOff,
-                    stringResource(R.string.hosts_no_results, query.trim()),
-                )
-                sorting -> SortingList(model, tree)
-                else -> LazyColumn(Modifier.fillMaxSize()) {
-                    if (showsRecent) {
-                        header(R.string.hosts_recent)
-                        items(hosts.recent.take(RECENT_SHOWN), key = { "r${it.id}" }) { host ->
-                            HostButton(host, depth = 0, actions)
-                        }
-                        adItem(model.ads, adPlacement)
-                        header(R.string.hosts_all)
-                    } else if (showsAd) {
-                        adItem(model.ads, adPlacement)
-                    }
-                    val open = { group: Group ->
-                        if (searching) group.id !in foldedInSearch else group.expanded
-                    }
-                    items(rows(tree, open), key = { it.key }) { row ->
-                        when (row) {
-                            is TreeRow.OfGroup -> GroupButton(row, actions) { expanded ->
-                                // Open or not as the core keeps it, so the desktop's choice comes
-                                // along with sync. A search's results open every group, and fold
-                                // one for the search only, as the desktop's.
-                                when {
-                                    !searching -> hosts.setExpanded(row.group, expanded)
-                                    expanded -> foldedInSearch.remove(row.group.id)
-                                    else -> foldedInSearch.add(row.group.id)
-                                }
-                            }
-                            is TreeRow.OfHost -> HostButton(row.host, row.depth, actions)
-                        }
-                    }
-                }
-            }
+    val picked = chosen?.let { hosts.host(it.toULong()) }
+    // Beside the list there is always one, while there are any: the one connected to last.
+    val beside = if (model.detailBeside) picked ?: hosts.recent.firstOrNull() ?: hosts.hosts.firstOrNull() else null
+    val list = @Composable { modifier: Modifier ->
+        HostColumn(
+            model,
+            actions,
+            query,
+            {
+                query = it
+                // What is found from its top, and the whole list from its own after.
+                listState.requestScrollToItem(0)
+            },
+            sorting,
+            { sorting = it },
+            foldedInSearch,
+            listState,
+            shown = beside?.id,
+            modifier,
+        )
+    }
+    Row(Modifier.fillMaxSize().background(Theme.colors.bg)) {
+        if (model.isWide && !model.detailBeside && picked != null) {
+            BackHandler { chosen = null }
+            HostDetail(model, picked, actions, onBack = { chosen = null })
+        } else if (beside != null) {
+            list(Modifier.width(AppLayout.LIST.dp))
+            Box(Modifier.width(1.dp).fillMaxHeight().background(Theme.colors.line))
+            HostDetail(model, beside, actions, Modifier.weight(1f))
+        } else {
+            list(Modifier.weight(1f))
         }
     }
 
     editingHost?.let { HostEditor(model, it) { editingHost = null } }
     editingGroup?.let { GroupEditor(model, it) { editingGroup = null } }
     deleting?.let { deletion ->
-        val goes = when (deletion) {
-            is Deletion.OfHost -> Describe.deletingHost(deletion.dependents)
-            is Deletion.OfGroup -> Describe.deletingGroup(deletion.dependents)
-        }
-        val open = stringResource(R.string.hosts_delete_open_terminals)
-        ConfirmDialog(
-            title = stringResource(R.string.delete_named, deletion.name),
-            message = goes?.let { "$it\n$open" } ?: open,
-            confirm = stringResource(R.string.delete),
-            onConfirm = {
-                try {
-                    when (deletion) {
-                        is Deletion.OfHost -> hosts.delete(deletion.host)
-                        is Deletion.OfGroup -> hosts.delete(deletion.group)
-                    }
-                } catch (e: Exception) {
-                    failure = Describe.store(e)
+        DeleteDialog(deletion, onDismiss = { deleting = null }) {
+            deleting = null
+            try {
+                when (deletion) {
+                    is Deletion.OfHost -> hosts.delete(deletion.host)
+                    is Deletion.OfGroup -> hosts.delete(deletion.group)
                 }
-            },
-            onDismiss = { deleting = null },
-        )
+            } catch (e: Exception) {
+                failure = Describe.store(e)
+            }
+        }
     }
     ProblemDialog(failure ?: hosts.problem) {
         failure = null
@@ -318,59 +187,264 @@ fun HostListScreen(model: AppModel) {
     }
 }
 
-private fun LazyListScope.header(title: Int) {
-    item(key = "header-$title") {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-        )
-    }
-}
-
-/** A host's row: tap to connect. */
-@OptIn(ExperimentalFoundationApi::class)
+/** The list with its title, buttons and search. */
 @Composable
-private fun HostButton(host: Host, depth: Int, actions: HostActions) {
-    var menu by remember { mutableStateOf(false) }
-    SwipeRow(onDelete = { actions.delete(TreeNode.Host(host.id)) }, onStart = { actions.edit(host) }) {
-        HoldBox {
-            HostRow(
-                host,
-                Modifier.combinedClickable(onClick = { actions.connect(host) }, onLongClick = { menu = true }),
-                depth,
+private fun HostColumn(
+    model: AppModel,
+    actions: HostActions,
+    query: String,
+    onQuery: (String) -> Unit,
+    sorting: Boolean,
+    onSorting: (Boolean) -> Unit,
+    foldedInSearch: MutableList<ULong>,
+    listState: LazyListState,
+    /** The host whose details are beside the list. */
+    shown: ULong?,
+    modifier: Modifier,
+) {
+    val hosts = model.hosts
+    val wide = model.isWide
+    val searching = query.isNotBlank()
+    val tree = HostTree.of(hosts.groups, hosts.hosts, query)
+    val isEmpty = hosts.hosts.isEmpty() && hosts.groups.isEmpty()
+    val showsRecent = !searching && hosts.recent.isNotEmpty()
+    // As on iOS: after 最近连接, or first without them; a banner on a phone, a native ad where there is room.
+    val showsAd = !searching && !sorting && !isEmpty
+    val adPlacement = if (wide) AdPlacement.WIDE_HOSTS else AdPlacement.HOSTS
+    LoadsAd(model.ads, adPlacement, showsAd)
+    val focus = LocalFocusManager.current
+
+    Column(modifier.fillMaxHeight()) {
+        PageHeader(
+            stringResource(R.string.tab_hosts),
+            pane = wide,
+            // Where the sidebar is put away, the way back to it.
+            lead = if (wide && !model.sidebarVisible) {
+                { IconAction(Lucide.PANEL_LEFT_OPEN, stringResource(R.string.sidebar_show), { model.setSidebarVisible(true) }) }
+            } else {
+                null
+            },
+        ) {
+            HeaderActions(model, actions, sorting, onSorting, canSort = !isEmpty && !searching)
+        }
+        if (isEmpty) {
+            NoHosts(model, actions)
+            return@Column
+        }
+        if (!sorting) {
+            SearchField(
+                query,
+                stringResource(R.string.hosts_search),
+                stringResource(R.string.hosts_clear_search),
+                onQuery,
+                Modifier.padding(horizontal = Space.x16, vertical = Space.x4),
             )
-            HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                MenuItem(R.string.hosts_connect, Icons.Default.Terminal) {
-                    menu = false
-                    actions.connect(host)
+            BackHandler(searching) {
+                onQuery("")
+                focus.clearFocus()
+            }
+        }
+        ScrollEdge(if (sorting) false else listState.canScrollBackward)
+        when {
+            sorting -> SortingList(model, tree)
+            searching && tree.isEmpty -> EmptyPage(stringResource(R.string.hosts_no_results, query.trim()), Modifier.imePadding()) {
+                ActionButton(stringResource(R.string.hosts_clear_search), { onQuery("") }, kind = ButtonKind.PLAIN)
+            }
+            else -> LazyColumn(
+                Modifier.fillMaxSize().imePadding(),
+                state = listState,
+                contentPadding = PaddingValues(top = if (searching) Space.x8 else Space.x12, bottom = Space.x24),
+            ) {
+                if (showsRecent) {
+                    item(key = "recent") {
+                        Column(Modifier.padding(bottom = Space.x16)) {
+                            SectionTitle(stringResource(R.string.hosts_recent), Modifier.padding(horizontal = Space.x16))
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = Space.x16),
+                                horizontalArrangement = Arrangement.spacedBy(Space.x8),
+                            ) {
+                                // By place, not by host: the one just connected to comes first in sight, where
+                                // keys would keep the row on the tile that was.
+                                items(hosts.recent.take(RECENT_SHOWN)) { RecentTile(it, actions) }
+                            }
+                        }
+                    }
                 }
-                MenuItem(R.string.hosts_edit_host_menu, Icons.Default.Edit) {
-                    menu = false
-                    actions.edit(host)
+                if (showsAd) {
+                    adItem(model.ads, adPlacement)
                 }
-                MenuItem(R.string.hosts_duplicate, Icons.Default.ContentCopy) {
-                    menu = false
-                    actions.duplicate(host)
+                if (showsRecent) {
+                    item(key = "all") { SectionTitle(stringResource(R.string.hosts_all), Modifier.padding(horizontal = Space.x16)) }
                 }
-                HorizontalDivider()
-                MenuItem(R.string.delete, Icons.Default.Delete, destructive = true) {
-                    menu = false
-                    actions.delete(TreeNode.Host(host.id))
+                val open = { group: Group -> if (searching) group.id !in foldedInSearch else group.expanded }
+                items(TreeRow.of(tree, open), key = { it.key }) { row ->
+                    when (row) {
+                        is TreeRow.OfGroup -> GroupItem(row, actions) { expanded ->
+                            // Open or not as the core keeps it, so the desktop's choice comes along
+                            // with sync. A search's results open every group, and fold one for the
+                            // search only, as the desktop's.
+                            when {
+                                !searching -> hosts.setExpanded(row.group, expanded)
+                                expanded -> foldedInSearch.remove(row.group.id)
+                                else -> foldedInSearch.add(row.group.id)
+                            }
+                        }
+                        is TreeRow.OfHost -> HostItem(
+                            row.host,
+                            row.depth,
+                            model.sessionsOn(row.host),
+                            actions,
+                            selected = row.host.id == shown,
+                            connects = wide,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** A host in the list: its mark, name and where it is. */
+/** 排序 and 新建 at the end of the title; 完成 alone while sorting. */
 @Composable
-fun HostRow(host: Host, modifier: Modifier = Modifier, depth: Int = 0, trailing: @Composable () -> Unit = {}) {
+private fun HeaderActions(model: AppModel, actions: HostActions, sorting: Boolean, onSorting: (Boolean) -> Unit, canSort: Boolean) {
+    var adding by remember { mutableStateOf(false) }
+    val size = if (model.isWide) Dimens.icon else Dimens.iconLg
+    if (sorting) {
+        ActionButton(stringResource(R.string.done), { onSorting(false) }, kind = ButtonKind.PLAIN)
+        return
+    }
+    if (canSort) {
+        IconAction(Lucide.ARROW_UP_DOWN, stringResource(R.string.hosts_sort), { onSorting(true) }, size = size)
+    }
+    Box {
+        IconAction(Lucide.PLUS, stringResource(R.string.hosts_new), { adding = true })
+        FloatingMenu(adding, { adding = false }) {
+            MenuAction(stringResource(R.string.hosts_new_host_menu), Lucide.SERVER) {
+                adding = false
+                actions.newHost(null)
+            }
+            MenuAction(stringResource(R.string.hosts_new_group_menu), Lucide.FOLDER_PLUS) {
+                adding = false
+                actions.newGroup(null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoHosts(model: AppModel, actions: HostActions) {
+    EmptyPage(stringResource(R.string.hosts_empty_title), icon = Lucide.SERVER, text = stringResource(R.string.hosts_empty_body)) {
+        ActionButton(
+            stringResource(R.string.hosts_join_sync),
+            {
+                model.tab = AppTab.SETTINGS
+                model.showingSync = true
+            },
+            kind = ButtonKind.SECONDARY,
+        )
+        ActionButton(stringResource(R.string.hosts_new_host), { actions.newHost(null) })
+    }
+}
+
+/** Asks before a host or a group goes, saying what goes with it. */
+@Composable
+private fun DeleteDialog(deletion: Deletion, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    val name = when (deletion) {
+        is Deletion.OfHost -> deletion.host.title
+        is Deletion.OfGroup -> deletion.group.name
+    }
+    val goes = when (deletion) {
+        is Deletion.OfHost -> Describe.deletingHost(deletion.dependents)
+        is Deletion.OfGroup -> Describe.deletingGroup(deletion.dependents)
+    }
+    val open = stringResource(R.string.hosts_delete_open_terminals)
+    QuestionDialog(
+        stringResource(R.string.delete_named, name),
+        goes?.let { "$it\n$open" } ?: open,
+        listOf(
+            DialogAnswer(stringResource(R.string.cancel), ButtonKind.SECONDARY, onDismiss),
+            DialogAnswer(stringResource(R.string.delete), ButtonKind.DANGER, onDelete),
+        ),
+        onDismiss,
+    )
+}
+
+/**
+ * The tree while 排序 is on: drag a row by its handle among its siblings, groups among groups and
+ * hosts among hosts, as the core keeps them. A group being dragged folds first, so what is in it
+ * goes along.
+ */
+@Composable
+private fun SortingList(model: AppModel, tree: HostTree) {
+    // Folded here only while dragging, not in the store.
+    val folded = remember { mutableStateListOf<ULong>() }
+    val open = { group: Group -> group.expanded && group.id !in folded }
+    var order by remember { mutableStateOf(TreeRow.of(tree, open)) }
+    var dragging by remember { mutableStateOf<TreeRow?>(null) }
+    LaunchedEffect(tree, folded.toList()) {
+        if (dragging == null) {
+            order = TreeRow.of(tree, open)
+        }
+    }
+    val listState = rememberLazyListState()
+    val reorder = rememberReorderableLazyListState(listState) { from, to ->
+        val moving = order.firstOrNull { it.key == from.key } ?: return@rememberReorderableLazyListState
+        val over = order.firstOrNull { it.key == to.key } ?: return@rememberReorderableLazyListState
+        if (moving.parent == over.parent && moving::class == over::class) {
+            order = order.toMutableList().apply { add(to.index, removeAt(from.index)) }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(vertical = Space.x8)) {
+        items(order, key = { it.key }) { row ->
+            ReorderableItem(reorder, key = row.key) { isDragging ->
+                val colors = Theme.colors
+                Box(Modifier.fillMaxWidth().background(if (isDragging) colors.selected else colors.bg).inTree(row.depth)) {
+                    val handle = @Composable {
+                        LucideIcon(
+                            Lucide.GRIP_VERTICAL,
+                            stringResource(R.string.hosts_drag),
+                            tint = colors.textMuted,
+                            modifier = Modifier.draggableHandle(
+                                onDragStarted = {
+                                    dragging = row
+                                    if (row is TreeRow.OfGroup && row.expanded) {
+                                        folded += row.group.id
+                                        order = TreeRow.of(tree, open)
+                                    }
+                                },
+                                onDragStopped = {
+                                    dragging = null
+                                    commit(model, tree, row, order)
+                                    folded.clear()
+                                },
+                            ),
+                        )
+                    }
+                    when (row) {
+                        is TreeRow.OfGroup -> GroupLine(row) { handle() }
+                        is TreeRow.OfHost -> HostLine(row.host) { handle() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Has the store keep where [row] was dropped among its siblings in [order]. */
+private fun commit(model: AppModel, tree: HostTree, row: TreeRow, order: List<TreeRow>) {
+    val siblings = TreeRow.of(tree, { true }).filter { it.parent == row.parent && it::class == row::class }
+    val nodes = siblings.map { it.node }
+    val index = siblings.indexOfFirst { it.key == row.key }
+    val destination = order.filter { it.parent == row.parent && it::class == row::class }.indexOfFirst { it.key == row.key }
+    val drop = HostTree.drop(index, destination, nodes) ?: return
+    model.hosts.move(row.node, drop)
+}
+
+/** A host in the lists of the pages still to be redrawn: its mark, name and where it is. */
+@Composable
+fun HostRow(host: Host, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
     Row(
-        modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp + INDENT * depth, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -388,128 +462,3 @@ fun HostRow(host: Host, modifier: Modifier = Modifier, depth: Int = 0, trailing:
         trailing()
     }
 }
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun GroupButton(row: TreeRow.OfGroup, actions: HostActions, onExpand: (Boolean) -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    val group = row.group
-    SwipeRow(onDelete = { actions.delete(TreeNode.Group(group.id)) }, onStart = { actions.editGroup(group) }) {
-        HoldBox {
-            GroupRow(
-                row,
-                Modifier.combinedClickable(onClick = { onExpand(!row.expanded) }, onLongClick = { menu = true }),
-            )
-            HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                MenuItem(R.string.hosts_new_host_menu, Icons.Outlined.Dns) {
-                    menu = false
-                    actions.newHost(group.id)
-                }
-                MenuItem(R.string.hosts_new_subgroup_menu, Icons.Default.CreateNewFolder) {
-                    menu = false
-                    actions.newGroup(group.id)
-                }
-                MenuItem(R.string.hosts_rename_group_menu, Icons.Default.Edit) {
-                    menu = false
-                    actions.editGroup(group)
-                }
-                HorizontalDivider()
-                MenuItem(R.string.hosts_delete_group, Icons.Default.Delete, destructive = true) {
-                    menu = false
-                    actions.delete(TreeNode.Group(group.id))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GroupRow(row: TreeRow.OfGroup, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    val turn by animateFloatAsState(if (row.expanded) 0f else -90f, label = "chevron")
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp + INDENT * row.depth, end = 16.dp, top = 14.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.width(36.dp))
-        Text(row.group.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        trailing()
-        Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.rotate(turn))
-    }
-}
-
-/**
- * The tree while 排序 is on: drag a row by its handle among its siblings, groups among groups and
- * hosts among hosts, as the core keeps them. A group being dragged folds first, so what is in it
- * goes along.
- */
-@Composable
-private fun SortingList(model: AppModel, tree: HostTree) {
-    // Folded here only while dragging, not in the store.
-    val folded = remember { mutableStateListOf<ULong>() }
-    val open = { group: Group -> group.expanded && group.id !in folded }
-    var order by remember { mutableStateOf(rows(tree, open)) }
-    var dragging by remember { mutableStateOf<TreeRow?>(null) }
-    LaunchedEffect(tree, folded.toList()) {
-        if (dragging == null) {
-            order = rows(tree, open)
-        }
-    }
-    val listState = rememberLazyListState()
-    val reorder = rememberReorderableLazyListState(listState) { from, to ->
-        val moving = order.firstOrNull { it.key == from.key } ?: return@rememberReorderableLazyListState
-        val over = order.firstOrNull { it.key == to.key } ?: return@rememberReorderableLazyListState
-        if (moving.parent == over.parent && moving::class == over::class) {
-            order = order.toMutableList().apply { add(to.index, removeAt(from.index)) }
-        }
-    }
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
-        items(order, key = { it.key }) { row ->
-            ReorderableItem(reorder, key = row.key) { isDragging ->
-                Surface(tonalElevation = if (isDragging) 4.dp else 0.dp) {
-                    val handle = @Composable {
-                        Icon(
-                            Icons.Default.DragHandle,
-                            contentDescription = stringResource(R.string.hosts_drag),
-                            modifier = Modifier.draggableHandle(
-                                onDragStarted = {
-                                    dragging = row
-                                    if (row is TreeRow.OfGroup && row.expanded) {
-                                        folded += row.group.id
-                                        order = rows(tree, open)
-                                    }
-                                },
-                                onDragStopped = {
-                                    dragging = null
-                                    commit(model, tree, row, order)
-                                    folded.clear()
-                                },
-                            ),
-                        )
-                    }
-                    when (row) {
-                        is TreeRow.OfGroup -> GroupRow(row, trailing = handle)
-                        is TreeRow.OfHost -> HostRow(row.host, depth = row.depth, trailing = handle)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Has the store keep where [row] was dropped among its siblings in [order]. */
-private fun commit(model: AppModel, tree: HostTree, row: TreeRow, order: List<TreeRow>) {
-    val siblings = all(tree).filter { it.parent == row.parent && it::class == row::class }
-    val nodes = siblings.map { it.node }
-    val index = siblings.indexOfFirst { it.key == row.key }
-    val destination = order.filter { it.parent == row.parent && it::class == row::class }.indexOfFirst { it.key == row.key }
-    val drop = HostTree.drop(index, destination, nodes) ?: return
-    model.hosts.move(row.node, drop)
-}
-
-/** Every row of [tree], open or not. */
-private fun all(tree: HostTree): List<TreeRow> = rows(tree, { true })
-
-private val INDENT = 24.dp

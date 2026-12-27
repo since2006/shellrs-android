@@ -56,6 +56,14 @@ class WideLayoutTest {
     }
 
     @Test
+    fun detailsStandBesideAListWhereThereIsRoom() {
+        assertTrue("a tablet on its side", AppLayout(1280f, 800f).fitsDetail(sidebar = true))
+        assertFalse("one upright, its sidebar in the way", AppLayout(800f, 1280f).fitsDetail(sidebar = true))
+        assertTrue("and put away", AppLayout(800f, 1280f).fitsDetail(sidebar = false))
+        assertFalse("a phone", AppLayout(411f, 891f).fitsDetail(sidebar = false))
+    }
+
+    @Test
     fun closingTheShownTerminalGoesBackToTheList() = TestMain.run {
         for (layout in listOf(AppLayout.COMPACT, WIDE)) {
             model.updateLayout(layout)

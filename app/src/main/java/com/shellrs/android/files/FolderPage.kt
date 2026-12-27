@@ -80,6 +80,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
+import com.shellrs.android.design.Lucide
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
@@ -473,7 +474,7 @@ private fun EntryButton(
     SwipeRow(
         onDelete = onDelete,
         onStart = { files.download(listOf(path)) },
-        startIcon = Icons.Default.Download,
+        startIcon = Lucide.DOWNLOAD,
         startLabel = R.string.file_download,
     ) {
         HoldBox {

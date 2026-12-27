@@ -15,6 +15,10 @@ data class HostTree(val branches: List<Branch>, val hosts: List<Host>) {
     val isEmpty: Boolean
         get() = branches.isEmpty() && hosts.isEmpty()
 
+    /** The hosts in it, at any depth. */
+    val count: Int
+        get() = hosts.size + branches.sumOf { it.tree.count }
+
     companion object {
         /**
          * The tree of [groups] and [hosts], each in the store's order. A query keeps the hosts it

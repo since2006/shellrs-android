@@ -20,6 +20,12 @@
     <string name="hosts_edit_host_menu">Edit host…</string>
     <string name="hosts_duplicate">Duplicate</string>
     <string name="hosts_delete_open_terminals">Open terminals stay as they are.</string>
+    <string name="hosts_connect_to">Connect to %1$s</string>
+    <string name="hosts_open">Open terminals</string>
+    <string name="hosts_connection">Connection</string>
+    <string name="hosts_other">Other</string>
+    <string name="hosts_delete_host_menu">Delete host…</string>
+    <string name="hosts_join_sync">Join cloud sync</string>
     <string name="hosts_telnet_subtitle">Telnet · %1$s</string>
     <string name="host_copy_name">%1$s copy</string>
     <string name="host_new">New host</string>

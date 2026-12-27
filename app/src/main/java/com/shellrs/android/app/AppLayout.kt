@@ -31,6 +31,10 @@ data class AppLayout(val width: Float, val height: Float) {
     fun showsSidebar(requested: Boolean, pane: Float?): Boolean =
         isWide && requested && (pane == null || fitsThreeColumns(pane))
 
+    /** A list and the details of what is chosen in it side by side, the sidebar beside them if it [shows][sidebar]. */
+    fun fitsDetail(sidebar: Boolean): Boolean =
+        isWide && width >= (if (sidebar) SIDEBAR + DIVIDER else 0f) + LIST + DIVIDER + DETAIL
+
     companion object {
         /** A menu of pages, not the host list it once was. */
         const val SIDEBAR = 220f
@@ -39,6 +43,10 @@ data class AppLayout(val width: Float, val height: Float) {
 
         /** AI 助手 beside a terminal: wider than the files, as the desktop's. */
         const val ASSISTANT = 360f
+
+        /** A list with details beside it, and the least those take. */
+        const val LIST = 380f
+        const val DETAIL = 400f
         const val DIVIDER = 1f
 
         /** Lower than this, a window keeps the phone's tabs however wide. */
