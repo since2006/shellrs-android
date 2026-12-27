@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -34,6 +39,7 @@ import com.shellrs.android.design.FactRow
 import com.shellrs.android.design.IconAction
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.PageFoot
 import com.shellrs.android.design.PageHeader
 import com.shellrs.android.design.PressRow
 import com.shellrs.android.design.SectionTitle
@@ -45,10 +51,10 @@ import com.shellrs.android.design.Weight
 import com.shellrs.android.design.largeText
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.android.terminal.sessionStatus
+import com.shellrs.core.Host
 import com.shellrs.core.HostAuth
 import com.shellrs.core.HostRoute
 import com.shellrs.core.ProxyKind
-import com.shellrs.core.Host
 import com.shellrs.core.TreeNode
 
 /**
@@ -58,7 +64,7 @@ import com.shellrs.core.TreeNode
  */
 @Composable
 internal fun HostDetail(model: AppModel, host: Host, actions: HostActions, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
         if (onBack != null) {
             PageHeader("", under = true, lead = { IconAction(Lucide.ARROW_LEFT, stringResource(R.string.back), onBack) })
         }
@@ -68,9 +74,12 @@ internal fun HostDetail(model: AppModel, host: Host, actions: HostActions, modif
                 Column(
                     Modifier
                         .widthIn(max = 760.dp)
-                        .padding(start = Space.x32, end = Space.x32, top = if (onBack != null) Space.x4 else Space.x12, bottom = Space.x32),
+                        .padding(start = Space.x32, end = Space.x32, top = if (onBack != null) Space.x4 else Space.x12),
                     verticalArrangement = Arrangement.spacedBy(Space.x20),
-                ) { Facts(model, host, actions) }
+                ) {
+                    Facts(model, host, actions)
+                    PageFoot(Space.x12)
+                }
             }
         }
     }

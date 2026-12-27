@@ -26,8 +26,12 @@
     <string name="tab_terminals">终端</string>
     <string name="tab_credentials">凭据</string>
     <string name="tab_settings">设置</string>
-    <string name="sidebar_hide">收起侧栏</string>
-    <string name="sidebar_show">显示侧栏</string>
+    <string name="sidebar_collapse">收成图标栏</string>
+    <string name="sidebar_expand">展开侧栏</string>
+    <!-- 读屏念在标签后面: 2 个已打开 -->
+    <plurals name="tab_terminals_open">
+        <item quantity="other">%1$d 个已打开</item>
+    </plurals>
 
     <string name="settings_terminal">终端</string>
     <string name="settings_credentials_note">用户名和密码或私钥，多台主机可以共用。</string>

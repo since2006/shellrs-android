@@ -38,7 +38,6 @@ import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.ProblemDialog
-import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.hosts.HostRow
 
 /** How many of the latest connected it shows. */
@@ -53,7 +52,7 @@ fun StartView(model: AppModel) {
     LoadsAd(model.ads, AdPlacement.START)
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) }, navigationIcon = { SidebarButton(model) })
+            TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) })
         },
     ) { padding ->
         if (recent.isEmpty()) {

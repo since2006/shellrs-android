@@ -41,6 +41,7 @@ import com.shellrs.android.ads.adItem
 import com.shellrs.android.app.AppLayout
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.AppTab
+import com.shellrs.android.app.OnTabAgain
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.deletingGroup
@@ -55,6 +56,7 @@ import com.shellrs.android.design.IconAction
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
 import com.shellrs.android.design.MenuAction
+import com.shellrs.android.design.PageFoot
 import com.shellrs.android.design.PageHeader
 import com.shellrs.android.design.QuestionDialog
 import com.shellrs.android.design.ScrollEdge
@@ -101,6 +103,7 @@ fun HostListScreen(model: AppModel) {
     var deleting by remember { mutableStateOf<Deletion?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    OnTabAgain(model) { listState.animateScrollToItem(0) }
 
     // Each search opens every group again, as the desktop's does.
     LaunchedEffect(query) { foldedInSearch.clear() }
@@ -134,7 +137,8 @@ fun HostListScreen(model: AppModel) {
 
     val picked = chosen?.let { hosts.host(it.toULong()) }
     // Beside the list there is always one, while there are any: the one connected to last.
-    val beside = if (model.detailBeside) picked ?: hosts.recent.firstOrNull() ?: hosts.hosts.firstOrNull() else null
+    val listWidth = model.listBesideDetail
+    val beside = if (listWidth != null) picked ?: hosts.recent.firstOrNull() ?: hosts.hosts.firstOrNull() else null
     val list = @Composable { modifier: Modifier ->
         HostColumn(
             model,
@@ -154,11 +158,11 @@ fun HostListScreen(model: AppModel) {
         )
     }
     Row(Modifier.fillMaxSize().background(Theme.colors.bg)) {
-        if (model.isWide && !model.detailBeside && picked != null) {
+        if (model.isWide && listWidth == null && picked != null) {
             BackHandler { chosen = null }
             HostDetail(model, picked, actions, onBack = { chosen = null })
-        } else if (beside != null) {
-            list(Modifier.width(AppLayout.LIST.dp))
+        } else if (listWidth != null && beside != null) {
+            list(Modifier.width(listWidth.dp))
             Box(Modifier.width(1.dp).fillMaxHeight().background(Theme.colors.line))
             HostDetail(model, beside, actions, Modifier.weight(1f))
         } else {
@@ -218,12 +222,6 @@ private fun HostColumn(
         PageHeader(
             stringResource(R.string.tab_hosts),
             pane = wide,
-            // Where the sidebar is put away, the way back to it.
-            lead = if (wide && !model.sidebarVisible) {
-                { IconAction(Lucide.PANEL_LEFT_OPEN, stringResource(R.string.sidebar_show), { model.setSidebarVisible(true) }) }
-            } else {
-                null
-            },
         ) {
             HeaderActions(model, actions, sorting, onSorting, canSort = !isEmpty && !searching)
         }
@@ -253,7 +251,7 @@ private fun HostColumn(
             else -> LazyColumn(
                 Modifier.fillMaxSize().imePadding(),
                 state = listState,
-                contentPadding = PaddingValues(top = if (searching) Space.x8 else Space.x12, bottom = Space.x24),
+                contentPadding = PaddingValues(top = if (searching) Space.x8 else Space.x12),
             ) {
                 if (showsRecent) {
                     item(key = "recent") {
@@ -299,6 +297,7 @@ private fun HostColumn(
                         )
                     }
                 }
+                item(key = "foot") { PageFoot() }
             }
         }
     }
@@ -427,6 +426,7 @@ private fun SortingList(model: AppModel, tree: HostTree) {
                 }
             }
         }
+        item(key = "foot") { PageFoot(0.dp) }
     }
 }
 

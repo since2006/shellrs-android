@@ -13,39 +13,54 @@ data class AppLayout(val width: Float, val height: Float) {
     val isWide: Boolean
         get() = width >= SIDEBAR + TERMINAL + DIVIDER && height >= LOWEST_WIDE
 
-    /** The sidebar, a terminal and its files side by side. */
-    val fitsThreeColumns: Boolean
-        get() = fitsThreeColumns(FILES)
-
     /** A terminal and its files side by side, the sidebar put away. */
     val fitsFilesBesideTerminal: Boolean
         get() = fitsBesideTerminal(FILES)
 
-    /** The sidebar, a terminal and a pane [pane] wide beside it, side by side. */
-    fun fitsThreeColumns(pane: Float): Boolean = isWide && width >= SIDEBAR + TERMINAL + pane + 2 * DIVIDER
-
     /** A terminal and a pane [pane] wide beside it, the sidebar put away. */
     fun fitsBesideTerminal(pane: Float): Boolean = isWide && width >= TERMINAL + pane + DIVIDER
 
-    /** Whether the sidebar shows: asked for, and with room for it beside the pane [pane] wide that shows, if one does. */
-    fun showsSidebar(requested: Boolean, pane: Float?): Boolean =
-        isWide && requested && (pane == null || fitsThreeColumns(pane))
+    /**
+     * What of the sidebar shows: as the user has it, [full] or its icons alone; and beside a terminal
+     * with a pane [pane] wide, as much of that as they leave room for, down to nothing.
+     */
+    fun sidebar(full: Boolean, pane: Float?): SidebarSize {
+        val asked = if (full) SidebarSize.FULL else SidebarSize.RAIL
+        val room = when {
+            !isWide -> 0f
+            pane == null -> width
+            else -> width - TERMINAL - DIVIDER - pane
+        }
+        return when {
+            room >= asked.width + DIVIDER -> asked
+            room >= RAIL + DIVIDER -> SidebarSize.RAIL
+            else -> SidebarSize.HIDDEN
+        }
+    }
 
-    /** A list and the details of what is chosen in it side by side, the sidebar beside them if it [shows][sidebar]. */
-    fun fitsDetail(sidebar: Boolean): Boolean =
-        isWide && width >= (if (sidebar) SIDEBAR + DIVIDER else 0f) + LIST + DIVIDER + DETAIL
+    /**
+     * How wide a list is with the details of what is chosen in it beside it and [sidebar] before it:
+     * as designed, or less for the details to have what they need; null where there is not room for both.
+     */
+    fun listBesideDetail(sidebar: SidebarSize): Float? {
+        val before = if (sidebar == SidebarSize.HIDDEN) 0f else sidebar.width + DIVIDER
+        val room = width - before - DIVIDER - DETAIL
+        return if (isWide && room >= LIST_LEAST) minOf(room, LIST) else null
+    }
 
     companion object {
-        /** A menu of pages, not the host list it once was. */
+        /** A menu of pages, not the host list it once was; and that menu's icons alone. */
         const val SIDEBAR = 220f
+        const val RAIL = 64f
         const val TERMINAL = 400f
         const val FILES = 320f
 
         /** AI 助手 beside a terminal: wider than the files, as the desktop's. */
         const val ASSISTANT = 360f
 
-        /** A list with details beside it, and the least those take. */
+        /** A list with details beside it, the least it makes do with for them, and the least those take. */
         const val LIST = 380f
+        const val LIST_LEAST = 320f
         const val DETAIL = 400f
         const val DIVIDER = 1f
 
@@ -55,4 +70,11 @@ data class AppLayout(val width: Float, val height: Float) {
         /** Before the window is measured: the phone's. */
         val COMPACT = AppLayout(0f, 0f)
     }
+}
+
+/** How much of a wide window's sidebar shows: with the pages' names, their icons alone, or nothing. */
+enum class SidebarSize(val width: Float) {
+    FULL(AppLayout.SIDEBAR),
+    RAIL(AppLayout.RAIL),
+    HIDDEN(0f),
 }

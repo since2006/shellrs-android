@@ -105,7 +105,6 @@ import com.shellrs.android.app.Footer
 import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
-import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.HostRow
@@ -177,7 +176,6 @@ private fun StatusList(model: AppModel) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_status)) },
-                navigationIcon = { SidebarButton(model) },
                 actions = {
                     if (status.candidates.isNotEmpty()) {
                         IconButton(onClick = { choosing = true }) {

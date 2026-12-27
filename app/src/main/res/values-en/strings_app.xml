@@ -25,8 +25,12 @@
     <string name="tab_terminals">Terminals</string>
     <string name="tab_credentials">Credentials</string>
     <string name="tab_settings">Settings</string>
-    <string name="sidebar_hide">Hide Sidebar</string>
-    <string name="sidebar_show">Show Sidebar</string>
+    <string name="sidebar_collapse">Collapse sidebar</string>
+    <string name="sidebar_expand">Expand sidebar</string>
+    <plurals name="tab_terminals_open">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
     <string name="settings_terminal">Terminal</string>
     <string name="settings_credentials_note">A user name with a password or a private key, which several hosts can share.</string>
     <string name="settings_font_size">Font size</string>

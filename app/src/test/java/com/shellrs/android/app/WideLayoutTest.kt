@@ -50,17 +50,33 @@ class WideLayoutTest {
         assertFalse("half a tablet", AppLayout(600f, 960f).isWide)
         assertTrue("a tablet", AppLayout(800f, 1280f).isWide)
         assertTrue("a foldable open", AppLayout(841f, 701f).isWide)
-        assertFalse(AppLayout(800f, 1280f).fitsThreeColumns)
         assertTrue(AppLayout(800f, 1280f).fitsFilesBesideTerminal)
-        assertTrue(AppLayout(1280f, 800f).fitsThreeColumns)
+    }
+
+    /** In full, its icons alone, or nothing: what a terminal and the tool beside it leave of what was asked for. */
+    @Test
+    fun theSidebarMakesRoomInSteps() {
+        val upright = AppLayout(834f, 1194f)
+        assertEquals(SidebarSize.FULL, upright.sidebar(full = true, pane = null))
+        assertEquals(SidebarSize.RAIL, upright.sidebar(full = false, pane = null))
+        assertEquals(SidebarSize.RAIL, upright.sidebar(full = true, pane = AppLayout.FILES))
+        assertEquals(SidebarSize.RAIL, upright.sidebar(full = true, pane = AppLayout.ASSISTANT))
+        // 400 + 320 + 220 and a line between each two.
+        assertEquals(SidebarSize.RAIL, AppLayout(941f, 800f).sidebar(full = true, pane = AppLayout.FILES))
+        assertEquals(SidebarSize.FULL, AppLayout(942f, 800f).sidebar(full = true, pane = AppLayout.FILES))
+        assertEquals(SidebarSize.RAIL, AppLayout(942f, 800f).sidebar(full = false, pane = AppLayout.FILES))
+        assertEquals(SidebarSize.HIDDEN, AppLayout(785f, 800f).sidebar(full = true, pane = AppLayout.FILES))
+        assertEquals(SidebarSize.RAIL, AppLayout(786f, 800f).sidebar(full = true, pane = AppLayout.FILES))
+        assertEquals("a phone", SidebarSize.HIDDEN, AppLayout(411f, 891f).sidebar(full = true, pane = null))
     }
 
     @Test
     fun detailsStandBesideAListWhereThereIsRoom() {
-        assertTrue("a tablet on its side", AppLayout(1280f, 800f).fitsDetail(sidebar = true))
-        assertFalse("one upright, its sidebar in the way", AppLayout(800f, 1280f).fitsDetail(sidebar = true))
-        assertTrue("and put away", AppLayout(800f, 1280f).fitsDetail(sidebar = false))
-        assertFalse("a phone", AppLayout(411f, 891f).fitsDetail(sidebar = false))
+        assertEquals("a tablet on its side", 380f, AppLayout(1280f, 800f).listBesideDetail(SidebarSize.FULL)!!, 0f)
+        assertNull("one upright, its sidebar in the way", AppLayout(800f, 1280f).listBesideDetail(SidebarSize.FULL))
+        assertEquals("and that as icons, the list a little narrower", 334f, AppLayout(800f, 1280f).listBesideDetail(SidebarSize.RAIL)!!, 0f)
+        assertNull(AppLayout(785f, 1280f).listBesideDetail(SidebarSize.RAIL))
+        assertNull("a phone", AppLayout(411f, 891f).listBesideDetail(SidebarSize.HIDDEN))
     }
 
     @Test
@@ -148,6 +164,27 @@ class WideLayoutTest {
         model.updateLayout(AppLayout.COMPACT)
         model.updateLayout(WIDE)
         assertEquals(AppTab.STATUS, model.tab)
+    }
+
+    /** The tabs are under a narrow window's pages, not under what opens over them; tapped again, one goes to its top. */
+    @Test
+    fun theTabsAreUnderThePagesThemselves() = TestMain.run {
+        assertTrue(model.tabsShown)
+        val before = model.tabAgain
+        model.choose(AppTab.SETTINGS)
+        assertEquals(before, model.tabAgain)
+        model.choose(AppTab.SETTINGS)
+        assertEquals(before + 1, model.tabAgain)
+        model.showingSync = true
+        assertFalse(model.tabsShown)
+        model.choose(AppTab.HOSTS)
+        assertTrue(model.tabsShown)
+        model.statusHost = "gone"
+        model.choose(AppTab.STATUS)
+        assertFalse(model.tabsShown)
+        model.statusHost = null
+        model.updateLayout(WIDE)
+        assertFalse(model.tabsShown)
     }
 
     @Test
@@ -240,18 +277,16 @@ class WideLayoutTest {
 
     @Test
     fun foldingKeepsTheTerminalAndItsFiles() = TestMain.run {
-        // Too narrow for the sidebar, a terminal and its files together.
+        // Too narrow for the sidebar in full, a terminal and its files together.
         val folded = AppLayout(900f, 700f)
         model.updateLayout(folded)
         val session = open("a")[0]
         val surface = session.surface
         val files = session.openFiles(model.folders)
         model.showsFiles = true
-        assertTrue(model.sidebarShown)
-        assertFalse(model.sidebarVisible)
-        // Made room for the files: put away by the window, not by the user.
-        model.setSidebarVisible(false)
-        assertTrue(model.sidebarShown)
+        // Made room for the files: by the window, not by the user.
+        assertTrue(model.sidebarFull)
+        assertEquals(SidebarSize.RAIL, model.sidebar)
 
         repeat(5) {
             model.updateLayout(AppLayout.COMPACT)
@@ -264,12 +299,18 @@ class WideLayoutTest {
         assertSame(files, session.openFiles(model.folders))
 
         model.showsFiles = false
-        assertTrue(model.sidebarVisible)
-        // Shown again with the files beside the terminal and no room for all three: the files go.
+        assertEquals(SidebarSize.FULL, model.sidebar)
+        // Opened in full with the files beside the terminal and no room for all three: the files go.
         model.showsFiles = true
-        model.setSidebarVisible(true)
+        model.expandSidebar(true)
         assertFalse(model.showsFiles)
-        assertTrue(model.sidebarVisible)
+        assertEquals(SidebarSize.FULL, model.sidebar)
+        // As icons, there is.
+        model.expandSidebar(false)
+        model.showsFiles = true
+        assertEquals(SidebarSize.RAIL, model.sidebar)
+        model.showsFiles = false
+        assertEquals(SidebarSize.RAIL, model.sidebar)
 
         model.updateLayout(AppLayout.COMPACT)
         model.hideTerminal()
@@ -321,9 +362,8 @@ class WideLayoutTest {
         assertFalse(between.fitsBesideTerminal(AppLayout.ASSISTANT))
         assertTrue(AppLayout(800f, 1280f).fitsBesideTerminal(AppLayout.ASSISTANT))
         // The sidebar and both beside it: 220 + 400 + 360 + 2.
-        assertTrue(AppLayout(960f, 800f).fitsThreeColumns)
-        assertFalse(AppLayout(960f, 800f).fitsThreeColumns(AppLayout.ASSISTANT))
-        assertTrue(WIDE.fitsThreeColumns(AppLayout.ASSISTANT))
+        assertEquals(SidebarSize.RAIL, AppLayout(960f, 800f).sidebar(full = true, pane = AppLayout.ASSISTANT))
+        assertEquals(SidebarSize.FULL, WIDE.sidebar(full = true, pane = AppLayout.ASSISTANT))
     }
 
     @Test
@@ -333,9 +373,9 @@ class WideLayoutTest {
         val session = open("a")[0]
         val chat = session.openAssistant(model.assistant) { null }
         model.showsAssistant = true
-        // Beside the terminal, the sidebar put away for it.
+        // Beside the terminal, the sidebar's names put away for it.
         assertFalse(model.sideToolCoversTerminal)
-        assertFalse(model.sidebarVisible)
+        assertEquals(SidebarSize.RAIL, model.sidebar)
         repeat(5) {
             model.updateLayout(AppLayout.COMPACT)
             assertTrue(model.showsAssistant)
@@ -410,7 +450,7 @@ class WideLayoutTest {
         // Beside it, it takes room the sidebar wanted where there is not enough for three.
         val folded = AppLayout(900f, 700f)
         model.updateLayout(folded)
-        assertFalse(model.sidebarVisible)
+        assertEquals(SidebarSize.RAIL, model.sidebar)
 
         // Room beside the terminal for the files, not for AI 助手 (400 + 360 + 1).
         model.updateLayout(AppLayout(740f, 900f))
@@ -426,7 +466,7 @@ class WideLayoutTest {
         assertTrue(model.sideToolDocked)
         assertFalse(model.sideToolBeside)
         assertFalse(model.sideToolCoversTerminal)
-        assertTrue(model.sidebarVisible)
+        assertEquals(SidebarSize.FULL, model.sidebar)
         model.sideTool = SideTool.TMUX
         assertTrue(model.sideToolDocked)
         for (tool in SideTool.entries - setOf(SideTool.SNIPPETS, SideTool.HISTORY, SideTool.TMUX, SideTool.ASSISTANT)) {

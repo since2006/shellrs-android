@@ -47,7 +47,6 @@ import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
-import com.shellrs.android.app.SidebarButton
 import com.shellrs.android.app.warningColor
 import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.title
@@ -58,7 +57,7 @@ import com.shellrs.core.HostOs
 @Composable
 fun SessionsScreen(model: AppModel) {
     LoadsAd(model.ads, AdPlacement.SESSIONS)
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) }, navigationIcon = { SidebarButton(model) }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_terminals)) }) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             if (model.sessions.isEmpty()) {
                 // The ad under what the page says, as on iOS.

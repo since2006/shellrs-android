@@ -2,6 +2,7 @@ package com.shellrs.android.app
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -144,6 +145,27 @@ class AppModel(
     /** 状态 first, once it has hosts to show; the hosts until then. */
     var tab by mutableStateOf(if (status.shownHosts.isNotEmpty()) AppTab.STATUS else AppTab.HOSTS)
 
+    /** Goes up as the tab shown is tapped again, which takes its page back to the top. */
+    var tabAgain by mutableIntStateOf(0)
+        private set
+
+    /** A tab or a page of the sidebar tapped. */
+    fun choose(tab: AppTab) {
+        if (tab == this.tab) {
+            tabAgain++
+        } else {
+            this.tab = tab
+        }
+    }
+
+    /** Whether a narrow window shows its tabs: under each page, not under one that is over another. */
+    val tabsShown: Boolean
+        get() = !isWide && when (tab) {
+            AppTab.STATUS -> statusHost == null
+            AppTab.SETTINGS -> !showingSync && !showingCredentials && !showingAssistant && !showingSideTools
+            else -> true
+        }
+
     /** The host whose details 状态 shows over its list, by its public id. */
     var statusHost by mutableStateOf<String?>(null)
 
@@ -211,8 +233,8 @@ class AppModel(
     val isWide: Boolean
         get() = layout.isWide
 
-    /** Whether a wide window shows its sidebar, as asked; hidden, the page has the width. */
-    var sidebarShown by mutableStateOf(true)
+    /** Whether a wide window's sidebar has the pages' names, as the user has it, or their icons alone. */
+    var sidebarFull by mutableStateOf(true)
         private set
 
     /**
@@ -350,17 +372,13 @@ class AppModel(
     private val toolInSight: SideTool?
         get() = sideTool?.takeIf { terminalShown }
 
-    /** The tool in sight that takes room beside the terminal: one docked under it takes none. */
-    private val toolBeside: SideTool?
-        get() = toolInSight?.takeIf { !sideToolDocked }
+    /** What of the sidebar is in sight: less than asked for where the tool beside the terminal needs the room. */
+    val sidebar: SidebarSize
+        get() = layout.sidebar(sidebarFull, toolInSight?.takeIf { sideToolBeside }?.width)
 
-    /** Whether the sidebar is in sight: put away for the tool beside the terminal where there is no room for both. */
-    val sidebarVisible: Boolean
-        get() = layout.showsSidebar(sidebarShown, toolBeside?.width)
-
-    /** Whether a list's page has room for the details of what is chosen beside it; in the list's place else. */
-    val detailBeside: Boolean
-        get() = layout.fitsDetail(sidebarVisible)
+    /** How wide a list is with the details of what is chosen beside it; null where those take the list's place. */
+    val listBesideDetail: Float?
+        get() = layout.listBesideDetail(sidebar)
 
     /** Whether a wide window has room for a tool beside the terminal: its bar has 侧栏 then, else a phone's 工具 menu. */
     val sideToolsFitBeside: Boolean
@@ -382,17 +400,12 @@ class AppModel(
     val filesCoverTerminal: Boolean
         get() = showsFiles && sideToolCoversTerminal
 
-    /** The sidebar, shown or put away. Shown where there is no room for it beside the tool shown, the tool goes. */
-    fun setSidebarVisible(visible: Boolean) {
-        // Making room for the tool is for now, not a change of mind.
-        val beside = toolBeside
-        if (beside != null && !layout.fitsThreeColumns(beside.width)) {
-            if (!visible) {
-                return
-            }
+    /** The sidebar in full, or its icons alone. In full where the tool shown leaves no room for that, the tool goes. */
+    fun expandSidebar(full: Boolean) {
+        sidebarFull = full
+        if (full && sidebar != SidebarSize.FULL) {
             sideTool = null
         }
-        sidebarShown = visible
     }
 
     /** The files beside the terminal shown on a wide window. */

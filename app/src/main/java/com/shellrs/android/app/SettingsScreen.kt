@@ -94,7 +94,7 @@ fun SettingsScreen(model: AppModel) {
         return
     }
     val context = LocalContext.current
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }, navigationIcon = { SidebarButton(model) }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()

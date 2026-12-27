@@ -6,42 +6,39 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.shellrs.android.R
 import com.shellrs.android.credentials.CredentialListScreen
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.attention
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.DialogAnswer
+import com.shellrs.android.design.QuestionDialog
+import com.shellrs.android.design.Theme
 import com.shellrs.android.hosts.HostListScreen
 import com.shellrs.android.status.StatusScreen
 import com.shellrs.android.terminal.OpenTerminalDialog
@@ -68,22 +65,21 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
         val wide = model.isWide
         Scaffold(
             bottomBar = {
-                if (!wide) {
-                    NavigationBar {
-                        TabItem(model, AppTab.STATUS, R.string.tab_status, Icons.Outlined.Speed)
-                        TabItem(model, AppTab.HOSTS, R.string.tab_hosts, Icons.Outlined.Dns)
-                        TabItem(model, AppTab.TERMINALS, R.string.tab_terminals, Icons.Outlined.Terminal, model.sessions.size)
-                        TabItem(model, AppTab.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, alert = model.settingsAttention)
-                    }
+                if (model.tabsShown) {
+                    TabBar(model)
                 }
             },
+            containerColor = Theme.colors.bg,
+            // Each page keeps clear of the system's bars by itself, its background under them.
+            contentWindowInsets = WindowInsets(0),
         ) { padding ->
             Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
-                if (wide && model.sidebarVisible) {
+                if (wide && model.sidebar != SidebarSize.HIDDEN) {
                     Sidebar(model)
-                    VerticalDivider()
+                    Box(Modifier.width(AppLayout.DIVIDER.dp).fillMaxHeight().background(Theme.colors.line))
                 }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
+                val sides = if (wide && model.sidebar != SidebarSize.HIDDEN) WindowInsetsSides.End else WindowInsetsSides.Horizontal
+                Box(Modifier.weight(1f).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
                     // Each page keeps what it showed while another is in front, as iOS's tabs do.
                     tabs.SaveableStateProvider(model.tab) {
                         when (model.tab) {
@@ -135,35 +131,6 @@ private fun BarIcons(dark: Boolean) {
     }
 }
 
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.TabItem(
-    model: AppModel,
-    tab: AppTab,
-    label: Int,
-    icon: ImageVector,
-    badge: Int = 0,
-    /** Something there waits for the user: a dot rather than a count. */
-    alert: Boolean = false,
-) {
-    NavigationBarItem(
-        selected = model.tab == tab,
-        onClick = { model.tab = tab },
-        label = { Text(stringResource(label)) },
-        icon = {
-            BadgedBox(
-                badge = {
-                    when {
-                        badge > 0 -> Badge { Text("$badge") }
-                        alert -> Badge()
-                    }
-                },
-            ) {
-                Icon(icon, contentDescription = null)
-            }
-        },
-    )
-}
-
 /**
  * What sync waits for the user to settle, told once it is found, unless the sync page or a
  * terminal is in front: 处理… opens the page on it.
@@ -175,19 +142,18 @@ private fun SyncNotice(model: AppModel) {
     if (notice == null || sync.pageShown || model.terminalShown) {
         return
     }
-    AlertDialog(
-        onDismissRequest = { sync.notice = null },
-        title = { Text(stringResource(R.string.sync_notice_title)) },
-        text = { Text(Describe.attention(notice)) },
-        confirmButton = {
-            TextButton(onClick = {
-                sync.notice = null
+    val later = { sync.notice = null }
+    QuestionDialog(
+        stringResource(R.string.sync_notice_title),
+        Describe.attention(notice),
+        listOf(
+            DialogAnswer(stringResource(R.string.sync_notice_later), ButtonKind.SECONDARY, later),
+            DialogAnswer(stringResource(R.string.sync_notice_review), ButtonKind.PRIMARY) {
+                later()
                 model.reviewSync()
-            }) { Text(stringResource(R.string.sync_notice_review)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { sync.notice = null }) { Text(stringResource(R.string.sync_notice_later)) }
-        },
+            },
+        ),
+        later,
     )
 }
 

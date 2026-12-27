@@ -85,19 +85,10 @@ fun ActionButton(
     }
 }
 
-/** A button that is an icon alone: [label] says what it does to TalkBack, and to a finger held on it. */
+/** Says what an icon alone in [content] is, to a finger held on it or a mouse over it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IconAction(
-    icon: Lucide,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** What it controls is showing. */
-    on: Boolean = false,
-    enabled: Boolean = true,
-    size: Dp = Dimens.iconLg,
-) {
+fun Tooltip(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = Theme.colors
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
@@ -110,7 +101,24 @@ fun IconAction(
         },
         state = rememberTooltipState(),
         modifier = modifier,
-    ) {
+        content = content,
+    )
+}
+
+/** A button that is an icon alone: [label] says what it does to TalkBack, and to a finger held on it. */
+@Composable
+fun IconAction(
+    icon: Lucide,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** What it controls is showing. */
+    on: Boolean = false,
+    enabled: Boolean = true,
+    size: Dp = Dimens.iconLg,
+) {
+    val colors = Theme.colors
+    Tooltip(label, modifier) {
         Box(
             Modifier
                 .alpha(if (enabled) 1f else Opacity.disabled)
