@@ -1,46 +1,18 @@
 package com.shellrs.android.snippets
 
-import android.widget.Toast
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,32 +20,52 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ChoiceField
-import com.shellrs.android.app.ConfirmDialog
-import com.shellrs.android.app.EmptyState
-import com.shellrs.android.design.FieldKind
 import com.shellrs.android.app.FormDialog
 import com.shellrs.android.app.FormNote
 import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.LabeledField
-import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
+import com.shellrs.android.app.SwipeRow
+import com.shellrs.android.app.Words
 import com.shellrs.android.app.copyText
 import com.shellrs.android.describe.Describe
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.FieldKind
+import com.shellrs.android.design.FoldLine
+import com.shellrs.android.design.IconMenu
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.MenuAction
+import com.shellrs.android.design.MenuActions
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.Radius
+import com.shellrs.android.design.RowAction
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Toasts
+import com.shellrs.android.design.Weight
+import com.shellrs.android.design.folds
+import com.shellrs.android.design.inTree
+import com.shellrs.android.design.pressable
 import com.shellrs.android.history.HistoryModel
 import com.shellrs.android.terminal.TerminalSession
+import com.shellrs.android.tools.Asked
+import com.shellrs.android.tools.NothingFound
+import com.shellrs.android.tools.SearchAction
 import com.shellrs.android.tools.ToolBar
+import com.shellrs.android.tools.ToolList
+import com.shellrs.android.tools.ToolPrompts
+import com.shellrs.android.tools.ToolRow
+import com.shellrs.android.tools.ToolSearch
 import com.shellrs.core.Snippet
 import com.shellrs.core.SnippetCategory
 import com.shellrs.core.SnippetCategoryDraft
@@ -82,8 +74,8 @@ import com.shellrs.core.SnippetDraft
 /**
  * 命令片段 beside a terminal, under it or over it, as the desktop's right sidebar has them: the
  * categories and the snippets in them, a tap typing one into [session] (and running it, for one
- * that runs on a tap), a long press for the rest. They are every host's, so editing one here
- * edits it everywhere sync goes.
+ * that runs on a tap), a hold for the rest. They are every host's, so editing one here edits it
+ * everywhere sync goes.
  */
 @Composable
 fun SnippetsPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit) {
@@ -93,77 +85,95 @@ fun SnippetsPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit)
     var query by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<SnippetSubject?>(null) }
     var editingCategory by remember { mutableStateOf<CategorySubject?>(null) }
-    var deleting by remember { mutableStateOf<Snippet?>(null) }
-    var deletingCategory by remember { mutableStateOf<SnippetCategory?>(null) }
+    var asked by remember { mutableStateOf<Asked?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
+    // Why the terminal would not take a command.
+    var refused by remember { mutableStateOf<String?>(null) }
 
     fun enter(snippet: Snippet, run: Boolean) {
-        val problem = session.enterCommand(snippet.command, run)
-        if (problem != null) {
-            Toast.makeText(context, problem, Toast.LENGTH_SHORT).show()
-        } else if (!run) {
+        refused = session.enterCommand(snippet.command, run)
+        if (refused == null && !run) {
             onTyped()
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_snippets)) {
-            IconButton(onClick = {
-                searching = !searching
-                if (!searching) query = ""
-            }) {
-                Icon(if (searching) Icons.Default.Close else Icons.Default.Search, contentDescription = stringResource(R.string.tools_search))
-            }
-            AddMenu(
-                onSnippet = { editing = SnippetSubject.New(null) },
-                onCategory = { editingCategory = CategorySubject.New(null) },
-            )
+    fun attempt(change: () -> Unit) {
+        try {
+            change()
+        } catch (e: Exception) {
+            problem = Describe.store(e)
         }
-        if (searching) {
-            SearchField(query, stringResource(R.string.snippets_search)) { query = it }
-        }
-        val rows = snippets.rows(query)
-        when {
-            snippets.snippets.isEmpty() && snippets.categories.isEmpty() -> EmptyState(
-                Icons.Outlined.Code,
-                stringResource(R.string.snippets_empty),
-                body = stringResource(R.string.snippets_empty_description),
-                action = {
-                    Button(onClick = { editing = SnippetSubject.New(null) }) {
-                        Text(stringResource(R.string.snippets_new_snippet))
+    }
+
+    fun delete(snippet: Snippet) {
+        asked = Asked(
+            Words.get(R.string.delete_named, snippet.name),
+            Words.get(R.string.snippets_delete_snippet_message),
+            Words.get(R.string.delete),
+            danger = true,
+        ) { attempt { snippets.delete(snippet) } }
+    }
+
+    fun delete(category: SnippetCategory) {
+        val count = snippets.snippetsIn(category)
+        asked = Asked(
+            Words.get(R.string.delete_named, category.name),
+            if (count > 0) Words.count(R.plurals.snippets_delete_category_message, count) else Words.get(R.string.snippets_delete_empty_category_message),
+            Words.get(R.string.delete),
+            danger = true,
+        ) { attempt { snippets.deleteCategory(category) } }
+    }
+
+    Toasts(refused, { refused = null }, NoticeKind.WARN) {
+        Column(Modifier.fillMaxSize()) {
+            ToolBar(stringResource(R.string.tool_snippets)) {
+                SearchAction(searching, { searching = it }) { query = it }
+                IconMenu(Lucide.PLUS, stringResource(R.string.snippets_new)) { dismiss ->
+                    MenuAction(stringResource(R.string.snippets_new_snippet), Lucide.CODE_XML) {
+                        dismiss()
+                        editing = SnippetSubject.New(null)
                     }
-                },
-            )
-            rows.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
-                Text(stringResource(R.string.snippets_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MenuAction(stringResource(R.string.snippets_new_category), Lucide.FOLDER_PLUS) {
+                        dismiss()
+                        editingCategory = CategorySubject.New(null)
+                    }
+                }
             }
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(rows, key = { row ->
-                    when (row) {
-                        is SnippetsModel.Row.Category -> "c${row.category.id}"
-                        is SnippetsModel.Row.Item -> "s${row.snippet.id}"
-                    }
-                }) { row ->
-                    when (row) {
-                        is SnippetsModel.Row.Category -> CategoryRow(
-                            row,
-                            onTap = { snippets.toggleFolded(row.category.id) },
-                            onNewSnippet = { editing = SnippetSubject.New(row.category.id) },
-                            onNewSubcategory = { editingCategory = CategorySubject.New(row.category.id) },
-                            onRename = { editingCategory = CategorySubject.Edit(row.category) },
-                            onDelete = { deletingCategory = row.category },
-                        )
-                        is SnippetsModel.Row.Item -> SnippetRow(
-                            row,
-                            onTap = { enter(row.snippet, run = row.snippet.runOnClick) },
-                            onInsert = { enter(row.snippet, run = false) },
-                            onRun = { enter(row.snippet, run = true) },
-                            onCopy = {
-                                copyText(context, row.snippet.command)
-                            },
-                            onEdit = { editing = SnippetSubject.Edit(row.snippet) },
-                            onDelete = { deleting = row.snippet },
-                        )
+            if (searching) {
+                ToolSearch(query, stringResource(R.string.snippets_search)) { query = it }
+            }
+            val rows = snippets.rows(query)
+            when {
+                snippets.snippets.isEmpty() && snippets.categories.isEmpty() -> EmptyPage(
+                    stringResource(R.string.snippets_empty),
+                    icon = Lucide.CODE_XML,
+                    text = stringResource(R.string.snippets_empty_description),
+                ) { ActionButton(stringResource(R.string.snippets_new_snippet), { editing = SnippetSubject.New(null) }) }
+                rows.isEmpty() -> NothingFound(query) { query = "" }
+                else -> ToolList(sides = 0.dp) {
+                    items(rows, key = { row ->
+                        when (row) {
+                            is SnippetsModel.Row.Category -> "c${row.category.id}"
+                            is SnippetsModel.Row.Item -> "s${row.snippet.id}"
+                        }
+                    }) { row ->
+                        when (row) {
+                            is SnippetsModel.Row.Category -> CategoryRow(
+                                row,
+                                onFold = { snippets.toggleFolded(row.category.id) },
+                                onNewSnippet = { editing = SnippetSubject.New(row.category.id) },
+                                onNewSubcategory = { editingCategory = CategorySubject.New(row.category.id) },
+                                onRename = { editingCategory = CategorySubject.Edit(row.category) },
+                                onDelete = { delete(row.category) },
+                            )
+                            is SnippetsModel.Row.Item -> SnippetRow(
+                                row,
+                                onEnter = { enter(row.snippet, it) },
+                                onCopy = { copyText(context, row.snippet.command) },
+                                onEdit = { editing = SnippetSubject.Edit(row.snippet) },
+                                onDelete = { delete(row.snippet) },
+                            )
+                        }
                     }
                 }
             }
@@ -172,207 +182,71 @@ fun SnippetsPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit)
 
     editing?.let { subject -> SnippetEditor(model, subject) { editing = null } }
     editingCategory?.let { subject -> CategoryEditor(model, subject) { editingCategory = null } }
-    deleting?.let { snippet ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_named, snippet.name),
-            message = stringResource(R.string.snippets_delete_snippet_message),
-            confirm = stringResource(R.string.delete),
-            onConfirm = {
-                try {
-                    snippets.delete(snippet)
-                } catch (e: Exception) {
-                    problem = Describe.store(e)
-                }
-            },
-            onDismiss = { deleting = null },
-        )
-    }
-    deletingCategory?.let { category ->
-        val count = remember(category) { snippets.snippetsIn(category) }
-        ConfirmDialog(
-            title = stringResource(R.string.delete_named, category.name),
-            message = if (count > 0) {
-                pluralStringResource(R.plurals.snippets_delete_category_message, count, count)
-            } else {
-                stringResource(R.string.snippets_delete_empty_category_message)
-            },
-            confirm = stringResource(R.string.delete),
-            onConfirm = {
-                try {
-                    snippets.deleteCategory(category)
-                } catch (e: Exception) {
-                    problem = Describe.store(e)
-                }
-            },
-            onDismiss = { deletingCategory = null },
-        )
-    }
-    ProblemDialog(problem) { problem = null }
+    ToolPrompts(asked, { asked = it }, problem) { problem = null }
 }
 
-/** The search box under a tool's bar, focused when it opens. */
-@Composable
-fun SearchField(query: String, placeholder: String, onQuery: (String) -> Unit) {
-    val focus = remember { FocusRequester() }
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQuery,
-        placeholder = { Text(placeholder) },
-        singleLine = true,
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .focusRequester(focus),
-    )
-    LaunchedEffect(Unit) { focus.requestFocus() }
-}
-
-/** The bar's 新建: a snippet or a category. */
-@Composable
-private fun AddMenu(onSnippet: () -> Unit, onCategory: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.snippets_new_snippet))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MenuItem(R.string.snippets_new_snippet, Icons.Default.Add) {
-                open = false
-                onSnippet()
-            }
-            MenuItem(R.string.snippets_new_category, Icons.Default.CreateNewFolder) {
-                open = false
-                onCategory()
-            }
-        }
-    }
-}
-
-/** A category's heading: a tap folds it, a long press for what to do with it. */
-@OptIn(ExperimentalFoundationApi::class)
+/** A category's heading: a tap folds it, a hold for what to do with it. */
 @Composable
 private fun CategoryRow(
     row: SnippetsModel.Row.Category,
-    onTap: () -> Unit,
+    onFold: () -> Unit,
     onNewSnippet: () -> Unit,
     onNewSubcategory: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    HoldBox {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = onTap, onLongClick = { menu = true })
-                .padding(start = (8 + 16 * row.depth).dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                if (row.folded) Icons.Default.ChevronRight else Icons.Default.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                row.category.name,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text("${row.count}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            MenuItem(R.string.snippets_new_snippet, Icons.Default.Add) {
-                menu = false
-                onNewSnippet()
-            }
-            MenuItem(R.string.snippets_new_subcategory, Icons.Default.CreateNewFolder) {
-                menu = false
-                onNewSubcategory()
-            }
-            MenuItem(R.string.snippets_rename_category, Icons.Default.DriveFileRenameOutline) {
-                menu = false
-                onRename()
-            }
-            MenuItem(R.string.snippets_delete_category, Icons.Default.Delete, destructive = true) {
-                menu = false
-                onDelete()
+    Box(Modifier.inTree(row.depth)) {
+        SwipeRow(onDelete, onStart = onRename, modifier = Modifier.clip(RoundedCornerShape(Radius.md))) {
+            HoldBox {
+                FoldLine(
+                    row.category.name,
+                    row.count,
+                    open = !row.folded,
+                    Modifier
+                        .folds(!row.folded, onFold)
+                        .pressable(resting = if (menu) Theme.colors.selected else Color.Unspecified, onHold = { menu = true }, onClick = onFold),
+                )
+                HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    MenuActions(
+                        listOf(
+                            RowAction(stringResource(R.string.snippets_new_snippet), Lucide.CODE_XML, run = onNewSnippet),
+                            RowAction(stringResource(R.string.snippets_new_subcategory), Lucide.FOLDER_PLUS, run = onNewSubcategory),
+                            RowAction(stringResource(R.string.snippets_rename_category), Lucide.PENCIL, run = onRename),
+                            RowAction(stringResource(R.string.snippets_delete_category), Lucide.TRASH, danger = true, run = onDelete),
+                        ),
+                    ) { menu = false }
+                }
             }
         }
     }
 }
 
-/**
- * A snippet: its name over its command on one line, as a phone has no pointer to hover it. A tap
- * types it in (or runs it), a long press for the rest.
- */
-@OptIn(ExperimentalFoundationApi::class)
+/** A snippet: its name over its command on one line. [onEnter] types it into the terminal, running it when told to. */
 @Composable
-private fun SnippetRow(
-    row: SnippetsModel.Row.Item,
-    onTap: () -> Unit,
-    onInsert: () -> Unit,
-    onRun: () -> Unit,
-    onCopy: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    var menu by remember { mutableStateOf(false) }
+private fun SnippetRow(row: SnippetsModel.Row.Item, onEnter: (Boolean) -> Unit, onCopy: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val snippet = row.snippet
-    HoldBox {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = onTap, onLongClick = { menu = true })
-                .padding(start = (16 + 16 * row.depth).dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(snippet.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    HistoryModel.oneLine(snippet.command),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (snippet.runOnClick) {
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = stringResource(R.string.snippets_runs_on_click),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            MenuItem(R.string.tools_insert, Icons.AutoMirrored.Filled.KeyboardReturn) {
-                menu = false
-                onInsert()
-            }
-            MenuItem(R.string.tools_run, Icons.Default.PlayArrow) {
-                menu = false
-                onRun()
-            }
-            MenuItem(R.string.snippets_copy, Icons.Default.ContentCopy) {
-                menu = false
-                onCopy()
-            }
-            MenuItem(R.string.edit, Icons.Default.Edit) {
-                menu = false
-                onEdit()
-            }
-            MenuItem(R.string.delete, Icons.Default.Delete, destructive = true) {
-                menu = false
-                onDelete()
-            }
+    Box(Modifier.inTree(row.depth)) {
+        SwipeRow(onDelete, onStart = onEdit, modifier = Modifier.clip(RoundedCornerShape(Radius.md))) {
+            ToolRow(
+                snippet.name,
+                onClick = { onEnter(snippet.runOnClick) },
+                details = HistoryModel.oneLine(snippet.command),
+                mono = true,
+                more = false,
+                actions = listOf(
+                    RowAction(stringResource(R.string.tools_insert), Lucide.SQUARE_TERMINAL) { onEnter(false) },
+                    RowAction(stringResource(R.string.tools_run), Lucide.PLAY) { onEnter(true) },
+                    RowAction(stringResource(R.string.snippets_copy), Lucide.COPY, run = onCopy),
+                    RowAction(stringResource(R.string.edit), Lucide.PENCIL, run = onEdit),
+                    RowAction(stringResource(R.string.delete), Lucide.TRASH, danger = true, run = onDelete),
+                ),
+                tail = if (snippet.runOnClick) {
+                    { LucideIcon(Lucide.PLAY, stringResource(R.string.snippets_runs_on_click), size = 16.dp, tint = Theme.colors.accent, weight = Weight.STRONG) }
+                } else {
+                    null
+                },
+            )
         }
     }
 }

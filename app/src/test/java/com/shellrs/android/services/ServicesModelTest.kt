@@ -31,7 +31,7 @@ class ServicesModelTest {
         val model = ServicesModel(host::exec, this)
         model.read()
         waitUntil("read") { !model.reading }
-        assertEquals("systemd 249 · 降级运行", model.summary)
+        assertEquals("降级运行 · 1 个失败", model.summary)
         assertTrue(model.degraded)
         assertEquals(listOf(true to listOf("web.service"), false to listOf("cron.service", "ssh.service")), names(model))
         assertEquals(listOf(3, 1, 1, 1), ServiceFilter.entries.map(model::count))

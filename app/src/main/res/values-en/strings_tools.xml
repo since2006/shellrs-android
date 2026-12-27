@@ -9,6 +9,12 @@
     <string name="tools_run">Run</string>
     <string name="tools_insert">Insert into terminal</string>
     <string name="tools_search">Search</string>
+    <string name="tools_close_search">Close search</string>
+    <string name="tools_not_found">No results for “%1$s”</string>
+    <string name="tools_unread">Couldn’t load</string>
+    <string name="tools_retry">Retry</string>
+    <string name="tools_all_log">View all logs</string>
+    <string name="tools_only_linux">Only Linux hosts are supported.</string>
     <string name="tools_copied">Copied</string>
 
     <string name="side_tools_title">Sidebar tools</string>
@@ -21,6 +27,7 @@
     <string name="side_tools_assistant">Talk with a model that can read the terminal and run commands on this host.</string>
 
     <string name="snippets_search">Search names and commands</string>
+    <string name="snippets_new">New</string>
     <string name="snippets_new_snippet">New snippet</string>
     <string name="snippets_new_category">New category</string>
     <string name="snippets_new_subcategory">New subcategory</string>
@@ -28,7 +35,6 @@
     <string name="snippets_delete_category">Delete category</string>
     <string name="snippets_empty">No snippets yet</string>
     <string name="snippets_empty_description">Save the commands you use often as snippets, then type one into the terminal with a tap. With sync on, your computer’s snippets show up here too.</string>
-    <string name="snippets_no_match">No matching snippets</string>
     <string name="snippets_runs_on_click">Runs on tap</string>
     <string name="snippets_copy">Copy command</string>
     <string name="snippets_new_title">New snippet</string>
@@ -59,11 +65,10 @@
     <string name="history_note_bash">Commands run in this terminal show up here once bash exits.</string>
     <string name="history_note_zsh">Commands run in this terminal show up here once zsh exits, or on refresh with SHARE_HISTORY or INC_APPEND_HISTORY set, as oh-my-zsh does.</string>
     <string name="history_empty">No history</string>
-    <string name="history_no_match">No matching commands</string>
-    <string name="history_not_connected">The terminal isn’t connected. Once it is, the host’s command history shows here.</string>
-    <string name="history_missing">This host has no command history yet. There’s no bash, zsh or fish history file, and bash and zsh usually write theirs when they exit.</string>
-    <string name="history_unsupported">This host’s history can’t be read yet. Only bash, zsh and fish are supported.</string>
-    <string name="history_failed">Couldn’t load: %1$s</string>
+    <string name="history_not_connected">Once it is, the host’s command history shows here.</string>
+    <string name="history_missing">There’s no bash, zsh or fish history file. bash and zsh usually write theirs when they exit.</string>
+    <string name="history_unsupported">This host’s history can’t be read yet</string>
+    <string name="history_unsupported_note">Only bash, zsh and fish are supported.</string>
     <string name="history_copy">Copy</string>
     <string name="history_summary">%1$s · %2$s</string>
     <string name="history_just_now">Just now</string>
@@ -98,14 +103,12 @@
 
     <string name="tmux_detach">Detach</string>
     <string name="tmux_missing">tmux isn’t installed on the host</string>
-    <string name="tmux_not_connected">The terminal isn’t connected. Once it is, the host’s tmux sessions show here.</string>
-    <string name="tmux_unsupported">tmux on this host isn’t supported yet.</string>
+    <string name="tmux_not_connected">Once it is, the host’s tmux sessions show here.</string>
+    <string name="tmux_unsupported">tmux on this host isn’t supported yet</string>
     <string name="tmux_denied">The terminal is now %1$s, whose tmux sessions the login user isn’t allowed to see.</string>
-    <string name="tmux_unlisted">Couldn’t list the tmux sessions: %1$s</string>
     <string name="tmux_no_sessions">No tmux sessions</string>
     <string name="tmux_no_sessions_body">Programs in a session keep running when your phone loses its connection, so you can pick up where you left off.</string>
     <string name="tmux_attached">%1$d attached</string>
-    <string name="tmux_detached">Detached</string>
     <string name="tmux_current">Current</string>
     <string name="tmux_attach">Attach</string>
     <string name="tmux_rename">Rename</string>
@@ -136,12 +139,13 @@
 
     <string name="services_search">Search names and descriptions</string>
     <string name="services_empty">No services</string>
-    <string name="services_no_match">No matching services</string>
     <string name="services_no_description">No description</string>
-    <string name="services_not_connected">The terminal isn’t connected. Once it is, the host’s services show here.</string>
-    <string name="services_no_systemd">This host doesn’t use systemd, so its services can’t be managed yet.</string>
-    <string name="services_unsupported_system">Services on %1$s can’t be managed yet. Only Linux hosts with systemd are supported.</string>
-    <string name="services_unsupported">This host’s services can’t be managed yet. Only Linux hosts with systemd are supported.</string>
+    <string name="services_not_connected">Once it is, the host’s services show here.</string>
+    <string name="services_no_systemd">This host doesn’t use systemd</string>
+    <string name="services_unsupported_system">Services on %1$s can’t be managed yet</string>
+    <string name="services_unsupported">This host’s services can’t be managed yet</string>
+    <string name="services_only_systemd">Only Linux hosts with systemd are supported.</string>
+    <string name="services_failed_count">%1$d failed</string>
     <string name="services_custom">Custom services</string>
     <string name="services_filter_all">All</string>
     <string name="services_start">Start</string>
@@ -192,7 +196,6 @@
     <string name="services_tab_journal">Journal</string>
     <string name="services_unreadable">Couldn’t read this service’s state</string>
     <string name="services_no_journal">No journal entries</string>
-    <string name="services_copy_journal">Copy journal</string>
     <string name="services_field_load">Load state</string>
     <string name="services_field_active">Active state</string>
     <string name="services_field_boot">At boot</string>
@@ -222,10 +225,9 @@
     <string name="processes_search">Search names, PIDs and users</string>
     <string name="processes_truncated">There are too many processes, so only the first %1$d are listed.</string>
     <string name="processes_empty">No processes</string>
-    <string name="processes_no_match">No matching processes</string>
-    <string name="processes_not_connected">The terminal isn’t connected. Once it is, the host’s processes show here.</string>
-    <string name="processes_unsupported_system">Processes on %1$s can’t be managed yet. Only Linux hosts are supported.</string>
-    <string name="processes_unsupported">This host’s processes can’t be managed yet. Only Linux hosts are supported.</string>
+    <string name="processes_not_connected">Once it is, the host’s processes show here.</string>
+    <string name="processes_unsupported_system">Processes on %1$s can’t be managed yet</string>
+    <string name="processes_unsupported">This host’s processes can’t be managed yet</string>
     <string name="processes_state_running">Running</string>
     <string name="processes_state_sleeping">Sleeping</string>
     <string name="processes_state_uninterruptible">Waiting for I/O</string>
@@ -239,7 +241,6 @@
     <string name="processes_info">Overview</string>
     <string name="processes_command">Command line</string>
     <string name="processes_no_command">No command line. The process has exited, or it’s a zombie.</string>
-    <string name="processes_none">None</string>
     <string name="processes_end">End process</string>
     <string name="processes_kill">Kill</string>
     <string name="processes_end_title">End process “%1$s”?</string>
@@ -267,7 +268,7 @@
         <item quantity="other">%1$d processes · refreshed every %2$d s</item>
     </plurals>
 
-    <string name="monitor_not_connected">The terminal isn’t connected. Once it is, the host’s CPU, memory, network and disks show here.</string>
+    <string name="monitor_not_connected">Once it is, the host’s CPU, memory, network and disks show here.</string>
 
     <!-- Docker -->
     <string name="tool_docker">Docker</string>
@@ -285,10 +286,10 @@
     <string name="docker_no_images">No images</string>
     <string name="docker_no_networks">No networks</string>
     <string name="docker_standalone">Standalone containers</string>
-    <string name="docker_not_connected">The terminal isn’t connected. Once it is, the host’s containers show here.</string>
-    <string name="docker_missing">Docker isn’t installed on this host.</string>
-    <string name="docker_unsupported">Docker on this host isn’t supported yet.</string>
-    <string name="docker_unreachable">Couldn’t read Docker: %1$s</string>
+    <string name="docker_not_connected">Once it is, the host’s containers show here.</string>
+    <string name="docker_missing">Docker isn’t installed on this host</string>
+    <string name="docker_unsupported">Docker on this host isn’t supported yet</string>
+    <string name="docker_summary">%1$d running of %2$d</string>
     <string name="docker_project_running">%1$d/%2$d running</string>
     <string name="docker_state_running">Running</string>
     <string name="docker_state_paused">Paused</string>
@@ -318,7 +319,6 @@
     <string name="docker_error_permission">Permission denied: log in as root, add this user to the docker group, or give it passwordless sudo</string>
     <string name="docker_error_not_running">Docker isn’t running</string>
     <string name="docker_error_status">docker exited with status %1$s</string>
-    <string name="docker_tab_details">Details</string>
     <string name="docker_tab_logs">Logs</string>
     <string name="docker_still_running">No result for “%1$s” yet. It may still be under way, so refresh in a while to check.</string>
     <string name="docker_no_output">No output</string>
@@ -405,9 +405,9 @@
     </plurals>
     <string name="connections_empty">No sockets</string>
     <string name="connections_no_match">No matching sockets</string>
-    <string name="connections_not_connected">The terminal isn’t connected. Once it is, the host’s sockets show here.</string>
-    <string name="connections_unsupported_system">Sockets on %1$s can’t be listed yet. Only Linux hosts are supported.</string>
-    <string name="connections_unsupported">This host’s sockets can’t be listed yet. Only Linux hosts are supported.</string>
+    <string name="connections_not_connected">Once it is, the host’s sockets show here.</string>
+    <string name="connections_unsupported_system">Sockets on %1$s can’t be listed yet</string>
+    <string name="connections_unsupported">This host’s sockets can’t be listed yet</string>
     <plurals name="connections_total">
         <item quantity="one">%1$d socket</item>
         <item quantity="other">%1$d sockets</item>
@@ -420,6 +420,9 @@
     <string name="connections_all_protocols">All protocols</string>
     <string name="connections_all_states">All states</string>
     <string name="connections_other_states">Other states</string>
+    <string name="connections_protocol">Protocol</string>
+    <string name="connections_state">Status</string>
+    <string name="connections_clear">Clear filters</string>
     <string name="connections_state_listen">Listening</string>
     <string name="connections_state_established">Established</string>
     <string name="connections_role_listening">Listening port</string>
@@ -427,7 +430,6 @@
     <string name="connections_role_outbound">Outbound</string>
     <string name="connections_local">Local</string>
     <string name="connections_peer">Remote</string>
-    <string name="connections_process">Process</string>
     <string name="connections_processes">%1$s (PID %2$s and others, %3$d in all)</string>
 
     <!-- GPU/NPU -->
@@ -438,8 +440,9 @@
     <string name="gpu_uptime">up %1$s</string>
     <string name="gpu_driver">Driver %1$s</string>
     <string name="gpu_paused">Reading stopped. Tap Refresh to try again.</string>
-    <string name="gpu_not_connected">The terminal isn’t connected. Once it is, the host’s GPUs and NPUs show here.</string>
-    <string name="gpu_no_tools">This host has neither nvidia-smi nor npu-smi. NVIDIA GPUs and Huawei Ascend NPUs are supported.</string>
+    <string name="gpu_not_connected">Once it is, the host’s GPUs and NPUs show here.</string>
+    <string name="gpu_no_tools">No nvidia-smi or npu-smi found</string>
+    <string name="gpu_no_tools_note">NVIDIA GPUs and Huawei Ascend NPUs are supported.</string>
     <string name="gpu_no_devices">No devices found</string>
     <string name="gpu_overview_utilization">Average utilization</string>
     <string name="gpu_overview_memory">Memory</string>

@@ -21,13 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,7 +32,9 @@ import com.shellrs.android.R
 import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.design.Cursor
+import com.shellrs.android.design.DEEPEST
 import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.FoldLine
 import com.shellrs.android.design.IconAction
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
@@ -47,6 +45,8 @@ import com.shellrs.android.design.Space
 import com.shellrs.android.design.Theme
 import com.shellrs.android.design.Type
 import com.shellrs.android.design.Weight
+import com.shellrs.android.design.folds
+import com.shellrs.android.design.inTree
 import com.shellrs.android.design.pressable
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.core.Group
@@ -100,9 +100,6 @@ internal sealed interface TreeRow {
         }
 
     companion object {
-        /** Deeper than this, a row goes no further in. */
-        const val DEEPEST = 3
-
         /** The rows of [tree], each group's own under it while it is open. */
         fun of(tree: HostTree, open: (Group) -> Boolean, depth: Int = 0, above: Group? = null): List<TreeRow> = buildList {
             for (branch in tree.branches) {
@@ -117,21 +114,6 @@ internal sealed interface TreeRow {
         }
     }
 }
-
-/** How far in a row at [depth] is, and the lines from the groups it is in to it. */
-@Composable
-internal fun Modifier.inTree(depth: Int): Modifier {
-    val line = Theme.colors.line
-    val steps = depth.coerceAtMost(TreeRow.DEEPEST)
-    return drawBehind {
-        repeat(steps) { step ->
-            val x = (24.dp + INDENT * step).toPx() + 0.5.dp.toPx()
-            drawLine(line, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
-        }
-    }.padding(start = Space.x4 + INDENT * steps, end = Space.x8)
-}
-
-private val INDENT = 25.dp
 
 /**
  * A host in the tree: its mark, its name and where it is, and at the end the terminals open on it.
@@ -276,19 +258,7 @@ internal fun GroupItem(row: TreeRow.OfGroup, actions: HostActions, onExpand: (Bo
                 GroupLine(
                     row,
                     Modifier
-                        .semantics {
-                            if (row.expanded) {
-                                collapse {
-                                    onExpand(false)
-                                    true
-                                }
-                            } else {
-                                expand {
-                                    onExpand(true)
-                                    true
-                                }
-                            }
-                        }
+                        .folds(row.expanded) { onExpand(!row.expanded) }
                         .pressable(onHold = { menu = true }, onClick = { onExpand(!row.expanded) }),
                 )
                 HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -317,26 +287,7 @@ internal fun GroupItem(row: TreeRow.OfGroup, actions: HostActions, onExpand: (Bo
 
 @Composable
 internal fun GroupLine(row: TreeRow.OfGroup, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}) {
-    val colors = Theme.colors
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.rowCompact)
-            .padding(horizontal = Space.x12, vertical = Space.x6),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.x8),
-    ) {
-        LucideIcon(
-            if (row.expanded) Lucide.CHEVRON_DOWN else Lucide.CHEVRON_RIGHT,
-            null,
-            size = 18.dp,
-            tint = colors.textMuted,
-            weight = Weight.STRONG,
-        )
-        Text(row.name, style = Type.button, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text("${row.count}", style = Type.data, color = colors.textMuted)
-        end()
-    }
+    FoldLine(row.name, row.count, row.expanded, modifier, end)
 }
 
 /** A host connected lately, over the tree: a tap connects to it again; held, the menu it has in the tree. */

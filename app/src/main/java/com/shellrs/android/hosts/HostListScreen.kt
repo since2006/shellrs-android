@@ -45,6 +45,7 @@ import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.deletingGroup
 import com.shellrs.android.describe.deletingHost
+import com.shellrs.android.design.inTree
 import com.shellrs.android.design.ActionButton
 import com.shellrs.android.design.ButtonKind
 import com.shellrs.android.design.DialogAnswer

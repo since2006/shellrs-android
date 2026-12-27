@@ -22,12 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
 /** Rows that belong together, in a frame, a line between each two: `CardLine()`. */
@@ -49,16 +51,19 @@ fun CardLine() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Theme.colors.line))
 }
 
-/** A fact in a card: its name, and what it is at the row's end; under it when the text is large. One that [copies] is selected by holding it. */
+/**
+ * A fact in a card: its name, and what it is at the row's end; under it when the text is large. One that [copies] is selected by
+ * holding it; where either side may be [long], each has a line of its own once they do not fit on one.
+ */
 @Composable
-fun FactRow(label: String, value: String, mono: Boolean = false, copies: Boolean = false) {
+fun FactRow(label: String, value: String, mono: Boolean = false, copies: Boolean = false, long: Boolean = false) {
     val name = @Composable { modifier: Modifier -> Text(label, modifier, style = Type.body, color = Theme.colors.text) }
     val said = @Composable { modifier: Modifier, align: TextAlign ->
         val text = @Composable { own: Modifier ->
             Text(value, own, style = if (mono) Type.dataLg else Type.body, color = Theme.colors.textMuted, textAlign = align)
         }
         if (copies) {
-            SelectionContainer(modifier) { text(Modifier.fillMaxWidth()) }
+            SelectionContainer(modifier) { text(if (long) Modifier else Modifier.fillMaxWidth()) }
         } else {
             text(modifier)
         }
@@ -72,6 +77,30 @@ fun FactRow(label: String, value: String, mono: Boolean = false, copies: Boolean
         Column(frame, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
             name(Modifier)
             said(Modifier, TextAlign.Start)
+        }
+    } else if (long) {
+        Layout({
+            name(Modifier)
+            Box { said(Modifier, TextAlign.Start) }
+        }, frame) { (first, second), constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val gap = Space.x16.roundToPx()
+            val beside = first.maxIntrinsicWidth(Constraints.Infinity) + gap + second.maxIntrinsicWidth(Constraints.Infinity) <= constraints.maxWidth
+            val a = first.measure(loose)
+            val b = second.measure(if (beside) loose.copy(maxWidth = constraints.maxWidth - gap - a.width) else loose)
+            if (beside) {
+                val height = maxOf(a.height, b.height, constraints.minHeight)
+                layout(constraints.maxWidth, height) {
+                    a.placeRelative(0, (height - a.height) / 2)
+                    b.placeRelative(constraints.maxWidth - b.width, (height - b.height) / 2)
+                }
+            } else {
+                val between = Space.x2.roundToPx()
+                layout(constraints.maxWidth, maxOf(a.height + between + b.height, constraints.minHeight)) {
+                    a.placeRelative(0, 0)
+                    b.placeRelative(0, a.height + between)
+                }
+            }
         }
     } else {
         Row(frame, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x16)) {

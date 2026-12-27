@@ -56,7 +56,7 @@ fun TerminalWorkspace(model: AppModel) {
                     ToolStrip(model.sideToolsShown, tool, onSelect = { model.sideTool = it }) { toolEnabled(session, it) }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         // Another terminal's are other files and another conversation: opened afresh, not these updated.
-                        key(session.id) { ToolPage(model, session, tool, onTyped = {}, close) }
+                        key(session.id) { ToolPage(model, session, tool, onTyped = {}) }
                     }
                 }
             }

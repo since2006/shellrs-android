@@ -80,6 +80,9 @@ class ChatModel(
     /** The calls of this session, by id. */
     val calls = mutableStateMapOf<String, LiveCall>()
 
+    /** What is typed to ask next, here still when another tool showed meanwhile. */
+    var draft by mutableStateOf("")
+
     /** What streams of the answer being written, and of its reasoning. */
     var streaming by mutableStateOf("")
         private set

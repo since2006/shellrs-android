@@ -39,15 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
@@ -61,22 +58,20 @@ import com.shellrs.android.app.copyText
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.design.ActionButton
 import com.shellrs.android.design.ButtonKind
-import com.shellrs.android.design.DialogAnswer
 import com.shellrs.android.design.Dimens
 import com.shellrs.android.design.EmptyPage
 import com.shellrs.android.design.FloatingMenu
 import com.shellrs.android.design.FolderIcon
-import com.shellrs.android.design.FormField
 import com.shellrs.android.design.IconAction
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
 import com.shellrs.android.design.MenuAction
 import com.shellrs.android.design.MenuRow
 import com.shellrs.android.design.MenuRule
+import com.shellrs.android.design.NameDialog
 import com.shellrs.android.design.Opacity
 import com.shellrs.android.design.PageFoot
 import com.shellrs.android.design.PullToRead
-import com.shellrs.android.design.QuestionDialog
 import com.shellrs.android.design.Radius
 import com.shellrs.android.design.ScrollEdge
 import com.shellrs.android.design.Space
@@ -87,8 +82,8 @@ import com.shellrs.android.design.Weight
 import com.shellrs.android.design.pressable
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.core.DirectoryEntry
-import kotlinx.coroutines.launch
 import java.io.FileNotFoundException
+import kotlinx.coroutines.launch
 
 private sealed interface Listing {
     data object Loading : Listing
@@ -217,9 +212,8 @@ fun FolderPage(model: AppModel, files: FilesModel, folder: String, listings: Mut
         } else {
             ToolBar(
                 title = if (folder == "/") "/" else RemotePath.name(folder),
-                subtitle = if (folder == "/") null else {
-                    { Text(folder, style = Type.dataSm, color = Theme.colors.textMuted, maxLines = 1, overflow = TextOverflow.StartEllipsis) }
-                },
+                subtitle = folder.takeIf { it != "/" },
+                mono = true,
                 lead = if (folder == "/") null else {
                     { IconAction(Lucide.ARROW_LEFT, stringResource(R.string.folder_up), files::back) }
                 },
@@ -287,7 +281,7 @@ fun FolderPage(model: AppModel, files: FilesModel, folder: String, listings: Mut
     }
 
     naming?.let { current ->
-        NameDialog(current, entries.map { it.name }, onDismiss = { naming = null }) { name ->
+        NamingDialog(current, entries.map { it.name }, onDismiss = { naming = null }) { name ->
             naming = null
             commit(current, name)
         }
@@ -510,42 +504,21 @@ private fun FolderOverlay(files: FilesModel, listing: Listing, empty: Boolean, n
  * One that will not do, as when it is among those [taken], says why and stays to be changed.
  */
 @Composable
-private fun NameDialog(naming: Naming, taken: List<String>, onDismiss: () -> Unit, onCommit: (String) -> Unit) {
+private fun NamingDialog(naming: Naming, taken: List<String>, onDismiss: () -> Unit, onCommit: (String) -> Unit) {
     val original = (naming as? Naming.Rename)?.original
-    val initial = original ?: stringResource(R.string.folder_new_name)
-    var name by remember { mutableStateOf(initial) }
-    var problem by remember { mutableStateOf<String?>(null) }
-    val focus = remember { FocusRequester() }
-    val commit = {
-        problem = if (name == original) null else FileName.problem(name, taken)
+    NameDialog(
+        if (original == null) stringResource(R.string.folder_new_title) else stringResource(R.string.file_rename_title, original),
+        stringResource(if (original == null) R.string.create else R.string.file_rename_confirm),
+        original ?: stringResource(R.string.folder_new_name),
+        onDismiss,
+    ) { name ->
+        val problem = if (name == original) null else FileName.problem(name, taken)
         when {
             problem != null -> {}
             name == original -> onDismiss()
             else -> onCommit(name)
         }
-    }
-    QuestionDialog(
-        title = if (original == null) stringResource(R.string.folder_new_title) else stringResource(R.string.file_rename_title, original),
-        text = null,
-        answers = listOf(
-            DialogAnswer(stringResource(R.string.cancel), ButtonKind.SECONDARY, onDismiss),
-            DialogAnswer(stringResource(if (original == null) R.string.create else R.string.file_rename_confirm), ButtonKind.PRIMARY, commit),
-        ),
-        onDismiss = onDismiss,
-    ) {
-        FormField(
-            stringResource(R.string.field_name),
-            name,
-            {
-                name = it
-                problem = null
-            },
-            Modifier.focusRequester(focus),
-            error = problem,
-            chosen = TextRange(0, initial.length),
-            onDone = commit,
-        )
-        LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+        problem
     }
 }
 

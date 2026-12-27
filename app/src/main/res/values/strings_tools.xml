@@ -10,6 +10,12 @@
     <string name="tools_run">执行</string>
     <string name="tools_insert">输入到终端</string>
     <string name="tools_search">搜索</string>
+    <string name="tools_close_search">关闭搜索</string>
+    <string name="tools_not_found">没有找到“%1$s”</string>
+    <string name="tools_unread">读取失败</string>
+    <string name="tools_retry">重试</string>
+    <string name="tools_all_log">查看全部日志</string>
+    <string name="tools_only_linux">目前只支持 Linux 主机。</string>
     <string name="tools_copied">已复制</string>
 
     <!-- 设置 › 侧栏功能 -->
@@ -24,6 +30,7 @@
 
     <!-- 命令片段 -->
     <string name="snippets_search">搜索名称或命令</string>
+    <string name="snippets_new">新建</string>
     <string name="snippets_new_snippet">新建片段</string>
     <string name="snippets_new_category">新建分类</string>
     <string name="snippets_new_subcategory">新建子分类</string>
@@ -31,7 +38,6 @@
     <string name="snippets_delete_category">删除分类</string>
     <string name="snippets_empty">还没有命令片段</string>
     <string name="snippets_empty_description">把常用的命令存成片段，点一下就输入到当前终端。电脑版的片段开了云同步也会出现在这里。</string>
-    <string name="snippets_no_match">没有符合条件的片段</string>
     <string name="snippets_runs_on_click">点击时自动执行</string>
     <string name="snippets_copy">复制命令</string>
     <string name="snippets_new_title">新建命令片段</string>
@@ -62,11 +68,10 @@
     <string name="history_note_bash">这个终端里执行的命令，bash 退出后才会出现在这里。</string>
     <string name="history_note_zsh">这个终端里执行的命令，zsh 退出后才会出现在这里；开了 SHARE_HISTORY 或 INC_APPEND_HISTORY 时（oh-my-zsh 默认开），刷新就能看到。</string>
     <string name="history_empty">没有历史命令</string>
-    <string name="history_no_match">没有符合条件的命令</string>
-    <string name="history_not_connected">终端没有连接。连接后这里显示主机上的历史命令。</string>
-    <string name="history_missing">这台主机上还没有历史命令：没有找到 bash、zsh 或 fish 的历史文件。bash 和 zsh 一般在退出时才写入。</string>
-    <string name="history_unsupported">暂不支持读取这台主机的历史命令，只支持 bash、zsh 和 fish。</string>
-    <string name="history_failed">读取失败：%1$s</string>
+    <string name="history_not_connected">连接后这里显示主机上的历史命令。</string>
+    <string name="history_missing">没有找到 bash、zsh 或 fish 的历史文件。bash 和 zsh 一般在退出时才写入。</string>
+    <string name="history_unsupported">暂不支持这台主机的历史命令</string>
+    <string name="history_unsupported_note">只支持 bash、zsh 和 fish。</string>
     <string name="history_copy">复制</string>
     <string name="history_summary">%1$s · %2$s</string>
     <string name="history_just_now">刚刚</string>
@@ -98,14 +103,12 @@
     <!-- tmux -->
     <string name="tmux_detach">退出当前会话</string>
     <string name="tmux_missing">远端未安装 tmux</string>
-    <string name="tmux_not_connected">终端没有连接。连接后这里显示主机上的 tmux 会话。</string>
-    <string name="tmux_unsupported">暂不支持这台主机上的 tmux。</string>
+    <string name="tmux_not_connected">连接后这里显示主机上的 tmux 会话。</string>
+    <string name="tmux_unsupported">暂不支持这台主机上的 tmux</string>
     <string name="tmux_denied">终端当前是 %1$s，登录用户无权查看它的 tmux 会话。</string>
-    <string name="tmux_unlisted">无法列出 tmux 会话：%1$s</string>
     <string name="tmux_no_sessions">没有 tmux 会话</string>
     <string name="tmux_no_sessions_body">会话里的程序在手机断线后继续运行，重新连接后可以接着用。</string>
     <string name="tmux_attached">已连接 %1$d</string>
-    <string name="tmux_detached">未连接</string>
     <string name="tmux_current">当前</string>
     <string name="tmux_attach">连接</string>
     <string name="tmux_rename">重命名</string>
@@ -136,12 +139,13 @@
     <!-- 系统服务 -->
     <string name="services_search">搜索服务名称或描述</string>
     <string name="services_empty">没有服务</string>
-    <string name="services_no_match">没有符合条件的服务</string>
     <string name="services_no_description">无描述</string>
-    <string name="services_not_connected">终端没有连接。连接后这里显示主机的系统服务。</string>
-    <string name="services_no_systemd">这台主机没有使用 systemd，暂不支持管理它的服务。</string>
-    <string name="services_unsupported_system">暂不支持管理 %1$s 的服务，目前只支持使用 systemd 的 Linux 主机。</string>
-    <string name="services_unsupported">暂不支持管理这台主机的服务，目前只支持使用 systemd 的 Linux 主机。</string>
+    <string name="services_not_connected">连接后这里显示主机的系统服务。</string>
+    <string name="services_no_systemd">这台主机没有使用 systemd</string>
+    <string name="services_unsupported_system">暂不支持管理 %1$s 的服务</string>
+    <string name="services_unsupported">暂不支持管理这台主机的服务</string>
+    <string name="services_only_systemd">目前只支持使用 systemd 的 Linux 主机。</string>
+    <string name="services_failed_count">%1$d 个失败</string>
     <string name="services_custom">自定义服务</string>
     <string name="services_filter_all">全部</string>
     <string name="services_start">启动</string>
@@ -192,7 +196,6 @@
     <string name="services_tab_journal">日志</string>
     <string name="services_unreadable">读不到这个服务的状态</string>
     <string name="services_no_journal">没有日志</string>
-    <string name="services_copy_journal">复制日志</string>
     <string name="services_field_load">加载状态</string>
     <string name="services_field_active">运行状态</string>
     <string name="services_field_boot">开机启动</string>
@@ -223,10 +226,9 @@
     <string name="processes_search">搜索进程名称、PID 或用户</string>
     <string name="processes_truncated">进程太多，只列出了前 %1$d 个。</string>
     <string name="processes_empty">没有进程</string>
-    <string name="processes_no_match">没有符合条件的进程</string>
-    <string name="processes_not_connected">终端没有连接。连接后这里显示主机的进程。</string>
-    <string name="processes_unsupported_system">暂不支持管理 %1$s 的进程，目前只支持 Linux 主机。</string>
-    <string name="processes_unsupported">暂不支持管理这台主机的进程，目前只支持 Linux 主机。</string>
+    <string name="processes_not_connected">连接后这里显示主机的进程。</string>
+    <string name="processes_unsupported_system">暂不支持管理 %1$s 的进程</string>
+    <string name="processes_unsupported">暂不支持管理这台主机的进程</string>
     <string name="processes_state_running">运行中</string>
     <string name="processes_state_sleeping">休眠</string>
     <string name="processes_state_uninterruptible">等待 I/O</string>
@@ -240,7 +242,6 @@
     <string name="processes_info">进程信息</string>
     <string name="processes_command">完整命令</string>
     <string name="processes_no_command">没有命令行：进程已经退出，或是僵尸进程</string>
-    <string name="processes_none">无</string>
     <string name="processes_end">结束进程</string>
     <string name="processes_kill">强制结束</string>
     <string name="processes_end_title">结束进程“%1$s”？</string>
@@ -268,7 +269,7 @@
     </plurals>
 
     <!-- 系统监控 -->
-    <string name="monitor_not_connected">终端没有连接。连接后这里显示主机的 CPU、内存、网络和磁盘。</string>
+    <string name="monitor_not_connected">连接后这里显示主机的 CPU、内存、网络和磁盘。</string>
 
     <!-- Docker -->
     <string name="tool_docker">Docker</string>
@@ -286,10 +287,10 @@
     <string name="docker_no_images">没有镜像</string>
     <string name="docker_no_networks">没有网络</string>
     <string name="docker_standalone">独立容器</string>
-    <string name="docker_not_connected">终端没有连接。连接后这里显示主机上的容器。</string>
-    <string name="docker_missing">这台主机没有安装 Docker。</string>
-    <string name="docker_unsupported">暂不支持这台主机上的 Docker。</string>
-    <string name="docker_unreachable">无法读取 Docker：%1$s</string>
+    <string name="docker_not_connected">连接后这里显示主机上的容器。</string>
+    <string name="docker_missing">这台主机没有安装 Docker</string>
+    <string name="docker_unsupported">暂不支持这台主机上的 Docker</string>
+    <string name="docker_summary">%1$d 个运行中，共 %2$d 个</string>
     <string name="docker_project_running">%1$d/%2$d 运行中</string>
     <string name="docker_state_running">运行中</string>
     <string name="docker_state_paused">已暂停</string>
@@ -318,7 +319,6 @@
     <string name="docker_error_permission">没有权限：以 root 登录、把这个用户加入 docker 组，或给它配置免密码的 sudo</string>
     <string name="docker_error_not_running">Docker 没有运行</string>
     <string name="docker_error_status">docker 返回 %1$s</string>
-    <string name="docker_tab_details">详情</string>
     <string name="docker_tab_logs">日志</string>
     <string name="docker_still_running">还没有等到“%1$s”的结果，操作可能仍在进行，请稍后刷新查看。</string>
     <string name="docker_no_output">没有输出</string>
@@ -404,9 +404,9 @@
     </plurals>
     <string name="connections_empty">没有网络连接</string>
     <string name="connections_no_match">没有符合条件的连接</string>
-    <string name="connections_not_connected">终端没有连接。连接后这里显示主机的网络连接。</string>
-    <string name="connections_unsupported_system">暂不支持查看 %1$s 的网络连接，目前只支持 Linux 主机。</string>
-    <string name="connections_unsupported">暂不支持查看这台主机的网络连接，目前只支持 Linux 主机。</string>
+    <string name="connections_not_connected">连接后这里显示主机的网络连接。</string>
+    <string name="connections_unsupported_system">暂不支持查看 %1$s 的网络连接</string>
+    <string name="connections_unsupported">暂不支持查看这台主机的网络连接</string>
     <plurals name="connections_total">
         <item quantity="other">共 %1$d 条</item>
     </plurals>
@@ -417,6 +417,9 @@
     <string name="connections_all_protocols">全部协议</string>
     <string name="connections_all_states">全部状态</string>
     <string name="connections_other_states">其他状态</string>
+    <string name="connections_protocol">协议</string>
+    <string name="connections_state">状态</string>
+    <string name="connections_clear">清除筛选</string>
     <string name="connections_state_listen">监听</string>
     <string name="connections_state_established">已连接</string>
     <string name="connections_role_listening">监听端口</string>
@@ -424,7 +427,6 @@
     <string name="connections_role_outbound">出站连接</string>
     <string name="connections_local">本地</string>
     <string name="connections_peer">远端</string>
-    <string name="connections_process">进程</string>
     <string name="connections_processes">%1$s (PID %2$s 等 %3$d 个)</string>
 
     <!-- GPU/NPU -->
@@ -434,8 +436,9 @@
     <string name="gpu_uptime">已运行 %1$s</string>
     <string name="gpu_driver">驱动 %1$s</string>
     <string name="gpu_paused">已停止自动读取，点刷新按钮重试。</string>
-    <string name="gpu_not_connected">终端没有连接。连接后这里显示主机的 GPU 和 NPU。</string>
-    <string name="gpu_no_tools">这台主机上没有 nvidia-smi 或 npu-smi。目前支持 NVIDIA GPU 和华为昇腾 NPU。</string>
+    <string name="gpu_not_connected">连接后这里显示主机的 GPU 和 NPU。</string>
+    <string name="gpu_no_tools">没有找到 nvidia-smi 或 npu-smi</string>
+    <string name="gpu_no_tools_note">目前支持 NVIDIA GPU 和华为昇腾 NPU。</string>
     <string name="gpu_no_devices">没有找到设备</string>
     <string name="gpu_overview_utilization">平均利用率</string>
     <string name="gpu_overview_memory">显存</string>

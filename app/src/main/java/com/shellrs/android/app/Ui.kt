@@ -63,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -487,6 +488,20 @@ fun SwipeRow(
 ) {
     val state = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
+    val delete by rememberUpdatedState(onDelete)
+    val start by rememberUpdatedState(onStart)
+    // The same one all along: the box tells another of a swipe already done, which would ask again.
+    val dismissed = remember(state) {
+        { value: SwipeToDismissBoxValue ->
+            when (value) {
+                SwipeToDismissBoxValue.EndToStart -> delete()
+                SwipeToDismissBoxValue.StartToEnd -> start?.invoke()
+                SwipeToDismissBoxValue.Settled -> {}
+            }
+            scope.launch { state.reset() }
+            Unit
+        }
+    }
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
@@ -515,14 +530,7 @@ fun SwipeRow(
                 }
             }
         },
-        onDismiss = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.EndToStart -> onDelete()
-                SwipeToDismissBoxValue.StartToEnd -> onStart?.invoke()
-                SwipeToDismissBoxValue.Settled -> {}
-            }
-            scope.launch { state.reset() }
-        },
+        onDismiss = dismissed,
     ) {
         Surface { content() }
     }

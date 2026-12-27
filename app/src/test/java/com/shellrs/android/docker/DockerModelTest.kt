@@ -50,7 +50,8 @@ class DockerModelTest {
         model.read()
         waitUntil("read") { !model.reading }
         assertNull(model.unread)
-        assertEquals("Docker 26.0.0 · Compose 2.25.0", model.summary)
+        assertEquals("1 个运行中，共 3 个", model.summary)
+        assertEquals("Docker 26.0.0 · Compose 2.25.0", model.engine)
         assertEquals(listOf(3, 2, 1, 1), DockerTab.entries.map(model::count))
         val shop = model.read!!.projects.single()
         // Several containers would push the rest of the list down.
@@ -161,7 +162,7 @@ class DockerModelTest {
         assertEquals(ToolProblem.Missing, unread { "@@missing\nLinux\n" })
         assertEquals(ToolProblem.Unsupported(null), unread { "" })
         val refused = unread { "@@version\nsudo: a password is required\n" } as ToolProblem.Failed
-        assertTrue(refused.reason, refused.reason.startsWith("无法读取 Docker：没有权限"))
+        assertTrue(refused.reason, refused.reason.startsWith("没有权限"))
         assertEquals(ToolProblem.NotConnected, unread { throw SshException.NotConnected() })
         assertNull(unread { LISTED })
     }

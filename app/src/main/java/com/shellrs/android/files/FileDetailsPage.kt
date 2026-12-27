@@ -6,25 +6,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.shellrs.android.R
-import com.shellrs.android.app.copyText
 import com.shellrs.android.describe.Format
 import com.shellrs.android.design.ActionButton
 import com.shellrs.android.design.ButtonKind
 import com.shellrs.android.design.CardColumn
 import com.shellrs.android.design.CardLine
+import com.shellrs.android.design.CopyAction
 import com.shellrs.android.design.DialogAnswer
-import com.shellrs.android.design.Dimens
 import com.shellrs.android.design.FactRow
-import com.shellrs.android.design.IconAction
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.Notice
 import com.shellrs.android.design.NoticeKind
@@ -32,8 +29,6 @@ import com.shellrs.android.design.PageFoot
 import com.shellrs.android.design.QuestionDialog
 import com.shellrs.android.design.ScrollEdge
 import com.shellrs.android.design.Space
-import com.shellrs.android.design.Theme
-import com.shellrs.android.design.Type
 import com.shellrs.android.design.largeText
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.core.EntryKind
@@ -50,8 +45,8 @@ fun FileDetailsPage(files: FilesModel, file: FilesPage.Details, onBack: () -> Un
     val entry = file.entry
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
-        ToolBar(entry.name, subtitle = summary(file)?.let { { Subtitle(it) } }, lead = { BackAction(onBack) }) {
-            IconAction(Lucide.COPY, stringResource(R.string.file_copy_path), { copyText(context, file.path) }, size = Dimens.icon)
+        ToolBar(entry.name, subtitle = summary(file), mono = file.entry.kind == EntryKind.FILE, lead = { BackAction(onBack) }) {
+            CopyAction(stringResource(R.string.file_copy_path), file.path)
         }
         ScrollEdge(scroll.canScrollBackward)
         Column(
@@ -111,11 +106,6 @@ fun FileDetailsPage(files: FilesModel, file: FilesPage.Details, onBack: () -> Un
             onDismiss = cancel,
         )
     }
-}
-
-@Composable
-private fun Subtitle(text: String) {
-    Text(text, style = Type.dataSm, color = Theme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** 「链接」 or how big it is: a link's own size is not the file's. */

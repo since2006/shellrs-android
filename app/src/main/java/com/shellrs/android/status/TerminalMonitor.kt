@@ -3,8 +3,6 @@ package com.shellrs.android.status
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.shellrs.android.R
-import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.core.Host
@@ -12,11 +10,11 @@ import com.shellrs.core.HostStatus
 import com.shellrs.core.SshException
 import com.shellrs.core.StatusOutcome
 import com.shellrs.core.StatusReader
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * 系统监控 beside a terminal: what 状态's detail page shows of a host, read on a channel of the
@@ -78,7 +76,7 @@ class TerminalMonitor(
             notConnected()
             return false
         } catch (e: SshException) {
-            unread = ToolProblem.Failed(Words.get(R.string.tools_read_failed, Describe.ssh(e)))
+            unread = ToolProblem.Failed(Describe.ssh(e))
             return true
         }
         if (reader !== this.reader) {

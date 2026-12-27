@@ -43,7 +43,7 @@ fun toolEnabled(session: TerminalSession, tool: SideTool): Boolean = when (tool)
  * a command on the shell's line, to go on with there.
  */
 @Composable
-fun ToolPage(model: AppModel, session: TerminalSession, tool: SideTool, onTyped: () -> Unit, onClose: () -> Unit) {
+fun ToolPage(model: AppModel, session: TerminalSession, tool: SideTool, onTyped: () -> Unit) {
     when (tool) {
         SideTool.SNIPPETS -> SnippetsPane(model, session, onTyped)
         SideTool.HISTORY -> HistoryPane(model, session, onTyped)
@@ -58,7 +58,7 @@ fun ToolPage(model: AppModel, session: TerminalSession, tool: SideTool, onTyped:
             } else {
                 FilesPane(model, session.openFiles(model.folders))
             }
-        SideTool.ASSISTANT -> AssistantPane(model, session, onClose)
+        SideTool.ASSISTANT -> AssistantPane(model, session, onTyped)
         SideTool.TMUX -> TmuxPane(session, onTyped)
         SideTool.DOCKER -> DockerPane(session)
         SideTool.SERVICES -> ServicesPane(session)

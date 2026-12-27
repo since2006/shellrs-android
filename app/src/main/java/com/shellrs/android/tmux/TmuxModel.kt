@@ -91,13 +91,13 @@ class TmuxModel(
                         read = null
                         ToolProblem.Failed(Words.get(R.string.tmux_denied, parsed.user.name))
                     }
-                    is TmuxReading.Failed -> ToolProblem.Failed(Words.get(R.string.tmux_unlisted, Describe.tmux(parsed.refusal)))
+                    is TmuxReading.Failed -> ToolProblem.Failed(Describe.tmux(parsed.refusal))
                     TmuxReading.Unsupported -> ToolProblem.Unsupported(null)
                 }
             } catch (e: SshException.NotConnected) {
                 ToolProblem.NotConnected
             } catch (e: SshException) {
-                ToolProblem.Failed(Words.get(R.string.tools_read_failed, Describe.ssh(e)))
+                ToolProblem.Failed(Describe.ssh(e))
             }
             reading = false
         }

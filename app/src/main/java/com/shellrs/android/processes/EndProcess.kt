@@ -1,24 +1,15 @@
 package com.shellrs.android.processes
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dangerous
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
-import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.process
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.RowAction
+import com.shellrs.android.tools.ActionGrid
+import com.shellrs.android.tools.Asked
 import com.shellrs.core.SshException
 import com.shellrs.core.endProcessCommand
 import com.shellrs.core.endProcessRefusal
@@ -35,33 +26,26 @@ internal suspend fun endProcess(exec: suspend (String) -> ByteArray, pid: UInt, 
     return Result.failure(Exception(Words.get(R.string.processes_end_failed, name, pid.toString(), why)))
 }
 
-/** 结束进程 and 强制结束, along the bottom of a process's details; true for the latter. */
+/**
+ * 结束进程 and 强制结束, over a process's details; each asks first, saying whose it is and what that
+ * way of ending it does. [onEnd] with true for the latter.
+ */
 @Composable
-internal fun EndProcessButtons(onEnd: (Boolean) -> Unit) {
-    FilledTonalButton(onClick = { onEnd(false) }) {
-        Icon(Icons.Default.StopCircle, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
-        Text(stringResource(R.string.processes_end))
+internal fun EndProcessButtons(pid: UInt, name: String, user: String?, onAsk: (Asked) -> Unit, onEnd: (Boolean) -> Unit) {
+    val ask = { force: Boolean ->
+        onAsk(
+            Asked(
+                Words.get(if (force) R.string.processes_kill_title else R.string.processes_end_title, name),
+                Words.get(if (force) R.string.processes_kill_message else R.string.processes_end_message, pid.toString(), user ?: "—"),
+                Words.get(if (force) R.string.processes_kill else R.string.processes_end),
+                danger = force,
+            ) { onEnd(force) },
+        )
     }
-    FilledTonalButton(
-        onClick = { onEnd(true) },
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ActionGrid(
+        listOf(
+            RowAction(stringResource(R.string.processes_end), Lucide.CIRCLE_STOP) { ask(false) },
+            RowAction(stringResource(R.string.processes_kill), Lucide.CIRCLE_X) { ask(true) },
         ),
-    ) {
-        Icon(Icons.Default.Dangerous, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
-        Text(stringResource(R.string.processes_kill))
-    }
-}
-
-/** Asks before a process ends: whose it is, and what each way of ending it does. */
-@Composable
-internal fun EndProcessDialog(pid: UInt, name: String, user: String?, force: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmDialog(
-        stringResource(if (force) R.string.processes_kill_title else R.string.processes_end_title, name),
-        stringResource(if (force) R.string.processes_kill_message else R.string.processes_end_message, pid.toString(), user ?: "—"),
-        stringResource(if (force) R.string.processes_kill else R.string.processes_end),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
     )
 }

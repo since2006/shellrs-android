@@ -158,7 +158,7 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - `…/hosts`：`HostsModel`（主机、分组、凭据的快照和改动）、主机树（`HostTree`：分组在前、主机在后，搜索、拖放落点、分组路径）、主机页（`HostListScreen`：列表和搜索；`HostRows`：树摊平成的行 `TreeRow`、行和长按菜单；`HostDetail`：宽窗口的主机详情）、主机表单（认证、跳板、代理、分组，SSH 主机的测试连接 `ConnectionTest` 和「在状态页面中显示」）、分组表单、主机标记（`HostMark`：系统图标加品牌色，认不出系统时用名称首字）。
 - `…/credentials`：凭据列表（在「设置」里，不占标签；搜索、滑动删除、长按菜单）和凭据表单（密码；私钥保留、粘贴、从文件读或生成 Ed25519 / RSA；公钥复制和分享）。
 - `…/terminal`：`TerminalSession`（连接、问答、终端的事件，开在它连接上的文件、AI 助手和其他侧栏功能，在旁边的通道里执行命令 `exec`）、`TerminalSurface`（Termux 的屏幕和它的回调，插入或执行命令）、终端页（`TerminalScreen`，两种布局共用、始终深色：标题栏 `TerminalBar`、终端、断开后的一条、附加键 `KeyBar`、工具面板）、问答（`PromptDialog`）、宽布局的终端页（`TerminalWorkspace`：列表或在原处显示的终端，侧栏功能在旁边；放不下时在终端下面的面板里）、打开的终端列表（`SessionsScreen`，两种布局共用，下面是最近连接；长按断开或重新连接、关闭）。横屏手机弹键盘时标题栏收起，不然终端没有高度、丢掉焦点。
-- `…/tools`：侧栏功能共用的零件（`ToolParts`：每个工具的图标和名称、工具图标排 `ToolStrip`、工具页的标题栏 `ToolBar`）、`ToolPanel`（终端下面拉出来的面板：半开、拉满、拖动，在里面打字时拉满）、`ToolPage`（文件和 AI 助手以外的工具）、`ToolState`（读主机的工具共用：没连接、不支持、读取失败怎么显示，刷新按钮，详情窗口，只在看着时读）。工具是 `AppModel` 的 `SideTool`，顺序和开关在「设置 › 侧栏功能」，只存在这台设备上。
+- `…/tools`：侧栏功能共用的零件（`ToolParts`：每个工具的图标和名称、工具图标排 `ToolStrip`、工具页的标题栏 `ToolBar`）、`ToolPanel`（终端下面拉出来的面板：半开、拉满、拖动，在里面打字时拉满）、`ToolPage`（哪个工具显示哪一页）、`ToolState`（没连接、没装、不支持、读取失败怎么显示 `ToolContent`，往下一层的页面 `ToolStack`，列表和卡片页，刷新和搜索，只在看着时读 `WhileConnected`）、`ToolRows`（一行 `ToolRow`、事实卡片、日志、先问再做 `Asked`）。工具是 `AppModel` 的 `SideTool`，顺序和开关在「设置 › 侧栏功能」，只存在这台设备上。
 - `…/snippets`：命令片段（同电脑版右侧栏，和电脑版存在同一个库里、一起同步）。`SnippetsModel`（片段和分类的副本，存储一变就重读；列表、搜索、折叠，表单里分类的路径）、`SnippetsPane`（列表、搜索、长按菜单、片段和分类的表单、删除前确认）。
 - `…/history`：历史命令（同电脑版右侧栏，读法在 shell-rs 的 `crates/shellrs-monitor`）。`HistoryModel`（在终端连接旁边的通道里读主机的历史文件、记住选的文件、搜索、什么时候执行过的说法）、`HistoryPane`（文件选择、搜索、列表、长按菜单）。
 - `…/tmux`、`…/docker`、`…/services`、`…/processes`、`…/connections`、`…/gpu`：tmux、Docker、系统服务、进程管理、网络连接、GPU/NPU（同电脑版右侧栏，命令和解析在 shell-rs 的 `crates/shellrs-monitor`，失败的原因由 `describe/DescribeTools` 说成话）。各有一个模型（在终端连接旁边的通道里读和执行）和一个页面；进程的表格和状态页的进程页是同一套，结束进程（`EndProcess`）GPU/NPU 也用。Docker 的启停和删除用 `execWithin`，最多等 30 秒加每个容器 10 秒（`dockerPatienceSeconds`）：停一个容器就可能要 10 秒，读取仍是 10 秒；到时还没结果就说可能仍在进行，不说失败。GPU/NPU 每 2 秒读一次，读取失败或 `nvidia-smi` 卡住就停下，点刷新再读；默认不显示，在「设置 › 侧栏功能」里打开。系统监控是 `…/status` 的 `TerminalMonitor` 和 `MonitorPane`：不另外登录，内容是卡片上的三个圆环（不能翻）加状态页详情的那几张卡片（`Readings`，经 `HostReadings` 取读数）。
@@ -167,7 +167,7 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 - `…/status`：状态页。`StatusModel`（选了哪些主机、什么时候连）和每台主机的 `HostMonitor`（`watchHost` 的连接、每 3 秒照核心的 `StatusReader` 读一次，读什么、速率和最近 3 分钟的曲线由它算，每次连接一个新的）、`StatusReading`（页面从读数里多取的：运行时长、有流量的网卡、核数）；列表和卡片（`StatusScreen`：圆环、翻面、网速和负载，选择主机）、详情页（`HostStatusScreen`）、进程页（`ProcessesPage`）、画图的零件（`StatusParts`：圆环、细条、每个核的柱、曲线，颜色由核心的高低档 `Severity` 定）和数字格式（`StatusFormat`）。详情、进程、选择主机都在列表的位置上打开，一页盖一页，记在 `AppModel.statusPath`。
 - `…/about`：开源许可（`OpenSource`：两份清单合成一份、搜索；许可证页，设置里已不列）。
 - `…/ads`：广告。`AdsModel`（位置、格式、什么时候加载，不碰 Android）、`GoogleAdsService`（唯一用 Google SDK 的地方：同意书、横幅、原生广告）、`AdViews`（广告卡片、原生广告的布局、`LoadsAd`）。
-- `…/assistant`：AI 助手。`AssistantModel`（模型服务和这台设备的选择：启用、默认模型、批准方式）、设置页（`AssistantSettingsScreen`）、模型服务表单（`ProviderEditor`，状态和预设、刷新模型的逻辑在 `ProviderForm`）、每个终端一份的对话（`ChatModel`：会话、事件、工具调用）和它的页面（`AssistantPane`：消息、Markdown、工具调用和确认卡片、输入框、历史；手机上全屏的是 `AssistantScreen`）。
+- `…/assistant`：AI 助手。`AssistantModel`（模型服务和这台设备的选择：启用、默认模型、批准方式）、设置页（`AssistantSettingsScreen`）、模型服务表单（`ProviderEditor`，状态和预设、刷新模型的逻辑在 `ProviderForm`）、每个终端一份的对话（`ChatModel`：会话、事件、工具调用）和它的页面（`AssistantPane`：标题和历史对话；`ConversationView`：消息、工具调用和批准卡片；`AnswerText`：Markdown；`Composer`：输入框、批准方式和模型）。
 - `…/describe`：核心的错误和失败翻成文案（SFTP 的在 `DescribeSftp.kt`，同步的在 `DescribeSync.kt`，AI 助手的在 `DescribeAssistant.kt`），删除前说的连带，大小、时长、权限的格式。
 - `app/src/main/res/drawable/os_<key>.xml`：系统图标，从电脑版的 `assets/icons/os` 转成 VectorDrawable，按核心的 `HostOs.key` 命名（Simple Icons，CC0）；核心加了系统就照样补一个。SVG 里圆弧的两个标志位可以和后面的数字连写（`a1 1 0 01-.99`），Android 读这种写法会错、画出来走样，所以有这种写法的都先展开成曲线（用 shell-rs 的 `design/mobile/generate.py` 里的 `words(path(d))`），加新图标也照做。
 - `app/src/main/res/values`：中文文案（源语言，也是兜底），`values-en` 是英文。
@@ -180,7 +180,7 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 
 ## 约定
 
-- **界面样式**：两端用同一套自己的样式，规范和源头在 shell-rs 的 `design/mobile`（先读那里的 README）。颜色、字号、间距只取 `Theme.colors`、`Type`、`Space` 等，不写死数值；图标只用 `Lucide`；要改数值改 `tokens.json`，再跑 `python3 ../shell-rs/design/mobile/generate.py`（`--check` 只检查生成的文件是不是最新）。看得见的自己画，返回手势、文字输入、分享、选文件、权限框用系统的。没有换过的页面仍是 Material 组件，颜色由 `ShellRSTheme` 映射成设计的颜色，不再跟随壁纸。还没换的：各个工具页、AI 助手、表单、凭据、同步、设置、广告。
+- **界面样式**：两端用同一套自己的样式，规范和源头在 shell-rs 的 `design/mobile`（先读那里的 README）。颜色、字号、间距只取 `Theme.colors`、`Type`、`Space` 等，不写死数值；图标只用 `Lucide`；要改数值改 `tokens.json`，再跑 `python3 ../shell-rs/design/mobile/generate.py`（`--check` 只检查生成的文件是不是最新）。看得见的自己画，返回手势、文字输入、分享、选文件、权限框用系统的。没有换过的页面仍是 Material 组件，颜色由 `ShellRSTheme` 映射成设计的颜色，不再跟随壁纸。还没换的：表单（连同命令片段的）、凭据、同步、设置、广告。
 - **主机页**：窄窗口点一行就连接；宽窗口点一行看详情（放得下时在列表右边，放不下时先把列表从 380 收窄到最少 320，还不够才在列表的位置、带返回，`AppLayout.listBesideDetail`），行尾的按钮才连接。左滑删除（先问），右滑编辑，长按是全部操作。第四层以下的分组不再缩进，名字前面写上一级。
 - **核心不产出文案。** 失败是一串类型化的环节，`Describe` 逐节翻译、用「: 」连起来，措辞照电脑版的 `locales/*.yml`；`when` 写全、不写 `else`，核心加了变体这里就编不过，要补上文案。
 - **文案**：中文在 `values/`、英文在 `values-en/`，两边的键、复数、占位符要一致（`StringsTest` 会查）；用词照 shell-rs 的 `CLAUDE.md` 用词表，iOS 已有的说法照搬。代码注释用英文（同 shell-rs 和 iOS），文档用中文。`localeFilters` 除了 `en` 还留着库的 `zh-rCN`：APK 里没有一个中文的语言配置时，Android 把不带限定符的 `values/` 当成英文，语言列表是「中文、英文」的用户就会看到英文（Material 自带的中文也一起被滤掉）。

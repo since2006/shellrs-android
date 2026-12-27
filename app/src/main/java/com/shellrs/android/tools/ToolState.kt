@@ -1,59 +1,59 @@
 package com.shellrs.android.tools
 
-import android.widget.Toast
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.LinkOff
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.shellrs.android.R
-import com.shellrs.android.app.DialogBars
-import com.shellrs.android.app.EmptyState
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.PageFoot
+import com.shellrs.android.design.ScrollEdge
+import com.shellrs.android.design.SearchField
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.WaitingPage
+import com.shellrs.android.design.Wheel
 import com.shellrs.android.terminal.TerminalSession
+import kotlinx.coroutines.delay
 
 /**
  * Runs [watch] while a tool shows, its [session] is connected and the app is in front: nothing
@@ -72,174 +72,199 @@ fun WhileConnected(session: TerminalSession, away: () -> Unit, watch: suspend ()
     }
 }
 
-/** Says [notice] in a toast, once. */
-@Composable
-fun Said(notice: String?, onSaid: () -> Unit) {
-    val context = LocalContext.current
-    LaunchedEffect(notice) {
-        if (notice != null) {
-            Toast.makeText(context, notice, Toast.LENGTH_SHORT).show()
-            onSaid()
-        }
+/** The pages opened over a tool's first, the last one showing: the system's back goes back from each. */
+class ToolSteps<T : Any> {
+    var pages by mutableStateOf(emptyList<T>())
+        private set
+
+    fun open(page: T) {
+        pages = pages + page
+    }
+
+    fun back() {
+        pages = pages.dropLast(1)
+    }
+
+    fun clear() {
+        pages = emptyList()
     }
 }
 
-/** A tool's 刷新, turning while it reads. */
+@Composable
+fun <T : Any> rememberToolSteps(): ToolSteps<T> = remember { ToolSteps() }
+
+/** A tool of several pages: the [first], and those of [steps], each over the one it was opened from, which stays as it was. */
+@Composable
+fun <T : Any> ToolStack(steps: ToolSteps<T>, first: @Composable () -> Unit, page: @Composable (T) -> Unit) {
+    val places = rememberSaveableStateHolder()
+    BackHandler(steps.pages.isNotEmpty(), steps::back)
+    Box(Modifier.fillMaxSize()) {
+        Box(if (steps.pages.isNotEmpty()) Modifier.clearAndSetSemantics {} else Modifier) { first() }
+        steps.pages.lastOrNull()?.let { shown ->
+            // It takes the touches, so none reach what is under it.
+            Box(Modifier.fillMaxSize().background(Theme.colors.chrome).pointerInput(Unit) {}) {
+                places.SaveableStateProvider(steps.pages.size) { page(shown) }
+            }
+        }
+        LaunchedEffect(steps.pages.size) { places.removeState(steps.pages.size + 1) }
+    }
+}
+
+// What a tool does.
+
+/** A tool's 刷新, turning while it reads, once that takes a moment. */
 @Composable
 fun RefreshButton(reading: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = !reading) {
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(reading) {
+        late = false
         if (reading) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        } else {
-            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.tools_refresh))
+            delay(300)
+            late = true
         }
+    }
+    if (reading && late) {
+        BusyMark(stringResource(R.string.tools_reading))
+    } else {
+        IconAction(Lucide.REFRESH_CW, stringResource(R.string.tools_refresh), onClick, size = Dimens.icon)
     }
 }
 
-/** A line under a tool's title: what it read. */
+/** In place of the button that began it; [label] says what is under way. */
 @Composable
-fun ToolSummary(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun BusyMark(label: String? = null, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(Dimens.touch).semantics { if (label != null) contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Wheel() }
+}
+
+/** The bar's 搜索, which shows or puts away the box under the bar; put away, it searches for nothing. */
+@Composable
+fun SearchAction(searching: Boolean, onSearching: (Boolean) -> Unit, onQuery: (String) -> Unit) {
+    IconAction(
+        if (searching) Lucide.X else Lucide.SEARCH,
+        stringResource(if (searching) R.string.tools_close_search else R.string.tools_search),
+        {
+            onSearching(!searching)
+            if (searching) onQuery("")
+        },
+        size = Dimens.icon,
+    )
+}
+
+/** The search box under a tool's bar, typed into as it opens. */
+@Composable
+fun ToolSearch(query: String, placeholder: String, onQuery: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    SearchField(
+        query, placeholder, stringResource(R.string.hosts_clear_search), onQuery,
+        Modifier.padding(start = Space.x16, end = Space.x16, top = Space.x2, bottom = Space.x8).focusRequester(focus),
+    )
+    LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+// What it shows.
+
+/** What a tool says where it has nothing to show of its host. */
+class ToolWords(
+    /** Under 终端没有连接: what shows once it is. */
+    val away: String,
+    /** The program it is about is not there. */
+    val missing: Said,
+    /** Not a host it can read: `uname -s` when it said. */
+    val unsupported: @Composable (String?) -> Said,
+) {
+    class Said(val title: String, val text: String? = null)
 }
 
 /**
  * What a tool shows of its host: [content] of what it [read], under why a later reading failed;
- * with nothing to show, why ([words] says it for the tool), or that it is reading.
+ * with nothing to show, why, or that it is reading. [again] reads it again; none for what does so by
+ * itself.
  */
 @Composable
 fun <T : Any> ToolContent(
     read: T?,
     unread: ToolProblem?,
-    icon: ImageVector,
-    words: @Composable (ToolProblem) -> String,
+    words: ToolWords,
+    again: (() -> Unit)?,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     when {
         // What was read before a failed reading still says something.
         read != null && (unread == null || unread is ToolProblem.Failed) -> Column(Modifier.fillMaxSize()) {
-            if (unread != null) {
-                Text(
-                    words(unread),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            if (unread is ToolProblem.Failed) {
+                Notice(
+                    stringResource(R.string.tools_read_failed, unread.reason),
+                    NoticeKind.BAD,
+                    Modifier.padding(start = Space.x20, end = Space.x20, bottom = Space.x12),
                 )
             }
             content(read)
         }
-        unread != null -> EmptyState(if (unread == ToolProblem.NotConnected) Icons.Outlined.LinkOff else icon, words(unread))
-        else -> Reading()
-    }
-}
-
-/** Something on its way from the host. */
-@Composable
-fun Reading(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-}
-
-/** A line in the middle of an empty list: nothing the search or the tab lets through. */
-@Composable
-fun ToolNote(text: String) {
-    Text(
-        text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(24.dp),
-    )
-}
-
-/** A state in a soft tag of its [color]. */
-@Composable
-fun StateTag(text: String, color: Color) {
-    Surface(color = color.copy(alpha = 0.14f), contentColor = color, shape = RoundedCornerShape(50)) {
-        Text(text, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-    }
-}
-
-/** A field of a thing's details: what it is, and its value, which a long press selects to copy. */
-@Composable
-fun DetailField(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.Start)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        SelectionContainer(Modifier.widthIn(max = 220.dp)) {
-            Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+        else -> when (unread) {
+            null -> WaitingPage(stringResource(R.string.tools_reading))
+            ToolProblem.NotConnected -> EmptyPage(stringResource(R.string.terminal_command_not_connected), icon = Lucide.UNPLUG, text = words.away)
+            ToolProblem.Missing -> Without(words.missing)
+            is ToolProblem.Unsupported -> Without(words.unsupported(unread.system))
+            is ToolProblem.Failed -> UnreadPage(unread.reason, again)
         }
     }
 }
 
-/** What a program printed, in its own face, to select from. */
 @Composable
-fun Printed(text: String, modifier: Modifier = Modifier) {
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
-        SelectionContainer {
-            Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(12.dp))
+private fun Without(said: ToolWords.Said) {
+    EmptyPage(said.title, icon = Lucide.BAN, text = said.text)
+}
+
+/** Why a page has nothing, and reading it again. */
+@Composable
+fun UnreadPage(why: String, again: (() -> Unit)?) {
+    EmptyPage(stringResource(R.string.tools_unread), icon = Lucide.CIRCLE_ALERT, text = why) {
+        if (again != null) {
+            ActionButton(stringResource(R.string.tools_retry), again, kind = ButtonKind.SECONDARY)
         }
     }
 }
 
-/** A thing's details or its log, [read] in full, why it could not be, or that it is on its way. */
+/**
+ * A tool's list, on its ground: rows without lines, a line over them while they are scrolled. Another
+ * [of] is another list, from its top.
+ */
 @Composable
-fun <T> ReadDetails(read: Result<T>?, content: @Composable (T) -> Unit) {
-    when {
-        read == null -> Reading()
-        else -> read.fold(onSuccess = { content(it) }, onFailure = { ToolNote(it.message.orEmpty()) })
+fun ToolList(of: Any? = null, sides: Dp = Space.x8, rows: LazyListScope.() -> Unit) {
+    val list = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { list.canScrollBackward } }
+    var shown by remember { mutableStateOf(of) }
+    LaunchedEffect(of) {
+        // Not as it comes back from under another page.
+        if (of != shown) {
+            shown = of
+            list.scrollToItem(0)
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        ScrollEdge(scrolled)
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = sides)) {
+            rows()
+            item(key = "foot") { PageFoot(Space.x16) }
+        }
     }
 }
 
-/** A log, shown from its newest lines, the last. */
+/** A tool's page of cards. */
 @Composable
-fun PrintedLog(text: String) {
+fun ToolCards(spacing: Dp = Space.x16, cards: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
-    LaunchedEffect(text) {
-        // Once laid out: before that there is nowhere to scroll to.
-        withFrameNanos {}
-        scroll.scrollTo(scroll.maxValue)
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(12.dp)) { Printed(text) }
-}
-
-/** The details of one thing of a tool's list, over the whole window: what can be done to it along the bottom. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-fun DetailsDialog(
-    title: String,
-    subtitle: String,
-    onClose: () -> Unit,
-    actions: @Composable RowScope.() -> Unit = {},
-    commands: @Composable RowScope.() -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false),
-    ) {
-        DialogBars()
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                            ToolSummary(subtitle)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close)) }
-                    },
-                    actions = actions,
-                )
-            },
-            bottomBar = {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    FlowRow(
-                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) { commands() }
-                }
-            },
-        ) { padding ->
-            Column(Modifier.padding(padding).fillMaxSize(), content = content)
+    Column(Modifier.fillMaxSize()) {
+        ScrollEdge(scroll.canScrollBackward)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(start = Space.x16, end = Space.x16, top = Space.x4),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            cards()
+            PageFoot(Space.x24 - spacing)
         }
     }
 }

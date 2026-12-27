@@ -92,7 +92,7 @@ class ConnectionsModel(private val exec: suspend (String) -> ByteArray, private 
             } catch (e: SshException.NotConnected) {
                 ToolProblem.NotConnected
             } catch (e: SshException) {
-                ToolProblem.Failed(Words.get(R.string.tools_read_failed, Describe.ssh(e)))
+                ToolProblem.Failed(Describe.ssh(e))
             }
             reading = false
         }

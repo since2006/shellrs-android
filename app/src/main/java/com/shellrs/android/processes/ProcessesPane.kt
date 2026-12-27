@@ -1,215 +1,184 @@
 package com.shellrs.android.processes
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
-import com.shellrs.android.app.FormSection
-import com.shellrs.android.app.ProblemDialog
-import com.shellrs.android.app.copyText
-import com.shellrs.android.app.warningColor
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.Format
 import com.shellrs.android.describe.processState
-import com.shellrs.android.snippets.SearchField
+import com.shellrs.android.design.CopyAction
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Toasts
+import com.shellrs.android.files.BackAction
 import com.shellrs.android.status.ProcessHeadings
 import com.shellrs.android.status.ProcessRow
 import com.shellrs.android.status.StatusFormat
 import com.shellrs.android.terminal.TerminalSession
-import com.shellrs.android.tools.DetailField
-import com.shellrs.android.tools.DetailsDialog
-import com.shellrs.android.tools.Printed
+import com.shellrs.android.tools.Asked
+import com.shellrs.android.tools.CardSection
+import com.shellrs.android.tools.Fact
+import com.shellrs.android.tools.FactCard
+import com.shellrs.android.tools.NothingFound
+import com.shellrs.android.tools.PrintedCard
+import com.shellrs.android.tools.ReadDetails
 import com.shellrs.android.tools.RefreshButton
-import com.shellrs.android.tools.Said
+import com.shellrs.android.tools.SearchAction
 import com.shellrs.android.tools.ToolBar
+import com.shellrs.android.tools.ToolCards
 import com.shellrs.android.tools.ToolContent
-import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolProblem
-import com.shellrs.android.tools.ToolSummary
+import com.shellrs.android.tools.ToolList
+import com.shellrs.android.tools.ToolPrompts
+import com.shellrs.android.tools.ToolSearch
+import com.shellrs.android.tools.ToolStack
+import com.shellrs.android.tools.ToolSteps
+import com.shellrs.android.tools.ToolWords
 import com.shellrs.android.tools.WhileConnected
-import com.shellrs.core.HostProcess
+import com.shellrs.android.tools.rememberToolSteps
 import com.shellrs.core.ProcessDetails
 import com.shellrs.core.statusProcessLimit
-
-/** A process to end, once the user agrees. */
-private class Ending(val process: HostProcess, val force: Boolean)
 
 /**
  * 进程管理 beside a terminal or over it, as the desktop's right sidebar has it: the host's
  * processes by memory or CPU; a tap opens one's details, to end it from.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ProcessesPane(session: TerminalSession) {
     val processes = session.openProcesses()
-    var searching by remember { mutableStateOf(processes.query.isNotEmpty()) }
-    var opened by remember { mutableStateOf<ProcessDetails?>(null) }
-    var ending by remember { mutableStateOf<Ending?>(null) }
+    // The process opened, as it was then.
+    val steps = rememberToolSteps<ProcessDetails>()
+    var asked by remember { mutableStateOf<Asked?>(null) }
     WhileConnected(session, processes::notConnected, processes::watch)
-    Said(processes.notice) { processes.notice = null }
+    Toasts(processes.notice, { processes.notice = null }) {
+        ToolStack(steps, first = { Lists(processes, steps) }) { ProcessPage(processes, it, steps) { question -> asked = question } }
+    }
+    ToolPrompts(asked, { asked = it }, processes.problem) { processes.problem = null }
+}
 
+@Composable
+private fun words(): ToolWords {
+    val only = stringResource(R.string.tools_only_linux)
+    val unsupported = ToolWords.Said(stringResource(R.string.processes_unsupported), only)
+    return ToolWords(stringResource(R.string.processes_not_connected), unsupported) { system ->
+        if (system == null) unsupported else ToolWords.Said(stringResource(R.string.processes_unsupported_system, system), only)
+    }
+}
+
+@Composable
+private fun Lists(processes: ProcessesModel, steps: ToolSteps<ProcessDetails>) {
+    var searching by remember { mutableStateOf(processes.query.isNotEmpty()) }
     Column(Modifier.fillMaxSize()) {
         ToolBar(
             stringResource(R.string.tool_processes),
-            subtitle = processes.read?.let {
-                {
-                    val count = it.processes.size
-                    ToolSummary(pluralStringResource(R.plurals.processes_summary, count, count, ProcessesModel.INTERVAL.inWholeSeconds.toInt()))
-                }
+            processes.read?.let {
+                val count = it.processes.size
+                pluralStringResource(R.plurals.processes_summary, count, count, ProcessesModel.INTERVAL.inWholeSeconds.toInt())
             },
         ) {
             if (processes.read != null) {
-                IconButton(onClick = {
-                    searching = !searching
-                    if (!searching) processes.query = ""
-                }) {
-                    Icon(if (searching) Icons.Default.Close else Icons.Default.Search, contentDescription = stringResource(R.string.tools_search))
-                }
+                SearchAction(searching, { searching = it }) { processes.query = it }
             }
             RefreshButton(processes.reading, processes::refresh)
         }
-        ToolContent(processes.read, processes.unread, Icons.AutoMirrored.Outlined.ListAlt, words = { problemText(it) }) { read ->
+        ToolContent(processes.read, processes.unread, words(), again = processes::refresh) { read ->
             if (searching) {
-                SearchField(processes.query, stringResource(R.string.processes_search)) { processes.query = it }
-            }
-            if (read.truncated) {
-                Text(
-                    stringResource(R.string.processes_truncated, statusProcessLimit().toInt()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = warningColor(),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
+                ToolSearch(processes.query, stringResource(R.string.processes_search)) { processes.query = it }
             }
             val order = processes.order
             // Sorted once for each reading, search and order, not at every frame.
             val shown = remember(read, processes.query, order) { processes.shown }
-            val list = rememberLazyListState()
-            LaunchedEffect(order, processes.query) { list.scrollToItem(0) }
-            ProcessHeadings(order) { processes.order = it }
-            LazyColumn(Modifier.fillMaxSize(), state = list) {
-                if (shown.isEmpty()) {
-                    item { ToolNote(stringResource(if (processes.query.isBlank()) R.string.processes_empty else R.string.processes_no_match)) }
-                }
-                items(shown, key = { it.pid.toLong() }) { process ->
-                    ProcessRow(
-                        process.name,
-                        listOf("PID ${process.pid}", process.user ?: "—", Describe.processState(process.state)),
-                        process.cpu,
-                        process.memory,
-                        order,
-                        onOpen = { opened = processes.details(process.pid) },
-                    )
-                }
-            }
-        }
-    }
-
-    opened?.let { first ->
-        // As each reading has it, and as it last was once it is gone.
-        LaunchedEffect(processes.read) { processes.details(first.process.pid)?.let { if (it.started == first.started) opened = it } }
-        Details(processes, first, onEnd = { ending = Ending(first.process, it) }, onClose = { opened = null })
-    }
-    ending?.let {
-        val process = it.process
-        EndProcessDialog(
-            process.pid,
-            process.name,
-            process.user,
-            it.force,
-            onConfirm = { processes.end(process, it.force) { opened = null } },
-            onDismiss = { ending = null },
-        )
-    }
-    ProblemDialog(processes.problem) { processes.problem = null }
-}
-
-@Composable
-private fun problemText(problem: ToolProblem): String = when (problem) {
-    ToolProblem.NotConnected -> stringResource(R.string.processes_not_connected)
-    ToolProblem.Missing -> stringResource(R.string.processes_unsupported)
-    is ToolProblem.Unsupported ->
-        problem.system?.let { stringResource(R.string.processes_unsupported_system, it) } ?: stringResource(R.string.processes_unsupported)
-    is ToolProblem.Failed -> problem.reason
-}
-
-/** A process in full, its command line, and ending it. */
-@Composable
-private fun Details(processes: ProcessesModel, details: ProcessDetails, onEnd: (Boolean) -> Unit, onClose: () -> Unit) {
-    val context = LocalContext.current
-    val process = details.process
-    var command by remember { mutableStateOf<Result<String>?>(null) }
-    LaunchedEffect(process.pid) { command = processes.commandLine(process.pid) }
-    val none = stringResource(R.string.processes_none)
-    DetailsDialog(
-        process.name,
-        "PID ${process.pid} · ${process.user ?: "—"}",
-        onClose,
-        commands = { EndProcessButtons(onEnd) },
-    ) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { FormSection(stringResource(R.string.processes_command)) }
-                command?.getOrNull()?.let {
-                    IconButton(onClick = { copyText(context, it) }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.snippets_copy))
+            when {
+                shown.isNotEmpty() -> {
+                    ProcessHeadings(order) { processes.order = it }
+                    ToolList(of = order to processes.query, sides = 0.dp) {
+                        if (read.truncated) {
+                            item(key = "truncated") {
+                                Notice(
+                                    stringResource(R.string.processes_truncated, statusProcessLimit().toInt()),
+                                    NoticeKind.WARN,
+                                    Modifier.padding(horizontal = Space.x20, vertical = Space.x8),
+                                )
+                            }
+                        }
+                        items(shown, key = { it.pid.toLong() }) { process ->
+                            ProcessRow(
+                                process.name,
+                                listOf("PID ${process.pid}", process.user ?: "—", Describe.processState(process.state)),
+                                process.cpu,
+                                process.memory,
+                                order,
+                                onOpen = { processes.details(process.pid)?.let(steps::open) },
+                            )
+                        }
                     }
                 }
+                processes.query.isBlank() -> EmptyPage(stringResource(R.string.processes_empty))
+                else -> NothingFound(processes.query) { processes.query = "" }
             }
-            when (val command = command) {
-                null -> CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
-                else -> command.fold(
-                    onSuccess = { Printed(it, Modifier.padding(vertical = 8.dp)) },
-                    onFailure = { Text(it.message.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp)) },
-                )
-            }
-            FormSection(stringResource(R.string.processes_info))
-            DetailField(
-                stringResource(R.string.processes_field_parent),
-                details.parent?.let { parent -> details.parentName?.let { "$it ($parent)" } ?: "PID $parent" } ?: none,
-            )
-            DetailField(stringResource(R.string.processes_field_state), "${Describe.processState(process.state)} (${details.letters})")
-            DetailField(stringResource(R.string.processes_field_started), Format.longDate(details.started))
-            DetailField(stringResource(R.string.processes_field_running), Format.duration(details.runningSeconds))
-            DetailField(stringResource(R.string.processes_field_cpu), process.cpu?.let(StatusFormat::percent) ?: "—")
-            DetailField(stringResource(R.string.processes_field_cpu_time), Format.duration(details.cpuSeconds))
-            DetailField(stringResource(R.string.processes_field_memory), "${StatusFormat.bytes(process.memory)} (${StatusFormat.percent(process.memoryPercent)})")
-            DetailField(stringResource(R.string.processes_field_virtual_memory), StatusFormat.bytes(details.virtualMemory))
-            DetailField(stringResource(R.string.processes_field_threads), details.threads.toString())
-            DetailField(stringResource(R.string.processes_field_terminal), details.terminal ?: none)
-            DetailField(stringResource(R.string.processes_field_priority), details.priority.toString())
-            DetailField("Nice", details.nice.toString())
-            DetailField(stringResource(R.string.processes_field_children), details.children.toString())
-            DetailField(stringResource(R.string.processes_field_descendants), details.descendants.toString())
         }
     }
+}
+
+/** A process in full, as it was when it was opened [first] and as each reading has it since, its command line, and ending it. */
+@Composable
+private fun ProcessPage(processes: ProcessesModel, first: ProcessDetails, steps: ToolSteps<ProcessDetails>, onAsk: (Asked) -> Unit) {
+    var details by remember { mutableStateOf(first) }
+    var command by remember { mutableStateOf<Result<String>?>(null) }
+    val process = details.process
+    // As it last was once it is gone; another may have its number by then.
+    LaunchedEffect(processes.read) { processes.details(process.pid)?.let { if (it.started == first.started) details = it } }
+    LaunchedEffect(Unit) { command = processes.commandLine(process.pid) }
+    Column(Modifier.fillMaxSize()) {
+        ToolBar(process.name, "PID ${process.pid} · ${process.user ?: "—"}", mono = true, lead = { BackAction(steps::back) }) {
+            CopyAction(stringResource(R.string.snippets_copy), command?.getOrNull())
+        }
+        ToolCards {
+            EndProcessButtons(process.pid, process.name, process.user, onAsk) { force -> processes.end(process, force, steps::clear) }
+            CardSection(stringResource(R.string.processes_command)) { ReadDetails(command) { PrintedCard(it) } }
+            CardSection(stringResource(R.string.processes_info)) { FactCard(facts(details)) }
+        }
+    }
+}
+
+@Composable
+private fun facts(details: ProcessDetails): List<Fact> {
+    val process = details.process
+    return listOf(
+        Fact(
+            stringResource(R.string.processes_field_parent),
+            details.parent?.let { parent -> details.parentName?.let { "$it ($parent)" } ?: "PID $parent" },
+            mono = true,
+        ),
+        Fact(stringResource(R.string.processes_field_state), "${Describe.processState(process.state)} (${details.letters})"),
+        Fact(stringResource(R.string.processes_field_started), Format.longDate(details.started)),
+        Fact(stringResource(R.string.processes_field_running), Format.duration(details.runningSeconds)),
+        Fact(stringResource(R.string.processes_field_cpu), process.cpu?.let(StatusFormat::percent), mono = true),
+        Fact(stringResource(R.string.processes_field_cpu_time), Format.duration(details.cpuSeconds)),
+        Fact(
+            stringResource(R.string.processes_field_memory),
+            "${StatusFormat.bytes(process.memory)} (${StatusFormat.percent(process.memoryPercent)})",
+            mono = true,
+        ),
+        Fact(stringResource(R.string.processes_field_virtual_memory), StatusFormat.bytes(details.virtualMemory), mono = true),
+        Fact(stringResource(R.string.processes_field_threads), details.threads.toString(), mono = true),
+        Fact(stringResource(R.string.processes_field_terminal), details.terminal, mono = true),
+        Fact(stringResource(R.string.processes_field_priority), details.priority.toString(), mono = true),
+        Fact("Nice", details.nice.toString(), mono = true),
+        Fact(stringResource(R.string.processes_field_children), details.children.toString(), mono = true),
+        Fact(stringResource(R.string.processes_field_descendants), details.descendants.toString(), mono = true),
+    )
 }

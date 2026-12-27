@@ -3,8 +3,6 @@ package com.shellrs.android.gpu
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.shellrs.android.R
-import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.processes.endProcess
 import com.shellrs.android.tools.ToolProblem
@@ -14,6 +12,8 @@ import com.shellrs.core.GpuReading
 import com.shellrs.core.SshException
 import com.shellrs.core.gpuCommand
 import com.shellrs.core.parseGpu
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -21,8 +21,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * GPU/NPU beside a terminal: its host's accelerators and what computes on them, as the desktop's
@@ -113,7 +111,7 @@ class GpuModel(
             notConnected()
             return false
         } catch (e: SshException) {
-            unread = ToolProblem.Failed(Words.get(R.string.tools_read_failed, Describe.ssh(e)))
+            unread = ToolProblem.Failed(Describe.ssh(e))
             paused = true
             return false
         }

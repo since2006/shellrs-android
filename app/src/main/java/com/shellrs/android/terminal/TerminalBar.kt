@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,14 +23,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
+import com.shellrs.android.app.CountBadge
+import com.shellrs.android.assistant.ChatModel
 import com.shellrs.android.design.Cursor
 import com.shellrs.android.design.Dimens
 import com.shellrs.android.design.FloatingMenu
@@ -62,16 +67,29 @@ fun TerminalBar(model: AppModel, session: TerminalSession, modifier: Modifier = 
         ) {
             IconAction(Lucide.CHEVRON_DOWN, stringResource(R.string.terminal_hide), model::hideTerminal)
             Box(Modifier.weight(1f)) { TitleButton(model, session) }
-            IconAction(
-                if (model.sideToolsFitBeside) Lucide.PANEL_RIGHT else Lucide.PANEL_BOTTOM,
-                stringResource(R.string.tools),
-                model::toggleSideTools,
-                on = model.sideTool != null,
-                enabled = model.sideToolsShown.isNotEmpty(),
-            )
+            ToolsButton(model, session)
             MoreButton(model, session)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+    }
+}
+
+/** Shows or puts away the tools; while none shows, it says how many calls of AI 助手 wait there unseen for the user's word. */
+@Composable
+private fun ToolsButton(model: AppModel, session: TerminalSession) {
+    val waiting = if (model.sideTool == null) session.assistant?.calls?.values?.count { it.phase == ChatModel.Phase.ASKING } ?: 0 else 0
+    val said = if (waiting > 0) pluralStringResource(R.plurals.assistant_waiting, waiting, waiting) else null
+    Box(Modifier.semantics(mergeDescendants = true) { if (said != null) stateDescription = said }) {
+        IconAction(
+            if (model.sideToolsFitBeside) Lucide.PANEL_RIGHT else Lucide.PANEL_BOTTOM,
+            stringResource(R.string.tools),
+            model::toggleSideTools,
+            on = model.sideTool != null,
+            enabled = model.sideToolsShown.isNotEmpty(),
+        )
+        if (waiting > 0) {
+            CountBadge(waiting, Modifier.align(Alignment.TopEnd).offset(y = 2.dp))
+        }
     }
 }
 

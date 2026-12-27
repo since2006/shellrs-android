@@ -188,7 +188,7 @@ private fun Tools(
         ) {
             ChromeTheme(dark = true) {
                 // Another terminal's are other files and another conversation: opened afresh, not these updated.
-                key(session.id) { ToolPage(model, session, shown, onTyped, close) }
+                key(session.id) { ToolPage(model, session, shown, onTyped) }
             }
         }
     }

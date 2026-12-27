@@ -1,28 +1,14 @@
 package com.shellrs.android.gpu
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,47 +16,66 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
-import com.shellrs.android.app.FormSection
-import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.Words
-import com.shellrs.android.app.goodColor
-import com.shellrs.android.app.warningColor
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.gpuError
 import com.shellrs.android.describe.gpuHealth
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.CardLine
+import com.shellrs.android.design.CopyAction
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.FactRow
+import com.shellrs.android.design.Figure
+import com.shellrs.android.design.FigureGrid
+import com.shellrs.android.design.FoldMark
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.PressRow
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Toasts
+import com.shellrs.android.design.Type
+import com.shellrs.android.design.Weight
+import com.shellrs.android.design.folds
+import com.shellrs.android.design.pressable
+import com.shellrs.android.files.BackAction
 import com.shellrs.android.processes.EndProcessButtons
-import com.shellrs.android.processes.EndProcessDialog
 import com.shellrs.android.status.StatusFormat
 import com.shellrs.android.status.ThinMeter
 import com.shellrs.android.status.uptime
 import com.shellrs.android.terminal.TerminalSession
-import com.shellrs.android.tools.DetailField
-import com.shellrs.android.tools.DetailsDialog
-import com.shellrs.android.tools.Printed
+import com.shellrs.android.tools.Asked
+import com.shellrs.android.tools.CardSection
+import com.shellrs.android.tools.Fact
+import com.shellrs.android.tools.FactCard
+import com.shellrs.android.tools.PrintedCard
 import com.shellrs.android.tools.RefreshButton
-import com.shellrs.android.tools.Said
-import com.shellrs.android.tools.StateTag
 import com.shellrs.android.tools.ToolBar
+import com.shellrs.android.tools.ToolCards
 import com.shellrs.android.tools.ToolContent
-import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolProblem
-import com.shellrs.android.tools.ToolSummary
+import com.shellrs.android.tools.ToolPrompts
+import com.shellrs.android.tools.ToolStack
+import com.shellrs.android.tools.ToolSteps
+import com.shellrs.android.tools.ToolWords
 import com.shellrs.android.tools.WhileConnected
+import com.shellrs.android.tools.rememberToolSteps
 import com.shellrs.core.GpuDevice
 import com.shellrs.core.GpuProcess
 import com.shellrs.core.GpuReading
 import com.shellrs.core.LoadLevel
-
-/** A process to end, once the user agrees. */
-private class Ending(val process: GpuProcess, val force: Boolean)
 
 /**
  * GPU/NPU beside a terminal or over it, as the desktop's right sidebar has it: the figures over
@@ -80,63 +85,13 @@ private class Ending(val process: GpuProcess, val force: Boolean)
 @Composable
 fun GpuPane(session: TerminalSession) {
     val gpu = session.openGpu()
-    var opened by remember { mutableStateOf<GpuProcess?>(null) }
-    var ending by remember { mutableStateOf<Ending?>(null) }
+    val steps = rememberToolSteps<GpuProcess>()
+    var asked by remember { mutableStateOf<Asked?>(null) }
     WhileConnected(session, gpu::notConnected, gpu::watch)
-    Said(gpu.notice) { gpu.notice = null }
-
-    Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_gpu), subtitle = gpu.read?.let { { ToolSummary(summary(it)) } }) {
-            RefreshButton(gpu.reading, gpu::refresh)
-        }
-        ToolContent(gpu.read, gpu.unread, Icons.Outlined.Memory, words = { problemText(it) }) { read ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                item(key = "about") { About(read, gpu.paused) }
-                if (read.devices.isEmpty()) {
-                    if (read.errors.isEmpty()) {
-                        item { ToolNote(stringResource(R.string.gpu_no_devices)) }
-                    }
-                    return@LazyColumn
-                }
-                item(key = "overview") { Overview(read) }
-                item(key = "devices") {
-                    Heading(stringResource(R.string.gpu_devices), read.devices.size) {
-                        // With one device there is nothing to do all at once.
-                        if (read.devices.size > 1) {
-                            TextButton(onClick = gpu::toggleAll) {
-                                Text(stringResource(if (gpu.everyUnfolded) R.string.gpu_fold_all else R.string.gpu_unfold_all))
-                            }
-                        }
-                    }
-                }
-                items(read.devices, key = { "device ${it.key}" }) { device ->
-                    // One model for all of them is said above already.
-                    Device(device, named = read.model == null, unfolded = gpu.isUnfolded(device)) { gpu.toggle(device) }
-                }
-                item(key = "processes") { Heading(stringResource(R.string.gpu_processes), read.processes.size) }
-                if (read.processes.isEmpty()) {
-                    item { ToolNote(stringResource(R.string.gpu_no_processes)) }
-                }
-                // Without keys: one process may compute on several devices, or on two slices of one.
-                items(read.processes) { process -> Process(process) { opened = process } }
-            }
-        }
+    Toasts(gpu.notice, { gpu.notice = null }) {
+        ToolStack(steps, first = { Devices(gpu, steps) }) { ProcessPage(gpu, it, steps) { question -> asked = question } }
     }
-
-    opened?.let { process ->
-        ProcessDetails(process, onEnd = { ending = Ending(process, it) }, onClose = { opened = null })
-    }
-    ending?.let {
-        EndProcessDialog(
-            it.process.pid,
-            it.process.program,
-            it.process.user,
-            it.force,
-            onConfirm = { gpu.end(it.process, it.force) { opened = null } },
-            onDismiss = { ending = null },
-        )
-    }
-    ProblemDialog(gpu.problem) { gpu.problem = null }
+    ToolPrompts(asked, { asked = it }, gpu.problem) { gpu.problem = null }
 }
 
 /** 「共 8 个设备 · 已运行 32 天」. */
@@ -146,32 +101,58 @@ private fun summary(read: GpuReading): String = listOfNotNull(
 ).joinToString(" · ")
 
 @Composable
-private fun problemText(problem: ToolProblem): String = when (problem) {
-    ToolProblem.NotConnected -> stringResource(R.string.gpu_not_connected)
-    ToolProblem.Missing, is ToolProblem.Unsupported -> stringResource(R.string.gpu_no_tools)
-    is ToolProblem.Failed -> problem.reason
+private fun words(): ToolWords {
+    val without = ToolWords.Said(stringResource(R.string.gpu_no_tools), stringResource(R.string.gpu_no_tools_note))
+    return ToolWords(stringResource(R.string.gpu_not_connected), without) { without }
 }
 
 @Composable
-private fun levelColor(level: LoadLevel, normal: Color): Color = when (level) {
-    LoadLevel.NORMAL -> normal
-    LoadLevel.HIGH -> warningColor()
-    LoadLevel.CRITICAL -> MaterialTheme.colorScheme.error
+private fun Devices(gpu: GpuModel, steps: ToolSteps<GpuProcess>) {
+    Column(Modifier.fillMaxSize()) {
+        ToolBar(stringResource(R.string.tool_gpu), gpu.read?.let(::summary)) {
+            RefreshButton(gpu.reading, gpu::refresh)
+        }
+        ToolContent(gpu.read, gpu.unread, words(), again = gpu::refresh) { read ->
+            if (read.devices.isEmpty() && read.errors.isEmpty()) {
+                EmptyPage(stringResource(R.string.gpu_no_devices))
+            } else {
+                ToolCards(Space.x12) {
+                    About(read, gpu.paused)
+                    if (read.devices.isNotEmpty()) {
+                        Overview(read)
+                        // With one device there is nothing to do all at once.
+                        if (read.devices.size > 1) {
+                            DevicesHeading(read.devices.size, gpu.everyUnfolded, gpu::toggleAll)
+                        }
+                        for (device in read.devices) {
+                            // One model for all of them is said above already.
+                            Device(device, named = read.model == null, open = gpu.isUnfolded(device)) { gpu.toggle(device) }
+                        }
+                        Processes(read.processes, steps::open)
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** The model and the driver, that the readings stopped, and what a tool said instead of answering. */
 @Composable
 private fun About(read: GpuReading, paused: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val driver = read.drivers.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.gpu_driver, it.joinToString(", ")) }
-        listOfNotNull(read.model, driver).takeIf { it.isNotEmpty() }?.let {
-            Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+    val driver = read.drivers.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.gpu_driver, it.joinToString(", ")) }
+    val what = listOfNotNull(read.model, driver)
+    if (what.isEmpty() && !paused && read.errors.isEmpty()) {
+        return
+    }
+    Column(Modifier.padding(horizontal = Space.x4), verticalArrangement = Arrangement.spacedBy(Space.x8)) {
+        if (what.isNotEmpty()) {
+            Text(what.joinToString(" · "), style = Type.note, color = Theme.colors.textMuted)
         }
         if (paused) {
-            Text(stringResource(R.string.gpu_paused), style = MaterialTheme.typography.bodySmall, color = warningColor())
+            Notice(stringResource(R.string.gpu_paused), NoticeKind.WARN)
         }
         for (error in read.errors) {
-            Text(Describe.gpuError(error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Notice(Describe.gpuError(error), NoticeKind.BAD)
         }
     }
 }
@@ -180,88 +161,149 @@ private fun About(read: GpuReading, paused: Boolean) {
 @Composable
 private fun Overview(read: GpuReading) {
     val summary = read.summary
-    val normal = MaterialTheme.colorScheme.onSurface
-    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row {
-            Figure(R.string.gpu_overview_utilization, GpuFormat.share(summary.utilization), normal, Modifier.weight(1f))
-            Figure(
-                R.string.gpu_overview_memory,
-                GpuFormat.share(summary.memoryPercent),
-                normal,
-                Modifier.weight(1f),
-                GpuFormat.memory(summary.memoryUsed, summary.memoryTotal),
+    CardColumn {
+        Box(Modifier.padding(Space.x16)) {
+            FigureGrid(
+                Figure(stringResource(R.string.gpu_overview_utilization), GpuFormat.share(summary.utilization)),
+                Figure(stringResource(R.string.gpu_overview_memory), GpuFormat.memory(summary.memoryUsed, summary.memoryTotal)),
+                Figure(
+                    stringResource(R.string.gpu_overview_temperature),
+                    GpuFormat.temperature(summary.temperature),
+                    alert = summary.heat != LoadLevel.NORMAL,
+                ),
+                Figure(stringResource(R.string.gpu_overview_power), GpuFormat.power(summary.power)),
             )
         }
-        Row {
-            Figure(R.string.gpu_overview_temperature, GpuFormat.temperature(summary.temperature), levelColor(summary.heat, normal), Modifier.weight(1f))
-            Figure(R.string.gpu_overview_power, GpuFormat.power(summary.power), normal, Modifier.weight(1f))
-        }
     }
 }
 
 @Composable
-private fun Figure(label: Int, value: String, color: Color, modifier: Modifier, under: String? = null) {
-    Column(modifier) {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = color)
-        under?.let { ToolSummary(it) }
-    }
-}
-
-@Composable
-private fun Heading(title: String, count: Int, action: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("$title $count", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
-        action()
+private fun DevicesHeading(count: Int, allOpen: Boolean, onToggleAll: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = Space.x4), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "${stringResource(R.string.gpu_devices)} $count",
+            Modifier.weight(1f).semantics { heading() },
+            style = Type.section,
+            color = Theme.colors.textMuted,
+        )
+        ActionButton(stringResource(if (allOpen) R.string.gpu_fold_all else R.string.gpu_unfold_all), onToggleAll, kind = ButtonKind.PLAIN)
     }
 }
 
 /** A device: its heat and power, how busy it is and its memory; a tap unfolds what it is. */
 @Composable
-private fun Device(device: GpuDevice, named: Boolean, unfolded: Boolean, onToggle: () -> Unit) {
-    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        onClick = onToggle,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(
-                    if (unfolded) Icons.Default.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = quiet,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(device.label, fontWeight = FontWeight.Medium, maxLines = 1)
-                Text(
-                    if (named) device.name else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = quiet,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(GpuFormat.temperature(device.temperature), style = MaterialTheme.typography.bodySmall, color = levelColor(device.heat, MaterialTheme.colorScheme.onSurface))
-                Text(GpuFormat.power(device.power), style = MaterialTheme.typography.bodySmall, color = quiet)
+private fun Device(device: GpuDevice, named: Boolean, open: Boolean, onToggle: () -> Unit) {
+    val colors = Theme.colors
+    CardColumn {
+        Column(
+            Modifier.folds(open, onToggle).pressable(radius = 0.dp, onClick = onToggle).padding(Space.x16),
+            verticalArrangement = Arrangement.spacedBy(Space.x12),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x12)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Text(device.label, style = Type.itemStrong, color = colors.text, maxLines = 1)
+                    if (named) {
+                        Text(device.name, style = Type.note, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (device.heat != LoadLevel.NORMAL) {
+                    LucideIcon(Lucide.TRIANGLE_ALERT, null, size = 14.dp, tint = colors.warn, weight = Weight.STRONG)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(GpuFormat.temperature(device.temperature), style = Type.data, color = colors.text, maxLines = 1)
+                    Text(GpuFormat.power(device.power), style = Type.data, color = colors.textMuted, maxLines = 1)
+                }
+                FoldMark(open)
             }
             if (device.healthLevel != LoadLevel.NORMAL) {
-                StateTag(Describe.gpuHealth(device.health), levelColor(device.healthLevel, quiet))
+                Notice(Describe.gpuHealth(device.health), if (device.healthLevel == LoadLevel.CRITICAL) NoticeKind.BAD else NoticeKind.WARN)
             }
             // Busy or full is how training and serving run, so neither is coloured as a worry.
-            Bar(R.string.gpu_utilization, device.utilization, GpuFormat.share(device.utilization), goodColor())
-            Bar(R.string.gpu_overview_memory, device.memoryPercent, GpuFormat.memory(device.memoryUsed, device.memoryTotal), MaterialTheme.colorScheme.primary)
-            if (unfolded) {
-                Column {
-                    DetailField(stringResource(R.string.gpu_model), device.name)
-                    device.uuid?.let { DetailField("UUID", it) }
-                    device.busId?.let { DetailField(stringResource(R.string.gpu_bus), it) }
-                    device.pstate?.let { DetailField(stringResource(R.string.gpu_pstate), it) }
-                    DetailField(stringResource(R.string.gpu_power), GpuFormat.power(device.power, device.powerLimit))
-                    device.fan?.let { DetailField(stringResource(R.string.gpu_fan), GpuFormat.share(it)) }
-                    if (device.showsHealth) {
-                        DetailField(stringResource(R.string.gpu_health), Describe.gpuHealth(device.health))
+            Bars(
+                Bar(stringResource(R.string.gpu_utilization), device.utilization, GpuFormat.share(device.utilization)),
+                Bar(stringResource(R.string.gpu_overview_memory), device.memoryPercent, GpuFormat.memory(device.memoryUsed, device.memoryTotal)),
+            )
+        }
+        if (open) {
+            for (fact in facts(device)) {
+                CardLine()
+                FactRow(fact.label, fact.value.orEmpty(), mono = true, copies = true, long = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun facts(device: GpuDevice): List<Fact> = listOf(
+    Fact(stringResource(R.string.gpu_model), device.name),
+    Fact("UUID", device.uuid),
+    Fact(stringResource(R.string.gpu_bus), device.busId),
+    Fact(stringResource(R.string.gpu_pstate), device.pstate),
+    Fact(stringResource(R.string.gpu_power), GpuFormat.power(device.power, device.powerLimit)),
+    Fact(stringResource(R.string.gpu_fan), device.fan?.let(GpuFormat::share)),
+    Fact(stringResource(R.string.gpu_health), if (device.showsHealth) Describe.gpuHealth(device.health) else null),
+).filter { it.value != null }
+
+private class Bar(val label: String, val percent: Float?, val text: String)
+
+/** What is measured, its bar and its figure, the bars from and to the same place on every line. */
+@Composable
+private fun Bars(vararg bars: Bar) {
+    val colors = Theme.colors
+    Layout({
+        for (bar in bars) {
+            Text(bar.label, style = Type.note, color = colors.textMuted, maxLines = 1)
+            ThinMeter(bar.percent?.toDouble(), fill = colors.ok)
+            Text(bar.text, style = Type.data, color = colors.text, maxLines = 1)
+        }
+    }) { measurables, constraints ->
+        val rows = measurables.chunked(3)
+        val loose = Constraints()
+        val names = rows.map { it[0].measure(loose) }
+        val figures = rows.map { it[2].measure(loose) }
+        val gap = Space.x12.roundToPx()
+        val first = names.maxOf { it.width }
+        val last = figures.maxOf { it.width }
+        val meters = rows.map { it[1].measure(Constraints(maxWidth = (constraints.maxWidth - first - last - 2 * gap).coerceAtLeast(0))) }
+        val heights = rows.indices.map { maxOf(names[it].height, figures[it].height, meters[it].height) }
+        val between = Space.x4.roundToPx()
+        layout(constraints.maxWidth, heights.sum() + between * (rows.size - 1)) {
+            var y = 0
+            for (row in rows.indices) {
+                val middle = { height: Int -> y + (heights[row] - height) / 2 }
+                names[row].placeRelative(0, middle(names[row].height))
+                meters[row].placeRelative(first + gap, middle(meters[row].height))
+                figures[row].placeRelative(constraints.maxWidth - figures[row].width, middle(figures[row].height))
+                y += heights[row] + between
+            }
+        }
+    }
+}
+
+@Composable
+private fun Processes(processes: List<GpuProcess>, onOpen: (GpuProcess) -> Unit) {
+    Box(Modifier.padding(top = Space.x4)) {
+        CardSection("${stringResource(R.string.gpu_processes)} ${processes.size}") {
+            CardColumn {
+                if (processes.isEmpty()) {
+                    Box(Modifier.heightIn(min = Dimens.rowSetting).padding(horizontal = Space.x16), contentAlignment = Alignment.CenterStart) {
+                        Text(stringResource(R.string.gpu_no_processes), style = Type.body, color = Theme.colors.textMuted)
+                    }
+                }
+                processes.forEachIndexed { index, process ->
+                    if (index > 0) CardLine()
+                    PressRow({ onOpen(process) }) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                            Text(process.title, style = Type.dataLg, color = Theme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${process.device ?: "—"} · PID ${process.pid} · ${process.user ?: "—"}",
+                                style = Type.data,
+                                color = Theme.colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(GpuFormat.amount(process.memory), style = Type.dataLg, color = Theme.colors.text, maxLines = 1)
                     }
                 }
             }
@@ -269,43 +311,22 @@ private fun Device(device: GpuDevice, named: Boolean, unfolded: Boolean, onToggl
     }
 }
 
-/** What is measured, its bar and its figure, the first and the last as wide on every line. */
-@Composable
-private fun Bar(label: Int, percent: Float?, text: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.width(52.dp))
-        ThinMeter(percent?.toDouble(), Modifier.weight(1f), fill = color)
-        Text(text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(100.dp))
-    }
-}
-
-@Composable
-private fun Process(process: GpuProcess, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                process.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(GpuFormat.amount(process.memory), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        }
-        ToolSummary("${process.device ?: "—"} · PID ${process.pid} · ${process.user ?: "—"}")
-    }
-}
-
 /** A process with its whole command line, and ending it. */
 @Composable
-private fun ProcessDetails(process: GpuProcess, onEnd: (Boolean) -> Unit, onClose: () -> Unit) {
-    DetailsDialog(process.program, "PID ${process.pid} · ${process.user ?: "—"}", onClose, commands = { EndProcessButtons(onEnd) }) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            FormSection(stringResource(R.string.processes_command))
-            Printed(process.title, Modifier.padding(vertical = 8.dp))
-            DetailField(stringResource(R.string.gpu_device), process.device ?: "—")
-            DetailField(stringResource(R.string.gpu_overview_memory), GpuFormat.amount(process.memory))
+private fun ProcessPage(gpu: GpuModel, process: GpuProcess, steps: ToolSteps<GpuProcess>, onAsk: (Asked) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        ToolBar(process.program, "PID ${process.pid} · ${process.user ?: "—"}", mono = true, lead = { BackAction(steps::back) }) {
+            CopyAction(stringResource(R.string.snippets_copy), process.title)
+        }
+        ToolCards {
+            EndProcessButtons(process.pid, process.program, process.user, onAsk) { force -> gpu.end(process, force, steps::clear) }
+            CardSection(stringResource(R.string.processes_command)) { PrintedCard(process.title) }
+            FactCard(
+                listOf(
+                    Fact(stringResource(R.string.gpu_device), process.device, mono = true),
+                    Fact(stringResource(R.string.gpu_overview_memory), GpuFormat.amount(process.memory), mono = true),
+                ),
+            )
         }
     }
 }

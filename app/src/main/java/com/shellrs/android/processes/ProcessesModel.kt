@@ -16,6 +16,8 @@ import com.shellrs.core.SshException
 import com.shellrs.core.commandLineCommand
 import com.shellrs.core.parseCommandLine
 import com.shellrs.core.processesCommand
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -23,8 +25,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * 进程管理 beside a terminal: its host's processes with their memory and CPU, as the desktop's right
@@ -105,7 +105,7 @@ class ProcessesModel(
             notConnected()
             return INTERVAL
         } catch (e: SshException) {
-            unread = ToolProblem.Failed(Words.get(R.string.tools_read_failed, Describe.ssh(e)))
+            unread = ToolProblem.Failed(Describe.ssh(e))
             return INTERVAL
         }
         return when (parsed) {

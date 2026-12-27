@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -22,15 +24,23 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.shellrs.android.app.copyText
+import kotlinx.coroutines.delay
 
 /** What a button is for: at most one [PRIMARY] on a page; [DANGER] only in a dialog that asks first. */
 enum class ButtonKind { PRIMARY, SECONDARY, PLAIN, DANGER }
@@ -44,6 +54,8 @@ fun ActionButton(
     kind: ButtonKind = ButtonKind.PRIMARY,
     icon: Lucide? = null,
     enabled: Boolean = true,
+    /** It is at it: a wheel turns in its icon's place, and it takes no other tap. */
+    busy: Boolean = false,
 ) {
     val colors = Theme.colors
     val words = when (kind) {
@@ -65,7 +77,7 @@ fun ActionButton(
     Row(
         modifier
             .alpha(if (enabled) 1f else Opacity.disabled)
-            .pressable(resting = fill, pressed = pressed, enabled = enabled, onClick = onClick)
+            .pressable(resting = fill, pressed = pressed, enabled = enabled && !busy, onClick = onClick)
             .then(
                 if (kind == ButtonKind.SECONDARY) {
                     Modifier.border(1.dp, colors.line, RoundedCornerShape(Radius.md))
@@ -78,7 +90,9 @@ fun ActionButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x8, Alignment.CenterHorizontally),
     ) {
-        if (icon != null) {
+        if (busy) {
+            Wheel(18.dp, words)
+        } else if (icon != null) {
             LucideIcon(icon, null, size = 18.dp, tint = words, weight = Weight.STRONG)
         }
         Text(text, style = Type.button, color = words, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -128,6 +142,57 @@ fun IconAction(
         ) {
             LucideIcon(icon, label, size = size, tint = if (on) colors.accent else colors.textSoft)
         }
+    }
+}
+
+/** Something is on its way. */
+@Composable
+fun Wheel(size: Dp = 20.dp, color: Color = Theme.colors.accent) {
+    CircularProgressIndicator(Modifier.size(size), color = color, trackColor = Color.Transparent, strokeWidth = 2.dp)
+}
+
+/** Copies [text]: a check in place of its icon says it did. */
+@Composable
+fun CopyAction(label: String, text: String?, size: Dp = Dimens.icon) {
+    val context = LocalContext.current
+    var copied by remember { mutableIntStateOf(0) }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied > 0) {
+            shown = true
+            delay(1500)
+            shown = false
+        }
+    }
+    IconAction(
+        if (shown) Lucide.CHECK else Lucide.COPY,
+        label,
+        {
+            if (text != null) {
+                copyText(context, text)
+                copied++
+            }
+        },
+        on = shown,
+        enabled = text != null,
+        size = size,
+    )
+}
+
+/** An icon that opens a menu beside itself. */
+@Composable
+fun IconMenu(
+    icon: Lucide,
+    label: String,
+    modifier: Modifier = Modifier,
+    size: Dp = Dimens.icon,
+    enabled: Boolean = true,
+    content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconAction(icon, label, { open = true }, enabled = enabled, size = size)
+        FloatingMenu(open, { open = false }) { content { open = false } }
     }
 }
 

@@ -102,27 +102,36 @@ class DockerModel(
                         null
                     }
                     is DockerReading.Unreachable ->
-                        ToolProblem.Failed(Words.get(R.string.docker_unreachable, Describe.docker(parsed.why)))
+                        ToolProblem.Failed(Describe.docker(parsed.why))
                     DockerReading.Missing -> ToolProblem.Missing
                     DockerReading.Unsupported -> ToolProblem.Unsupported(null)
                 }
             } catch (e: SshException.NotConnected) {
                 ToolProblem.NotConnected
             } catch (e: SshException) {
-                ToolProblem.Failed(Words.get(R.string.tools_read_failed, Describe.ssh(e)))
+                ToolProblem.Failed(Describe.ssh(e))
             }
             reading = false
         }
     }
 
-    /** 「Docker 26.0.0 · Compose v2.25.0」. */
+    /** 「5 个运行中，共 6 个」. */
     val summary: String?
-        get() = read?.let { "Docker ${it.version.orEmpty()}".trim() + it.compose?.let { compose -> " · Compose $compose" }.orEmpty() }
+        get() = read?.let {
+            val containers = containers(it)
+            Words.get(R.string.docker_summary, containers.count { each -> each.up }, containers.size)
+        }
+
+    /** 「Docker 26.0.0 · Compose 2.25.0」. */
+    val engine: String?
+        get() = read?.let { listOfNotNull(it.version?.let { "Docker $it" }, it.compose?.let { "Compose $it" }).joinToString(" · ").ifEmpty { null } }
+
+    private fun containers(read: DockerReading.Engine): List<DockerContainer> = read.projects.flatMap { it.containers } + read.standalone
 
     fun count(tab: DockerTab): Int {
         val read = read ?: return 0
         return when (tab) {
-            DockerTab.CONTAINERS -> read.projects.sumOf { it.containers.size } + read.standalone.size
+            DockerTab.CONTAINERS -> containers(read).size
             DockerTab.VOLUMES -> read.volumes.size
             DockerTab.IMAGES -> read.images.size
             DockerTab.NETWORKS -> read.networks.size
@@ -137,7 +146,7 @@ class DockerModel(
 
     /** The container of the last reading, as it is now; none once it is gone. */
     fun container(id: String): DockerContainer? =
-        read?.let { read -> (read.projects.flatMap { it.containers } + read.standalone).find { it.id == id } }
+        read?.let(::containers)?.find { it.id == id }
 
     /** The volume, image or network of the last reading, as it is now; none once it is gone. */
     fun item(target: DockerObject, id: String): DockerItem? =

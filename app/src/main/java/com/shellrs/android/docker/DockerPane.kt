@@ -1,43 +1,13 @@
 package com.shellrs.android.docker
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,19 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
-import com.shellrs.android.app.ConfirmDialog
-import com.shellrs.android.app.FormSection
-import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.Words
-import com.shellrs.android.app.copyText
-import com.shellrs.android.app.goodColor
-import com.shellrs.android.app.warningColor
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.containerCommand
 import com.shellrs.android.describe.containerState
@@ -72,19 +34,48 @@ import com.shellrs.android.describe.dockerObject
 import com.shellrs.android.describe.dockerSection
 import com.shellrs.android.describe.dockerUsage
 import com.shellrs.android.describe.dockerValue
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.CardLine
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.FoldMark
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.RowAction
+import com.shellrs.android.design.Segments
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.StatusDot
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Toasts
+import com.shellrs.android.design.Type
+import com.shellrs.android.design.folds
+import com.shellrs.android.design.pressable
+import com.shellrs.android.files.BackAction
 import com.shellrs.android.terminal.TerminalSession
-import com.shellrs.android.tools.DetailsDialog
-import com.shellrs.android.tools.Printed
-import com.shellrs.android.tools.PrintedLog
+import com.shellrs.android.tools.ActionGrid
+import com.shellrs.android.tools.Asked
+import com.shellrs.android.tools.BusyMark
+import com.shellrs.android.tools.CardSection
+import com.shellrs.android.tools.Fact
+import com.shellrs.android.tools.FactCard
+import com.shellrs.android.tools.LogCard
+import com.shellrs.android.tools.LogPage
+import com.shellrs.android.tools.PrintedCard
 import com.shellrs.android.tools.ReadDetails
 import com.shellrs.android.tools.RefreshButton
-import com.shellrs.android.tools.Said
-import com.shellrs.android.tools.StateTag
+import com.shellrs.android.tools.RowState
 import com.shellrs.android.tools.ToolBar
+import com.shellrs.android.tools.ToolCards
 import com.shellrs.android.tools.ToolContent
+import com.shellrs.android.tools.ToolHeading
+import com.shellrs.android.tools.ToolList
 import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolProblem
-import com.shellrs.android.tools.ToolSummary
+import com.shellrs.android.tools.ToolPrompts
+import com.shellrs.android.tools.ToolRow
+import com.shellrs.android.tools.ToolStack
+import com.shellrs.android.tools.ToolSteps
+import com.shellrs.android.tools.ToolWords
+import com.shellrs.android.tools.rememberToolSteps
 import com.shellrs.core.ContainerCommand
 import com.shellrs.core.ContainerState
 import com.shellrs.core.DockerBody
@@ -96,8 +87,18 @@ import com.shellrs.core.DockerProject
 import com.shellrs.core.DockerReading
 import com.shellrs.core.DockerUsage
 
-/** Something that takes something away, done once the user agrees. */
-private class Asked(val question: Pair<String, String>, val button: String, val run: () -> Unit)
+/** The pages over Docker's lists, each of what was listed when it opened. */
+private sealed interface Step {
+    data class Container(val container: DockerContainer) : Step
+    data class Logs(val container: DockerContainer) : Step
+    data class Item(val item: DockerItem) : Step
+}
+
+/** What the pages do to Docker, each asked about first if it takes something away. */
+private class Doing(
+    val control: (Containers, ContainerCommand, onDone: () -> Unit) -> Unit,
+    val remove: (Removal, onRemoved: () -> Unit) -> Unit,
+)
 
 /**
  * Docker beside a terminal or over it, as the desktop's right sidebar has it: the host's
@@ -108,115 +109,68 @@ private class Asked(val question: Pair<String, String>, val button: String, val 
 fun DockerPane(session: TerminalSession) {
     val docker = session.openDocker()
     val connected = session.state == TerminalSession.State.Connected
-    var openedContainer by remember { mutableStateOf<DockerContainer?>(null) }
-    var openedItem by remember { mutableStateOf<DockerItem?>(null) }
+    val steps = rememberToolSteps<Step>()
     var asked by remember { mutableStateOf<Asked?>(null) }
-
-    fun control(containers: Containers, command: ContainerCommand, onDone: () -> Unit = {}) {
-        val question = DockerModel.question(containers, command)
-        if (question == null) {
-            docker.control(containers, command, onDone)
-        } else {
-            asked = Asked(question, Describe.containerCommand(command)) { docker.control(containers, command, onDone) }
-        }
-    }
-
-    fun remove(removal: Removal) {
-        asked = Asked(DockerModel.question(removal), Words.get(R.string.delete)) {
-            docker.remove(removal) {
-                openedContainer = null
-                openedItem = null
-            }
-        }
-    }
-
-    LaunchedEffect(docker, connected) { docker.read() }
-    Said(docker.notice) { docker.notice = null }
-
-    Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_docker), subtitle = docker.summary?.let { { ToolSummary(it) } }) {
-            RefreshButton(docker.reading, docker::read)
-        }
-        ToolContent(docker.read, docker.unread, Icons.Outlined.Inventory2, words = { problemText(it) }) { read ->
-            Tabs(docker)
-            Lists(
-                docker,
-                read,
-                onContainer = { openedContainer = it },
-                onItem = { openedItem = it },
-                onCommand = { containers, command -> control(containers, command) },
-                onRemove = ::remove,
-            )
-        }
-    }
-
-    openedContainer?.let { first ->
-        ContainerDialog(
-            docker,
-            docker.container(first.id) ?: first,
-            onCommand = ::control,
-            onRemove = ::remove,
-            onClose = { openedContainer = null },
+    val doing = remember(docker) {
+        Doing(
+            control = { containers, command, onDone ->
+                val question = DockerModel.question(containers, command)
+                val run = { docker.control(containers, command, onDone) }
+                if (question == null) run() else asked = Asked(question.first, question.second, Describe.containerCommand(command), run = run)
+            },
+            remove = { removal, onRemoved ->
+                val (title, message) = DockerModel.question(removal)
+                asked = Asked(title, message, Words.get(R.string.delete), danger = true) { docker.remove(removal, onRemoved) }
+            },
         )
     }
-    openedItem?.let { first ->
-        ItemDialog(docker, docker.item(first.`object`, first.id) ?: first, onRemove = ::remove, onClose = { openedItem = null })
-    }
-    asked?.let {
-        ConfirmDialog(it.question.first, it.question.second, it.button, onConfirm = it.run, onDismiss = { asked = null })
-    }
-    ProblemDialog(docker.problem) { docker.problem = null }
-}
+    LaunchedEffect(docker, connected) { docker.read() }
 
-@Composable
-private fun problemText(problem: ToolProblem): String = when (problem) {
-    ToolProblem.NotConnected -> stringResource(R.string.docker_not_connected)
-    ToolProblem.Missing -> stringResource(R.string.docker_missing)
-    is ToolProblem.Unsupported -> stringResource(R.string.docker_unsupported)
-    is ToolProblem.Failed -> problem.reason
-}
-
-/** 容器, 卷, 镜像 and 网络, each with how many there are. */
-@Composable
-private fun Tabs(docker: DockerModel) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (tab in DockerTab.entries) {
-            val label = when (tab) {
-                DockerTab.CONTAINERS -> R.string.docker_containers
-                DockerTab.VOLUMES -> R.string.docker_volumes
-                DockerTab.IMAGES -> R.string.docker_images
-                DockerTab.NETWORKS -> R.string.docker_networks
+    Toasts(docker.notice, { docker.notice = null }) {
+        ToolStack(steps, first = { Lists(docker, steps, doing) }) { step ->
+            when (step) {
+                is Step.Container -> ContainerPage(docker, step.container, steps, doing)
+                is Step.Logs -> LogPage(stringResource(R.string.docker_tab_logs), step.container.name, steps::back) { docker.logs(step.container.id) }
+                is Step.Item -> ItemPage(docker, step.item, steps, doing)
             }
-            FilterChip(
-                selected = docker.tab == tab,
-                onClick = { docker.tab = tab },
-                label = { Text("${stringResource(label)} ${docker.count(tab)}") },
-            )
         }
     }
+    ToolPrompts(asked, { asked = it }, docker.problem) { docker.problem = null }
 }
 
 @Composable
-private fun Lists(
-    docker: DockerModel,
-    read: DockerReading.Engine,
-    onContainer: (DockerContainer) -> Unit,
-    onItem: (DockerItem) -> Unit,
-    onCommand: (Containers, ContainerCommand) -> Unit,
-    onRemove: (Removal) -> Unit,
-) {
-    val tab = docker.tab
-    val list = rememberLazyListState()
-    LaunchedEffect(tab) { list.scrollToItem(0) }
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 16.dp)) {
-        if (docker.count(tab) == 0) {
-            item {
-                ToolNote(
+private fun words() = ToolWords(
+    away = stringResource(R.string.docker_not_connected),
+    missing = ToolWords.Said(stringResource(R.string.docker_missing)),
+) { ToolWords.Said(stringResource(R.string.docker_unsupported)) }
+
+@Composable
+private fun Lists(docker: DockerModel, steps: ToolSteps<Step>, doing: Doing) {
+    Column(Modifier.fillMaxSize()) {
+        ToolBar(stringResource(R.string.tool_docker), docker.summary) {
+            RefreshButton(docker.reading, docker::read)
+        }
+        ToolContent(docker.read, docker.unread, words(), again = docker::read) { read ->
+            Segments(
+                DockerTab.entries,
+                docker.tab,
+                { docker.tab = it },
+                Modifier.padding(start = Space.x16, end = Space.x16, bottom = Space.x8),
+                count = docker::count,
+            ) {
+                stringResource(
+                    when (it) {
+                        DockerTab.CONTAINERS -> R.string.docker_containers
+                        DockerTab.VOLUMES -> R.string.docker_volumes
+                        DockerTab.IMAGES -> R.string.docker_images
+                        DockerTab.NETWORKS -> R.string.docker_networks
+                    },
+                )
+            }
+            if (docker.count(docker.tab) == 0) {
+                EmptyPage(
                     stringResource(
-                        when (tab) {
+                        when (docker.tab) {
                             DockerTab.CONTAINERS -> R.string.docker_no_containers
                             DockerTab.VOLUMES -> R.string.docker_no_volumes
                             DockerTab.IMAGES -> R.string.docker_no_images
@@ -224,316 +178,243 @@ private fun Lists(
                         },
                     ),
                 )
+            } else {
+                Listed(docker, read, steps, doing)
             }
-        }
-        when (tab) {
-            DockerTab.CONTAINERS -> {
-                items(read.projects, key = { "project ${it.name}" }) { ProjectCard(docker, it, onContainer, onCommand) }
-                if (read.standalone.isNotEmpty()) {
-                    item(key = "standalone") {
-                        Text(
-                            stringResource(R.string.docker_standalone),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                        )
-                    }
-                    items(read.standalone, key = { it.id }) { ContainerRow(docker, it, onContainer, onCommand) }
-                }
-            }
-            DockerTab.VOLUMES -> items(read.volumes, key = { it.id }) { ItemRow(docker, it, onItem, onRemove) }
-            DockerTab.IMAGES -> items(read.images, key = { it.id }) { ItemRow(docker, it, onItem, onRemove) }
-            DockerTab.NETWORKS -> items(read.networks, key = { it.id }) { ItemRow(docker, it, onItem, onRemove) }
         }
     }
 }
 
-/** Green up, yellow on its way or paused, red dead, the rest quiet. */
 @Composable
-private fun stateColor(state: ContainerState): Color = when (state) {
-    ContainerState.RUNNING -> goodColor()
-    ContainerState.PAUSED, ContainerState.RESTARTING, ContainerState.REMOVING -> warningColor()
-    ContainerState.DEAD -> MaterialTheme.colorScheme.error
-    ContainerState.CREATED, ContainerState.EXITED -> MaterialTheme.colorScheme.onSurfaceVariant
+private fun Listed(docker: DockerModel, read: DockerReading.Engine, steps: ToolSteps<Step>, doing: Doing) {
+    val container = @Composable { it: DockerContainer -> ContainerRow(docker, it, doing) { steps.open(Step.Container(it)) } }
+    val item = @Composable { it: DockerItem -> ItemRow(docker, it, doing) { steps.open(Step.Item(it)) } }
+    ToolList(of = docker.tab) {
+        when (docker.tab) {
+            DockerTab.CONTAINERS -> {
+                items(read.projects, key = { "project ${it.name}" }) { ProjectCard(docker, it, doing, container) }
+                if (read.standalone.isNotEmpty()) {
+                    if (read.projects.isNotEmpty()) {
+                        item(key = "standalone") { ToolHeading(stringResource(R.string.docker_standalone), read.standalone.size) }
+                    }
+                    items(read.standalone, key = { it.id }) { container(it) }
+                }
+            }
+            DockerTab.VOLUMES -> items(read.volumes, key = { it.id }) { item(it) }
+            DockerTab.IMAGES -> items(read.images, key = { it.id }) { item(it) }
+            DockerTab.NETWORKS -> items(read.networks, key = { it.id }) { item(it) }
+        }
+        docker.engine?.let { item(key = "engine") { ToolNote(it) } }
+    }
 }
 
-@Composable
-private fun Dot(color: Color) {
-    Box(Modifier.size(8.dp).background(color, CircleShape))
-}
+/** Green up, orange on its way or paused, red dead, the rest quiet. */
+private val ContainerState.color: Color
+    @Composable get() = when (this) {
+        ContainerState.RUNNING -> Theme.colors.ok
+        ContainerState.PAUSED, ContainerState.RESTARTING, ContainerState.REMOVING -> Theme.colors.warn
+        ContainerState.DEAD -> Theme.colors.danger
+        ContainerState.CREATED, ContainerState.EXITED -> Theme.colors.control
+    }
 
-private fun ContainerCommand.icon(): ImageVector = when (this) {
-    ContainerCommand.START -> Icons.Default.PlayArrow
-    ContainerCommand.STOP -> Icons.Default.Stop
-    ContainerCommand.RESTART -> Icons.Default.RestartAlt
-}
+private val ContainerCommand.icon: Lucide
+    get() = when (this) {
+        ContainerCommand.START -> Lucide.PLAY
+        ContainerCommand.STOP -> Lucide.CIRCLE_STOP
+        ContainerCommand.RESTART -> Lucide.ROTATE_CW
+    }
 
 /** Stop while something in it is up, else start; and restart. */
 private fun commands(up: Boolean): List<ContainerCommand> =
     listOf(if (up) ContainerCommand.STOP else ContainerCommand.START, ContainerCommand.RESTART)
 
-@Composable
-private fun CommandButtons(docker: DockerModel, containers: Containers, up: Boolean, onCommand: (Containers, ContainerCommand) -> Unit) {
-    if (docker.busy == containers.name) {
-        CircularProgressIndicator(Modifier.padding(horizontal = 14.dp).size(20.dp), strokeWidth = 2.dp)
-        return
-    }
-    for (command in commands(up)) {
-        IconButton(onClick = { onCommand(containers, command) }, enabled = docker.busy == null) {
-            Icon(command.icon(), contentDescription = Describe.containerCommand(command))
-        }
-    }
-}
+private fun removal(item: DockerItem) = Removal(item.`object`, item.id, Describe.dockerItem(item))
 
-/** A compose project: how many of its containers run, all of them started or stopped at once, and the containers when unfolded. */
+private fun removal(container: DockerContainer) = Removal(DockerObject.CONTAINER, container.id, container.name)
+
+/** A compose project: how many of its containers run, all of them started or stopped at once; a tap shows them. */
 @Composable
-private fun ProjectCard(
-    docker: DockerModel,
-    project: DockerProject,
-    onContainer: (DockerContainer) -> Unit,
-    onCommand: (Containers, ContainerCommand) -> Unit,
-) {
-    val unfolded = docker.isUnfolded(project)
-    val total = project.containers.size
-    val running = project.running.toInt()
-    Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Column {
+private fun ProjectCard(docker: DockerModel, project: DockerProject, doing: Doing, container: @Composable (DockerContainer) -> Unit) {
+    val open = docker.isUnfolded(project)
+    CardColumn(Modifier.padding(start = Space.x8, end = Space.x8, top = Space.x4, bottom = Space.x8)) {
+        Row(Modifier.padding(end = Space.x4), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.fillMaxWidth().clickable { docker.toggle(project) }.padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+                Modifier
+                    .weight(1f)
+                    .folds(open) { docker.toggle(project) }
+                    .pressable(radius = 0.dp) { docker.toggle(project) }
+                    .heightIn(min = Dimens.row)
+                    .padding(start = Space.x12, top = Space.x6, bottom = Space.x6),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.x8),
             ) {
-                Icon(
-                    if (unfolded) Icons.Default.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-                Dot(
-                    when (running) {
-                        0 -> MaterialTheme.colorScheme.onSurfaceVariant
-                        total -> goodColor()
-                        else -> warningColor()
-                    },
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(project.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                    Detail(stringResource(R.string.docker_project_running, running, total))
-                    project.workingDir?.let { Detail(it) }
+                FoldMark(open)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Text(project.name, style = Type.itemStrong, color = Theme.colors.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                    Text(
+                        stringResource(R.string.docker_project_running, project.running.toInt(), project.containers.size),
+                        style = Type.note,
+                        color = Theme.colors.textMuted,
+                        maxLines = 1,
+                    )
                 }
-                Row { CommandButtons(docker, Containers(project), up = running > 0, onCommand) }
             }
-            if (unfolded) {
-                for (container in project.containers) {
-                    HorizontalDivider()
-                    ContainerRow(docker, container, onContainer, onCommand, inProject = true)
+            if (docker.busy == project.name) {
+                BusyMark()
+            } else {
+                for (command in commands(up = project.running > 0u)) {
+                    IconAction(
+                        command.icon,
+                        Describe.containerCommand(command),
+                        { doing.control(Containers(project), command) {} },
+                        enabled = docker.busy == null,
+                        size = Dimens.icon,
+                    )
                 }
+            }
+        }
+        if (open) {
+            CardLine()
+            Column(Modifier.padding(vertical = Space.x4)) {
+                project.containers.forEach { container(it) }
             }
         }
     }
 }
 
+/** A container: its image and ports, and how it is doing. */
 @Composable
-private fun Detail(text: String, lines: Int = 1) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = lines,
-        overflow = if (lines == 1) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
+private fun ContainerRow(docker: DockerModel, container: DockerContainer, doing: Doing, onOpen: () -> Unit) {
+    // One command runs at a time.
+    val idle = docker.busy == null
+    val actions = commands(container.up).map { command ->
+        RowAction(Describe.containerCommand(command), command.icon, enabled = idle) { doing.control(Containers(container), command) {} }
+    }
+    // Docker removes a running container only by force.
+    val remove = RowAction(stringResource(R.string.delete), Lucide.TRASH, danger = true, enabled = idle) { doing.remove(removal(container)) {} }
+    ToolRow(
+        container.name,
+        onOpen,
+        details = listOf(container.image, container.ports).filter { it.isNotEmpty() }.joinToString(" · "),
+        mono = true,
+        busy = docker.busy == container.name,
+        actions = if (container.up) actions else actions + remove,
+        lead = { StatusDot(container.state.color) },
+        tail = { RowState(Describe.containerState(container.state), bad = container.state == ContainerState.DEAD) },
     )
 }
 
-@Composable
-private fun ContainerRow(
-    docker: DockerModel,
-    container: DockerContainer,
-    onOpen: (DockerContainer) -> Unit,
-    onCommand: (Containers, ContainerCommand) -> Unit,
-    inProject: Boolean = false,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { onOpen(container) }
-            .padding(start = if (inProject) 36.dp else 16.dp, end = if (inProject) 0.dp else 12.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Dot(stateColor(container.state))
-        Column(Modifier.weight(1f)) {
-            Text(container.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            Detail("${Describe.containerState(container.state)} · ${container.ports.ifEmpty { container.image }}", lines = 2)
-        }
-        Row { CommandButtons(docker, Containers(container), container.up, onCommand) }
-    }
-}
-
-private fun removal(item: DockerItem) = Removal(item.`object`, item.id, Describe.dockerItem(item))
-
 /** A volume, an image or a network, and removing it when nothing uses it. */
 @Composable
-private fun ItemRow(docker: DockerModel, item: DockerItem, onOpen: (DockerItem) -> Unit, onRemove: (Removal) -> Unit) {
+private fun ItemRow(docker: DockerModel, item: DockerItem, doing: Doing, onOpen: () -> Unit) {
     val name = Describe.dockerItem(item)
-    Row(
-        Modifier.fillMaxWidth().clickable { onOpen(item) }.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Without a button beside it the text ends where the other lists' does.
-        val end = if (docker.busy == name || item.usage == DockerUsage.Unused) 0.dp else 12.dp
-        Column(Modifier.weight(1f).padding(end = end), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            Detail(item.detail)
-            UsageTag(item)
-        }
-        when {
-            docker.busy == name -> CircularProgressIndicator(Modifier.padding(horizontal = 14.dp).size(20.dp), strokeWidth = 2.dp)
-            item.usage == DockerUsage.Unused -> IconButton(onClick = { onRemove(removal(item)) }, enabled = docker.busy == null) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
-            }
-        }
-    }
+    val usage = Describe.dockerUsage(item)
+    ToolRow(
+        name,
+        onOpen,
+        details = item.detail,
+        mono = true,
+        busy = docker.busy == name,
+        actions = if (item.usage == DockerUsage.Unused) {
+            listOf(RowAction(stringResource(R.string.delete), Lucide.TRASH, danger = true, enabled = docker.busy == null) { doing.remove(removal(item)) {} })
+        } else {
+            emptyList()
+        },
+        tail = usage?.let { { RowState(it) } },
+    )
 }
 
+/** 删除 on the bar of what it is about, which goes with it. */
 @Composable
-private fun UsageTag(item: DockerItem) {
-    Describe.dockerUsage(item)?.let {
-        val used = item.usage == DockerUsage.InUse || item.usage is DockerUsage.Containers
-        StateTag(it, if (used) goodColor() else MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+private fun RemoveAction(docker: DockerModel, removal: Removal, steps: ToolSteps<Step>, doing: Doing) {
+    IconAction(
+        Lucide.TRASH,
+        stringResource(R.string.delete),
+        { doing.remove(removal, steps::clear) },
+        enabled = docker.busy == null,
+        size = Dimens.icon,
+    )
 }
 
+/** A container in full and the last of its output, with what can be done to it. */
 @Composable
-private fun CommandButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, enabled = enabled) {
-        Icon(icon, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
-        Text(label)
-    }
-}
-
-/** A container in full and its output, with what can be done to it. */
-@Composable
-private fun ContainerDialog(
-    docker: DockerModel,
-    container: DockerContainer,
-    onCommand: (Containers, ContainerCommand, () -> Unit) -> Unit,
-    onRemove: (Removal) -> Unit,
-    onClose: () -> Unit,
-) {
-    val context = LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
-    // Read again after a command.
+private fun ContainerPage(docker: DockerModel, listed: DockerContainer, steps: ToolSteps<Step>, doing: Doing) {
+    val container = docker.container(listed.id) ?: listed
+    // Counts the commands run: both are read again after one.
     var turn by remember { mutableIntStateOf(0) }
     var details by remember { mutableStateOf<Result<List<DockerDetails>>?>(null) }
     var logs by remember { mutableStateOf<Result<String>?>(null) }
-    LaunchedEffect(turn) { details = docker.details(DockerObject.CONTAINER, container.id) }
-    LaunchedEffect(turn, tab) {
-        if (tab == 1) {
-            logs = docker.logs(container.id)
-        }
-    }
-    DetailsDialog(
-        container.name,
-        "${Describe.containerState(container.state)} · ${container.image}",
-        onClose,
-        actions = {
-            val text = logs?.getOrNull()
-            if (tab == 1 && text != null) {
-                IconButton(onClick = { copyText(context, text) }) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.docker_copy_logs))
-                }
-            }
-        },
-        commands = {
-            val idle = docker.busy == null
-            for (command in commands(container.up)) {
-                CommandButton(command.icon(), Describe.containerCommand(command), idle) {
-                    onCommand(Containers(container), command) { turn++ }
-                }
-            }
-            // Docker removes a running container only by force.
+    LaunchedEffect(turn) { details = docker.details(DockerObject.CONTAINER, listed.id) }
+    LaunchedEffect(turn) { logs = docker.logs(listed.id) }
+    Column(Modifier.fillMaxSize()) {
+        ToolBar(
+            container.name,
+            "${Describe.containerState(container.state)} · ${container.image}",
+            lead = { BackAction(steps::back) },
+        ) {
             if (!container.up) {
-                CommandButton(Icons.Default.Delete, stringResource(R.string.delete), idle) {
-                    onRemove(Removal(DockerObject.CONTAINER, container.id, container.name))
-                }
+                RemoveAction(docker, removal(container), steps, doing)
             }
-        },
-    ) {
-        PrimaryTabRow(tab) {
-            Tab(tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.docker_tab_details)) })
-            Tab(tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.docker_tab_logs)) })
         }
-        if (tab == 0) {
+        ToolCards {
+            ActionGrid(
+                commands(container.up).map { command ->
+                    RowAction(Describe.containerCommand(command), command.icon, enabled = docker.busy == null) {
+                        doing.control(Containers(container), command) { turn++ }
+                    }
+                },
+            )
+            CardSection(stringResource(R.string.docker_tab_logs)) { LogCard(logs) { steps.open(Step.Logs(container)) } }
             ReadDetails(details) { Sections(it) }
-        } else {
-            ReadDetails(logs) { PrintedLog(it) }
         }
     }
 }
 
 /** A volume, an image or a network in full, and removing it. */
 @Composable
-private fun ItemDialog(docker: DockerModel, item: DockerItem, onRemove: (Removal) -> Unit, onClose: () -> Unit) {
+private fun ItemPage(docker: DockerModel, listed: DockerItem, steps: ToolSteps<Step>, doing: Doing) {
+    val item = docker.item(listed.`object`, listed.id) ?: listed
+    val kept = Describe.dockerKept(item.usage)
     var details by remember { mutableStateOf<Result<List<DockerDetails>>?>(null) }
     LaunchedEffect(item) { details = docker.details(item.`object`, item.id, item.usedBy) }
-    val kept = Describe.dockerKept(item.usage)
-    DetailsDialog(
-        Describe.dockerItem(item),
-        "${Describe.dockerObject(item.`object`)} · ${item.detail}",
-        onClose,
-        commands = {
-            CommandButton(Icons.Default.Delete, stringResource(R.string.delete), enabled = kept == null && docker.busy == null) {
-                onRemove(removal(item))
+    Column(Modifier.fillMaxSize()) {
+        ToolBar(
+            Describe.dockerItem(item),
+            "${Describe.dockerObject(item.`object`)} · ${item.detail}",
+            lead = { BackAction(steps::back) },
+        ) {
+            if (kept == null) {
+                RemoveAction(docker, removal(item), steps, doing)
             }
+        }
+        ToolCards {
+            ReadDetails(details) { Sections(it) }
             if (kept != null) {
-                Text(
-                    kept,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                )
-            }
-        },
-    ) {
-        ReadDetails(details) { Sections(it) }
-    }
-}
-
-@Composable
-private fun Sections(sections: List<DockerDetails>) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        for (section in sections) {
-            FormSection(Describe.dockerSection(section.section))
-            when (val body = section.body) {
-                is DockerBody.Rows -> {
-                    for (row in body.rows) LongField(Describe.dockerLabel(row.label), Describe.dockerValue(row.value))
-                    if (body.rows.isEmpty()) Empty()
-                }
-                is DockerBody.Names -> {
-                    for (name in body.names) SelectionContainer(Modifier.padding(vertical = 4.dp)) { Text(name, style = MaterialTheme.typography.bodyMedium) }
-                    if (body.names.isEmpty()) Empty()
-                }
-                is DockerBody.Lines ->
-                    if (body.lines.isEmpty()) Empty() else Printed(body.lines.joinToString("\n"), Modifier.padding(vertical = 8.dp))
+                Box(Modifier.padding(top = Space.x4)) { ToolNote(kept) }
             }
         }
     }
 }
 
+/** What Docker says of something, part by part, those that say anything. */
 @Composable
-private fun Empty() {
-    Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp))
-}
-
-/** A field with its value under it: IDs, digests, paths and labels are long, on both sides. */
-@Composable
-private fun LongField(label: String, value: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SelectionContainer { Text(value, style = MaterialTheme.typography.bodyMedium) }
+private fun Sections(sections: List<DockerDetails>) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.x16)) {
+        for (section in sections) {
+            val title = Describe.dockerSection(section.section)
+            when (val body = section.body) {
+                is DockerBody.Rows -> if (body.rows.isNotEmpty()) {
+                    CardSection(title) {
+                        FactCard(body.rows.map { Fact(Describe.dockerLabel(it.label), Describe.dockerValue(it.value), mono = true) })
+                    }
+                }
+                is DockerBody.Names -> if (body.names.isNotEmpty()) {
+                    CardSection(title) { PrintedCard(body.names.joinToString("\n")) }
+                }
+                is DockerBody.Lines -> if (body.lines.isNotEmpty()) {
+                    CardSection(title) { PrintedCard(body.lines.joinToString("\n")) }
+                }
+            }
+        }
     }
 }

@@ -174,7 +174,11 @@ internal fun toolIconWidth(room: Float, count: Int): Float {
 @Composable
 fun ToolBar(
     title: String,
-    subtitle: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
+    /** The subtitle is a machine's: a path, a version. */
+    mono: Boolean = false,
+    /** The subtitle's colour, where it says something is not well. */
+    subtitleColor: Color = Theme.colors.textMuted,
     lead: (@Composable () -> Unit)? = null,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
     opens: String? = null,
@@ -195,11 +199,23 @@ fun ToolBar(
                 modifier = modifier.semantics { heading() },
             )
         }
+        val about = @Composable {
+            if (!subtitle.isNullOrEmpty()) {
+                Text(
+                    subtitle,
+                    style = if (mono) Type.dataSm else Type.note,
+                    color = subtitleColor,
+                    maxLines = 1,
+                    // A path says the most at its end.
+                    overflow = if (!mono) TextOverflow.Ellipsis else if (menu == null) TextOverflow.MiddleEllipsis else TextOverflow.StartEllipsis,
+                )
+            }
+        }
         Box(Modifier.weight(1f)) {
             if (menu == null) {
                 Column(Modifier.padding(vertical = Space.x4)) {
                     name(Modifier)
-                    subtitle?.invoke()
+                    about()
                 }
             } else {
                 var open by remember { mutableStateOf(false) }
@@ -216,7 +232,7 @@ fun ToolBar(
                         name(Modifier.weight(1f, fill = false))
                         LucideIcon(Lucide.CHEVRON_DOWN, null, size = 18.dp, tint = Theme.colors.textMuted, weight = Weight.STRONG)
                     }
-                    subtitle?.invoke()
+                    about()
                 }
                 FloatingMenu(open, { open = false }) { menu { open = false } }
             }

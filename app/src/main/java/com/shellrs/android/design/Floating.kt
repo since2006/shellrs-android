@@ -21,19 +21,29 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import com.shellrs.android.R
 
 /** A menu beside what opened it, of [MenuAction]s; a tap elsewhere puts it away. */
 @Composable
@@ -42,7 +52,7 @@ fun FloatingMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Comp
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.widthIn(min = 240.dp),
+        modifier = Modifier.widthIn(min = 240.dp, max = 320.dp),
         shape = RoundedCornerShape(Radius.lg),
         containerColor = colors.chrome,
         tonalElevation = 0.dp,
@@ -60,6 +70,23 @@ fun MenuAction(text: String, icon: Lucide, danger: Boolean = false, enabled: Boo
     MenuRow(enabled = enabled, onClick = onClick) {
         LucideIcon(icon, null, tint = if (danger) colors.danger else colors.text)
         Text(text, style = Type.body, color = if (danger) colors.danger else colors.text)
+    }
+}
+
+/** Something that can be done to what a row is about, for its menu. */
+class RowAction(val text: String, val icon: Lucide, val danger: Boolean = false, val enabled: Boolean = true, val run: () -> Unit)
+
+/** A menu's [actions], what deletes kept apart. */
+@Composable
+fun MenuActions(actions: List<RowAction>, dismiss: () -> Unit) {
+    actions.forEachIndexed { index, each ->
+        if (each.danger && index > 0) {
+            MenuRule()
+        }
+        MenuAction(each.text, each.icon, each.danger, each.enabled) {
+            dismiss()
+            each.run()
+        }
     }
 }
 
@@ -97,6 +124,53 @@ fun MenuRule() {
             .height(1.dp)
             .background(Theme.colors.line),
     )
+}
+
+/**
+ * A question answered with a name, typed: the one there, [initial], is chosen, to type over.
+ * [commit] says why one will not do, which is said under it while it stays to be changed; none once
+ * it is taken.
+ */
+@Composable
+fun NameDialog(
+    title: String,
+    confirm: String,
+    initial: String,
+    onDismiss: () -> Unit,
+    placeholder: String? = null,
+    note: String? = null,
+    commit: (String) -> String?,
+) {
+    var name by remember { mutableStateOf(initial) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val focus = remember { FocusRequester() }
+    val done = { problem = commit(name) }
+    QuestionDialog(
+        title,
+        null,
+        listOf(
+            DialogAnswer(stringResource(R.string.cancel), ButtonKind.SECONDARY, onDismiss),
+            DialogAnswer(confirm, ButtonKind.PRIMARY, done),
+        ),
+        onDismiss,
+    ) {
+        FormField(
+            stringResource(R.string.field_name),
+            name,
+            {
+                name = it
+                problem = null
+            },
+            Modifier.focusRequester(focus),
+            placeholder = placeholder,
+            kind = FieldKind.PLAIN,
+            error = problem,
+            note = note,
+            chosen = TextRange(0, initial.length),
+            onDone = done,
+        )
+        LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    }
 }
 
 /** One of a dialog's answers. */

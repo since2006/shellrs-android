@@ -95,15 +95,21 @@ class ServicesModel(private val exec: suspend (String) -> ByteArray, private val
             } catch (e: SshException.NotConnected) {
                 ToolProblem.NotConnected
             } catch (e: SshException) {
-                ToolProblem.Failed(Words.get(R.string.tools_read_failed, Describe.ssh(e)))
+                ToolProblem.Failed(Describe.ssh(e))
             }
             reading = false
         }
     }
 
-    /** 「systemd 249 · 降级运行」. */
+    /** 「降级运行 · 1 个失败」. */
     val summary: String?
-        get() = read?.let { listOfNotNull(it.version, it.state?.let(Describe::systemState)).joinToString(" · ") }
+        get() = read?.let {
+            val failed = it.services.count(ServiceFilter.FAILED::letsThrough)
+            listOfNotNull(
+                it.state?.let(Describe::systemState),
+                if (failed > 0) Words.get(R.string.services_failed_count, failed) else null,
+            ).joinToString(" · ")
+        }
 
     /** Whether some unit failed, so the machine is not quite well. */
     val degraded: Boolean

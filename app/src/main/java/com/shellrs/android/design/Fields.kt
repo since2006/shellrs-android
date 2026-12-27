@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -160,28 +161,25 @@ fun FormField(
 }
 
 /** What a [Notice] says something is: well, to be watched, or wrong. */
-enum class NoticeKind { GOOD, WARN, BAD }
+enum class NoticeKind(internal val icon: Lucide) {
+    GOOD(Lucide.CIRCLE_CHECK),
+    WARN(Lucide.TRIANGLE_ALERT),
+    BAD(Lucide.CIRCLE_ALERT),
+    ;
+
+    internal val color: Color
+        @Composable get() = when (this) {
+            GOOD -> Theme.colors.ok
+            WARN -> Theme.colors.warn
+            BAD -> Theme.colors.danger
+        }
+}
 
 /** A line that stays on the page: how something is, or what is wrong and what to do; its icon has the colour. */
 @Composable
 fun Notice(text: String, kind: NoticeKind, modifier: Modifier = Modifier) {
-    val colors = Theme.colors
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.x8)) {
-        LucideIcon(
-            when (kind) {
-                NoticeKind.GOOD -> Lucide.CIRCLE_CHECK
-                NoticeKind.WARN -> Lucide.TRIANGLE_ALERT
-                NoticeKind.BAD -> Lucide.CIRCLE_ALERT
-            },
-            null,
-            size = 18.dp,
-            tint = when (kind) {
-                NoticeKind.GOOD -> colors.ok
-                NoticeKind.WARN -> colors.warn
-                NoticeKind.BAD -> colors.danger
-            },
-            weight = Weight.STRONG,
-        )
-        Text(text, style = Type.note, color = colors.text, modifier = Modifier.weight(1f))
+        LucideIcon(kind.icon, null, size = 18.dp, tint = kind.color, weight = Weight.STRONG)
+        Text(text, style = Type.note, color = Theme.colors.text, modifier = Modifier.weight(1f))
     }
 }
