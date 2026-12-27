@@ -2,6 +2,7 @@ package com.shellrs.android.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -38,13 +39,36 @@ object Theme {
 @Composable
 fun ShellRSTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val palette = if (dark) DarkPalette else LightPalette
-    CompositionLocalProvider(LocalPalette provides palette) {
+    // Words that name no colour take the palette's too: a dark part of a light page would keep the page's.
+    CompositionLocalProvider(LocalPalette provides palette, LocalContentColor provides palette.text) {
         MaterialTheme(colorScheme = if (dark) DarkMaterial else LightMaterial, content = content)
+    }
+}
+
+/** [ShellRSTheme] for what stands on the chrome instead of on a page, as a terminal's tools do. */
+@Composable
+fun ChromeTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    ShellRSTheme(dark) {
+        MaterialTheme(colorScheme = if (dark) DarkChrome else LightChrome, content = content)
     }
 }
 
 private val LightMaterial = material(LightPalette)
 private val DarkMaterial = material(DarkPalette)
+private val LightChrome = chrome(LightPalette, LightMaterial)
+private val DarkChrome = chrome(DarkPalette, DarkMaterial)
+
+private fun chrome(palette: Palette, scheme: ColorScheme): ColorScheme = with(palette) {
+    scheme.copy(
+        background = chrome,
+        surface = chrome,
+        surfaceTint = chrome,
+        surfaceContainerLowest = chrome,
+        surfaceContainerLow = bg,
+        surfaceContainer = bg,
+        surfaceContainerHigh = bg,
+    )
+}
 
 /** [palette] by Material's names. */
 private fun material(palette: Palette): ColorScheme = with(palette) {

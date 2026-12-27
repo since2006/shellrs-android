@@ -55,7 +55,6 @@ import com.shellrs.android.app.copyText
 import com.shellrs.android.snippets.SearchField
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.android.tools.ToolBar
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.core.HistoryEntry
 import com.shellrs.core.HistoryReading
 import com.shellrs.core.HistoryShell
@@ -68,21 +67,24 @@ import com.shellrs.core.historyLimit
  * changed when the host has several.
  */
 @Composable
-fun HistoryPane(model: AppModel, session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun HistoryPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit) {
     val history = session.openHistory(model.hosts.store)
     val context = LocalContext.current
     var searching by remember { mutableStateOf(false) }
 
     fun enter(entry: HistoryEntry, run: Boolean) {
-        session.enterCommand(entry.command, run)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        val problem = session.enterCommand(entry.command, run)
+        if (problem != null) {
+            Toast.makeText(context, problem, Toast.LENGTH_SHORT).show()
+        } else if (!run) {
+            onTyped()
+        }
     }
 
     val read = (history.state as? HistoryModel.State.Read)?.history
     Column(Modifier.fillMaxSize()) {
         ToolBar(
             stringResource(R.string.tool_history),
-            place,
-            onClose,
             subtitle = read?.let { { FilePicker(it, history::pick) } },
         ) {
             if (read != null && read.entries.isNotEmpty()) {

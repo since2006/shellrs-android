@@ -343,28 +343,33 @@ internal fun GroupLine(row: TreeRow.OfGroup, modifier: Modifier = Modifier, end:
 @Composable
 internal fun RecentTile(host: Host, actions: HostActions) {
     var menu by remember { mutableStateOf(false) }
-    val colors = Theme.colors
     // Room for larger text without taking the next tile's place in the row away from normal ones.
     val scale = LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
     HoldBox {
-        Row(
-            Modifier
-                .width(148.dp * scale)
-                .pressable(resting = colors.chrome, onHold = { menu = true }, onClick = { actions.connect(host) })
-                .border(1.dp, colors.line, RoundedCornerShape(Radius.md))
-                .heightIn(min = 60.dp)
-                .padding(horizontal = Space.x12, vertical = Space.x6),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.x12),
-        ) {
-            HostMark(host, size = 28.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-                Text(host.title, style = Type.body, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(host.address, style = Type.dataSm, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        RecentCard(host, Modifier.width(148.dp * scale), onHold = { menu = true }) { actions.connect(host) }
         HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
             HostMenu(host, actions) { menu = false }
+        }
+    }
+}
+
+/** The card of a host connected lately. */
+@Composable
+internal fun RecentCard(host: Host, modifier: Modifier = Modifier, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
+    val colors = Theme.colors
+    Row(
+        modifier
+            .pressable(resting = colors.chrome, onHold = onHold, onClick = onClick)
+            .border(1.dp, colors.line, RoundedCornerShape(Radius.md))
+            .heightIn(min = 60.dp)
+            .padding(horizontal = Space.x12, vertical = Space.x6),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x12),
+    ) {
+        HostMark(host, size = 28.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            Text(host.title, style = Type.body, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(host.address, style = Type.dataSm, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

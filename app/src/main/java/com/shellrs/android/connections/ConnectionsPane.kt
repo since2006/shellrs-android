@@ -53,7 +53,6 @@ import com.shellrs.android.tools.StateTag
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.android.tools.ToolContent
 import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.tools.ToolSummary
 import com.shellrs.core.HostSocket
@@ -67,14 +66,14 @@ import com.shellrs.core.connectionsLimit
  * UDP sockets, what listens first, by protocol, state and search.
  */
 @Composable
-fun ConnectionsPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun ConnectionsPane(session: TerminalSession) {
     val connections = session.openConnections()
     val connected = session.state == TerminalSession.State.Connected
     var searching by remember { mutableStateOf(connections.query.isNotEmpty()) }
     LaunchedEffect(connections, connected) { connections.read() }
 
     Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_connections), place, onClose, subtitle = connections.summary?.let { { ToolSummary(it) } }) {
+        ToolBar(stringResource(R.string.tool_connections), subtitle = connections.summary?.let { { ToolSummary(it) } }) {
             if (connections.read != null) {
                 IconButton(onClick = {
                     searching = !searching

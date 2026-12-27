@@ -61,7 +61,6 @@ import com.shellrs.android.tools.StateTag
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.android.tools.ToolContent
 import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.tools.ToolSummary
 import com.shellrs.android.tools.WhileConnected
@@ -79,7 +78,7 @@ private class Ending(val process: GpuProcess, val force: Boolean)
  * from its details.
  */
 @Composable
-fun GpuPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun GpuPane(session: TerminalSession) {
     val gpu = session.openGpu()
     var opened by remember { mutableStateOf<GpuProcess?>(null) }
     var ending by remember { mutableStateOf<Ending?>(null) }
@@ -87,7 +86,7 @@ fun GpuPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
     Said(gpu.notice) { gpu.notice = null }
 
     Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_gpu), place, onClose, subtitle = gpu.read?.let { { ToolSummary(summary(it)) } }) {
+        ToolBar(stringResource(R.string.tool_gpu), subtitle = gpu.read?.let { { ToolSummary(summary(it)) } }) {
             RefreshButton(gpu.reading, gpu::refresh)
         }
         ToolContent(gpu.read, gpu.unread, Icons.Outlined.Memory, words = { problemText(it) }) { read ->

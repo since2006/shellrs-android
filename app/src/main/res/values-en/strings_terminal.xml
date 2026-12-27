@@ -2,6 +2,14 @@
 <resources>
     <string name="terminal_hide">Hide</string>
     <string name="terminal_more">More</string>
+    <string name="terminal_switch">Switch terminal</string>
+    <string name="terminal_connect_other">Connect to another host</string>
+    <string name="terminal_hide_keyboard">Hide keyboard</string>
+    <string name="key_left">Left</string>
+    <string name="key_down">Down</string>
+    <string name="key_up">Up</string>
+    <string name="key_right">Right</string>
+    <string name="key_held">Held</string>
     <string name="terminal_latency">%1$s ms</string>
     <string name="terminal_reconnect">Reconnect</string>
     <string name="terminal_disconnect">Disconnect</string>
@@ -15,6 +23,10 @@
     <string name="sessions_connected">Connected</string>
     <string name="sessions_connected_latency">Connected · %1$s ms</string>
     <string name="sessions_waiting">Waiting for input</string>
+    <string name="sessions_go_to_hosts">Go to Hosts</string>
+    <string name="sessions_reconnect_to">Reconnect %1$s</string>
+    <string name="sessions_close_to">Close %1$s</string>
+    <string name="sessions_disconnect_from">Disconnect %1$s</string>
     <string name="sessions_open_title">“%1$s” already has a terminal open</string>
     <string name="sessions_open_message">Go to an open terminal, or open a new one?</string>
     <string name="sessions_open_existing">Go to open terminal</string>
@@ -34,7 +46,6 @@
     <string name="prompt_saved_fingerprints">Saved fingerprints</string>
     <string name="prompt_current_fingerprint">Server’s fingerprint now</string>
     <string name="prompt_host_key_changed_note">If the server was reinstalled or its keys were replaced, update the saved key to connect. Otherwise someone may be posing as the server, so verify it first.</string>
-    <string name="prompt_password">Enter the password to log in</string>
     <string name="prompt_password_rejected">The server rejected the saved password. Enter it again</string>
     <string name="prompt_passphrase_field">Passphrase</string>
     <string name="prompt_passphrase_for">Enter the passphrase for %1$s</string>

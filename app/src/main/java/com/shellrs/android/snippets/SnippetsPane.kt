@@ -62,7 +62,7 @@ import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ChoiceField
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
-import com.shellrs.android.app.FieldKind
+import com.shellrs.android.design.FieldKind
 import com.shellrs.android.app.FormDialog
 import com.shellrs.android.app.FormNote
 import com.shellrs.android.app.HoldBox
@@ -74,7 +74,6 @@ import com.shellrs.android.describe.Describe
 import com.shellrs.android.history.HistoryModel
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.android.tools.ToolBar
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.core.Snippet
 import com.shellrs.core.SnippetCategory
 import com.shellrs.core.SnippetCategoryDraft
@@ -87,7 +86,7 @@ import com.shellrs.core.SnippetDraft
  * edits it everywhere sync goes.
  */
 @Composable
-fun SnippetsPane(model: AppModel, session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun SnippetsPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit) {
     val snippets = model.snippets
     val context = LocalContext.current
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -99,11 +98,16 @@ fun SnippetsPane(model: AppModel, session: TerminalSession, place: ToolPlace, on
     var problem by remember { mutableStateOf<String?>(null) }
 
     fun enter(snippet: Snippet, run: Boolean) {
-        session.enterCommand(snippet.command, run)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        val problem = session.enterCommand(snippet.command, run)
+        if (problem != null) {
+            Toast.makeText(context, problem, Toast.LENGTH_SHORT).show()
+        } else if (!run) {
+            onTyped()
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_snippets), place, onClose) {
+        ToolBar(stringResource(R.string.tool_snippets)) {
             IconButton(onClick = {
                 searching = !searching
                 if (!searching) query = ""

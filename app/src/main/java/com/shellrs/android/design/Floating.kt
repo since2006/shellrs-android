@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -52,21 +55,36 @@ fun FloatingMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Comp
 
 /** One of a menu's: what it does, in a word or two. What deletes is last and [danger]. */
 @Composable
-fun MenuAction(text: String, icon: Lucide, danger: Boolean = false, onClick: () -> Unit) {
+fun MenuAction(text: String, icon: Lucide, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = Theme.colors
+    MenuRow(enabled = enabled, onClick = onClick) {
+        LucideIcon(icon, null, tint = if (danger) colors.danger else colors.text)
+        Text(text, style = Type.body, color = if (danger) colors.danger else colors.text)
+    }
+}
+
+/** A row of a menu: what is in it is its caller's. */
+@Composable
+fun MenuRow(
+    modifier: Modifier = Modifier,
+    height: Dp = Dimens.rowCompact,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.x6)
-            .pressable(radius = Radius.sm, onClick = onClick)
-            .heightIn(min = Dimens.rowCompact)
+            .alpha(if (enabled) 1f else Opacity.disabled)
+            .then(modifier)
+            .pressable(radius = Radius.sm, enabled = enabled, onClick = onClick)
+            .heightIn(min = height)
             .padding(horizontal = Space.x12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x12),
-    ) {
-        LucideIcon(icon, null, tint = if (danger) colors.danger else colors.text)
-        Text(text, style = Type.body, color = if (danger) colors.danger else colors.text)
-    }
+        content = content,
+    )
 }
 
 /** What keeps the last of a menu apart. */
@@ -97,6 +115,8 @@ fun QuestionDialog(
     answers: List<DialogAnswer>,
     onDismiss: () -> Unit,
     stacked: Boolean = false,
+    /** What else it has to show, or asks for, under [text]. */
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         val colors = Theme.colors
@@ -122,6 +142,10 @@ fun QuestionDialog(
                 Text(title, style = Type.panelTitle, color = colors.text, modifier = Modifier.semantics { heading() })
                 if (text != null) {
                     Text(text, style = Type.body, color = colors.textSoft)
+                }
+                if (content != null) {
+                    Spacer(Modifier.height(Space.x4))
+                    content()
                 }
                 if (stack) {
                     // With the words, so that however many there are they can all be reached. What is

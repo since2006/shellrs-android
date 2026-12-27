@@ -106,6 +106,7 @@ import com.shellrs.android.app.HoldBox
 import com.shellrs.android.app.MenuItem
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.describe.Describe
+import com.shellrs.android.hosts.subtitle
 import com.shellrs.android.hosts.HostMark
 import com.shellrs.android.hosts.HostRow
 import com.shellrs.android.hosts.matches
@@ -235,7 +236,7 @@ private fun StatusList(model: AppModel) {
     answering?.let { monitor ->
         (monitor.state as? HostMonitor.State.Asking)?.prompt?.let { prompt ->
             key(prompt.id) {
-                PromptDialog(prompt) { reply ->
+                PromptDialog(monitor.host.subtitle, prompt) { reply ->
                     monitor.answer(reply)
                     answering = null
                 }

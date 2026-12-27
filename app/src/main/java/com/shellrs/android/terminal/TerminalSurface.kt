@@ -1,7 +1,11 @@
 package com.shellrs.android.terminal
 
-import com.termux.terminal.TerminalSession as Screen
+import androidx.compose.ui.graphics.toArgb
+import com.shellrs.android.design.DarkPalette
+import com.termux.terminal.TerminalColors
 import com.termux.terminal.TerminalSessionClient
+import com.termux.terminal.TextStyle
+import com.termux.terminal.TerminalSession as Screen
 
 /** The terminal's size in characters and pixels. */
 data class TerminalSize(val columns: UInt, val rows: UInt, val width: UInt, val height: UInt)
@@ -146,6 +150,20 @@ class TerminalSurface : TerminalSessionClient {
     override fun logStackTrace(tag: String, e: Exception) {}
 
     companion object {
+        init {
+            // The desktop's default theme, ShellRS Dark, with the logo's cursor: every emulator starts with these.
+            val colors = TerminalColors.COLOR_SCHEME.mDefaultColors
+            with(DarkPalette) {
+                listOf(
+                    ansi0, ansi1, ansi2, ansi3, ansi4, ansi5, ansi6, ansi7,
+                    ansi8, ansi9, ansi10, ansi11, ansi12, ansi13, ansi14, ansi15,
+                ).forEachIndexed { index, color -> colors[index] = color.toArgb() }
+                colors[TextStyle.COLOR_INDEX_FOREGROUND] = termText.toArgb()
+                colors[TextStyle.COLOR_INDEX_BACKGROUND] = termBg.toArgb()
+                colors[TextStyle.COLOR_INDEX_CURSOR] = accent.toArgb()
+            }
+        }
+
         /** The lines kept above the screen, as on the desktop. */
         const val TRANSCRIPT_ROWS = 2000
     }

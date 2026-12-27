@@ -73,7 +73,6 @@ import com.shellrs.android.tools.StateTag
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.android.tools.ToolContent
 import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.tools.ToolSummary
 import com.shellrs.core.HostService
@@ -90,7 +89,7 @@ private class Asked(val service: HostService, val command: ServiceCommand, val t
  * services, the administrator's own first; a tap opens one's state, journal and commands.
  */
 @Composable
-fun ServicesPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun ServicesPane(session: TerminalSession) {
     val services = session.openServices()
     val connected = session.state == TerminalSession.State.Connected
     var searching by remember { mutableStateOf(services.query.isNotEmpty()) }
@@ -113,8 +112,6 @@ fun ServicesPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit
     Column(Modifier.fillMaxSize()) {
         ToolBar(
             stringResource(R.string.tool_services),
-            place,
-            onClose,
             subtitle = services.summary?.let { { ToolSummary(it, if (services.degraded) warningColor() else MaterialTheme.colorScheme.onSurfaceVariant) } },
         ) {
             if (services.read != null) {

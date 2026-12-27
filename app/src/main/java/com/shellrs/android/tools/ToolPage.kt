@@ -1,21 +1,16 @@
 package com.shellrs.android.tools
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.res.stringResource
+import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.DialogBars
 import com.shellrs.android.app.SideTool
+import com.shellrs.android.assistant.AssistantPane
 import com.shellrs.android.connections.ConnectionsPane
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.Lucide
 import com.shellrs.android.docker.DockerPane
+import com.shellrs.android.files.FilesPane
 import com.shellrs.android.gpu.GpuPane
 import com.shellrs.android.history.HistoryPane
 import com.shellrs.android.processes.ProcessesPane
@@ -26,7 +21,7 @@ import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.android.tmux.TmuxPane
 
 /**
- * Whether [tool] opens beside [session]: those that read the host need it connected, or to have
+ * Whether [tool] opens with [session]: those that read the host need it connected, or to have
  * been opened while it was; 命令片段 are kept on this device and open whatever the terminal's state.
  */
 fun toolEnabled(session: TerminalSession, tool: SideTool): Boolean = when (tool) {
@@ -44,40 +39,32 @@ fun toolEnabled(session: TerminalSession, tool: SideTool): Boolean = when (tool)
 }
 
 /**
- * The page of a tool other than the files and AI 助手, which have their own, in [place], on the
- * app's own surface whatever the terminal's. Over the terminal it is a window of its own, as AI
- * 助手 is, which the system's back closes; beside or under it, in what it is in.
+ * [tool] of [session], beside its terminal or in the panel under it. [onTyped] once a tap in it left
+ * a command on the shell's line, to go on with there.
  */
 @Composable
-fun ToolPage(model: AppModel, session: TerminalSession, tool: SideTool, place: ToolPlace, onClose: () -> Unit) {
-    if (place != ToolPlace.OVER) {
-        Surface(color = MaterialTheme.colorScheme.surface) { Tool(model, session, tool, place, onClose) }
-        return
-    }
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false),
-    ) {
-        DialogBars()
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) { Tool(model, session, tool, place, onClose) }
-        }
-    }
-}
-
-@Composable
-private fun Tool(model: AppModel, session: TerminalSession, tool: SideTool, place: ToolPlace, onClose: () -> Unit) {
+fun ToolPage(model: AppModel, session: TerminalSession, tool: SideTool, onTyped: () -> Unit, onClose: () -> Unit) {
     when (tool) {
-        SideTool.SNIPPETS -> SnippetsPane(model, session, place, onClose)
-        SideTool.HISTORY -> HistoryPane(model, session, place, onClose)
-        SideTool.TMUX -> TmuxPane(session, place, onClose)
-        SideTool.DOCKER -> DockerPane(session, place, onClose)
-        SideTool.SERVICES -> ServicesPane(session, place, onClose)
-        SideTool.PROCESSES -> ProcessesPane(session, place, onClose)
-        SideTool.CONNECTIONS -> ConnectionsPane(session, place, onClose)
-        SideTool.MONITOR -> MonitorPane(session, place, onClose)
-        SideTool.GPU -> GpuPane(session, place, onClose)
-        // Their own pages.
-        SideTool.FILES, SideTool.ASSISTANT -> {}
+        SideTool.SNIPPETS -> SnippetsPane(model, session, onTyped)
+        SideTool.HISTORY -> HistoryPane(model, session, onTyped)
+        SideTool.FILES ->
+            // Not opened for nothing on a terminal that closed without them.
+            if (session.files == null && session.isClosed) {
+                EmptyPage(
+                    stringResource(R.string.files_disconnected),
+                    icon = Lucide.FOLDER_X,
+                    text = stringResource(R.string.files_not_connected),
+                )
+            } else {
+                FilesPane(model, session.openFiles(model.folders), onClose)
+            }
+        SideTool.ASSISTANT -> AssistantPane(model, session, onClose)
+        SideTool.TMUX -> TmuxPane(session, onTyped)
+        SideTool.DOCKER -> DockerPane(session)
+        SideTool.SERVICES -> ServicesPane(session)
+        SideTool.PROCESSES -> ProcessesPane(session)
+        SideTool.CONNECTIONS -> ConnectionsPane(session)
+        SideTool.MONITOR -> MonitorPane(session)
+        SideTool.GPU -> GpuPane(session)
     }
 }

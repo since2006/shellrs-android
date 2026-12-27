@@ -138,25 +138,35 @@ fun EmptyPage(
     actions: @Composable () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Space.x24, vertical = Space.x32),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Space.x8),
-        ) {
-            if (icon != null) {
-                LucideIcon(icon, null, size = 32.dp, tint = Theme.colors.textMuted, weight = Weight.THIN)
-            }
-            Text(title, style = Type.panelTitle, color = Theme.colors.text, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-            if (text != null) {
-                Text(text, style = Type.body, color = Theme.colors.textSoft, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
-            }
-            Row(
-                Modifier.padding(top = Space.x8),
-                horizontalArrangement = Arrangement.spacedBy(Space.x12),
-            ) { actions() }
+        EmptyWords(title, Modifier.verticalScroll(rememberScrollState()), icon, text, actions)
+    }
+}
+
+/** What an [EmptyPage] says, for a page that has more under it and scrolls by itself. */
+@Composable
+fun EmptyWords(
+    title: String,
+    modifier: Modifier = Modifier,
+    icon: Lucide? = null,
+    text: String? = null,
+    actions: @Composable () -> Unit = {},
+) {
+    Column(
+        modifier.padding(horizontal = Space.x24, vertical = Space.x32),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.x8),
+    ) {
+        if (icon != null) {
+            LucideIcon(icon, null, size = 32.dp, tint = Theme.colors.textMuted, weight = Weight.THIN)
         }
+        Text(title, style = Type.panelTitle, color = Theme.colors.text, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        if (text != null) {
+            Text(text, style = Type.body, color = Theme.colors.textSoft, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
+        }
+        Row(
+            Modifier.padding(top = Space.x8),
+            horizontalArrangement = Arrangement.spacedBy(Space.x12),
+        ) { actions() }
     }
 }
 

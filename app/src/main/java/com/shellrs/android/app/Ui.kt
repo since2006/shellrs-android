@@ -92,6 +92,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.shellrs.android.R
+import com.shellrs.android.design.FieldKind
 import com.shellrs.android.design.FloatingMenu
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
@@ -208,21 +209,6 @@ fun FormNote(text: String, error: Boolean = false) {
         style = MaterialTheme.typography.bodySmall,
         color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-/** What a field takes from the keyboard. */
-enum class FieldKind {
-    TEXT,
-
-    /** A host name or IP address: no capitals, no corrections. */
-    ADDRESS,
-
-    /** A user name or anything else typed as is. */
-    PLAIN,
-    NUMBER,
-
-    /** A password or passphrase, hidden unless the user shows it. */
-    SECRET,
 }
 
 /** A text field with its label in it, as a filled-in field still says what it is. */

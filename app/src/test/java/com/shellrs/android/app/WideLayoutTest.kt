@@ -156,7 +156,7 @@ class WideLayoutTest {
         model.toggleFiles()
         assertFalse(model.showsFiles)
         model.showsFiles = true
-        assertFalse(model.filesCoverTerminal)
+        assertFalse(model.sideToolInPanel)
         model.showsFiles = false
 
         // Once measured, a window keeps its page as it widens again.
@@ -269,10 +269,12 @@ class WideLayoutTest {
         model.shownSession = b
         assertTrue(model.showsFiles)
 
-        // A narrow window shows them over the terminal, from its button: what a wide one would show stays.
+        // A narrow window has them in the panel under the terminal.
         model.updateLayout(AppLayout.COMPACT)
-        model.toggleFiles()
         assertTrue(model.showsFiles)
+        assertTrue(model.sideToolInPanel)
+        model.toggleFiles()
+        assertFalse(model.showsFiles)
     }
 
     @Test
@@ -346,12 +348,12 @@ class WideLayoutTest {
         assertNull(model.sideTool)
         model.shownSession = b
 
-        // A narrow window shows it over the terminal, from its button: what a wide one would show stays.
+        // A narrow window has it in the panel under the terminal.
         model.shownSession = a
         model.toggleAssistant()
         model.updateLayout(AppLayout.COMPACT)
-        model.toggleAssistant()
         assertTrue(model.showsAssistant)
+        assertTrue(model.sideToolInPanel)
     }
 
     @Test
@@ -374,7 +376,7 @@ class WideLayoutTest {
         val chat = session.openAssistant(model.assistant) { null }
         model.showsAssistant = true
         // Beside the terminal, the sidebar's names put away for it.
-        assertFalse(model.sideToolCoversTerminal)
+        assertTrue(model.sideToolBeside)
         assertEquals(SidebarSize.RAIL, model.sidebar)
         repeat(5) {
             model.updateLayout(AppLayout.COMPACT)
@@ -382,10 +384,9 @@ class WideLayoutTest {
             model.updateLayout(folded)
         }
         assertSame(chat, session.openAssistant(model.assistant) { null })
-        // No room beside it: over the terminal.
+        // No room beside it: under the terminal.
         model.updateLayout(AppLayout(740f, 900f))
-        assertTrue(model.sideToolCoversTerminal)
-        assertFalse(model.filesCoverTerminal)
+        assertTrue(model.sideToolInPanel)
         // Closed, the conversation is still the terminal's.
         model.close(session)
         assertNull(model.shownSession)
@@ -432,21 +433,23 @@ class WideLayoutTest {
         model.shownSession = b
         assertNull(model.sideTool)
 
-        // A narrow window has no sidebar to open: its terminal has a 工具 menu instead.
+        // A narrow window's button does the same, in a panel under the terminal.
         model.updateLayout(AppLayout.COMPACT)
+        model.toggleSideTools()
+        assertEquals(SideTool.SNIPPETS, model.sideTool)
+        assertTrue(model.sideToolInPanel)
         model.toggleSideTools()
         assertNull(model.sideTool)
     }
 
-    /** Where there is no room beside the terminal, 命令片段, 历史命令 and tmux go under it, the others over it. */
+    /** Where there is no room beside the terminal, a tool is in the panel under it. */
     @Test
-    fun withoutRoomBesideTheTerminalSomeToolsGoUnderIt() = TestMain.run {
+    fun withoutRoomBesideTheTerminalTheToolsGoUnderIt() = TestMain.run {
         model.updateLayout(WIDE)
         open("a")
         model.sideTool = SideTool.SNIPPETS
         assertTrue(model.sideToolBeside)
-        assertFalse(model.sideToolDocked)
-        assertFalse(model.sideToolCoversTerminal)
+        assertFalse(model.sideToolInPanel)
         // Beside it, it takes room the sidebar wanted where there is not enough for three.
         val folded = AppLayout(900f, 700f)
         model.updateLayout(folded)
@@ -455,25 +458,56 @@ class WideLayoutTest {
         // Room beside the terminal for the files, not for AI 助手 (400 + 360 + 1).
         model.updateLayout(AppLayout(740f, 900f))
         model.sideTool = SideTool.ASSISTANT
-        assertTrue(model.sideToolCoversTerminal)
+        assertTrue(model.sideToolInPanel)
         model.sideTool = SideTool.HISTORY
         assertTrue(model.sideToolBeside)
 
         // Room for none: under the terminal, and the sidebar stays.
-        model.updateLayout(AppLayout(700f, 900f))
-        assertTrue(model.isWide)
-        assertFalse(model.sideToolsFitBeside)
-        assertTrue(model.sideToolDocked)
-        assertFalse(model.sideToolBeside)
-        assertFalse(model.sideToolCoversTerminal)
-        assertEquals(SidebarSize.FULL, model.sidebar)
-        model.sideTool = SideTool.TMUX
-        assertTrue(model.sideToolDocked)
-        for (tool in SideTool.entries - setOf(SideTool.SNIPPETS, SideTool.HISTORY, SideTool.TMUX, SideTool.ASSISTANT)) {
-            model.sideTool = tool
-            assertTrue("$tool", model.sideToolCoversTerminal)
-            assertFalse("$tool", model.sideToolDocked)
+        for (layout in listOf(AppLayout(700f, 900f), AppLayout.COMPACT)) {
+            model.updateLayout(layout)
+            assertFalse(model.sideToolsFitBeside)
+            for (tool in SideTool.entries) {
+                model.sideTool = tool
+                assertTrue("$tool", model.sideToolInPanel)
+                assertFalse("$tool", model.sideToolBeside)
+                assertEquals(if (model.isWide) SidebarSize.FULL else SidebarSize.HIDDEN, model.sidebar)
+            }
         }
+        // Put away, the terminal takes the panel with it.
+        model.hideTerminal()
+        assertFalse(model.sideToolInPanel)
+    }
+
+    /** Gone to another terminal from its title, the panel stays on the same tool, of the other's host. */
+    @Test
+    fun thePanelStaysAsAnotherTerminalIsGoneTo() = TestMain.run {
+        model.updateLayout(AppLayout.COMPACT)
+        val a = open("a")[0]
+        val b = open("b")[1]
+        model.sideTool = SideTool.FILES
+        model.show(a)
+        assertSame(a, model.shownSession)
+        assertTrue(model.showsFiles)
+        model.sideTool = SideTool.DOCKER
+        model.show(b)
+        assertEquals(SideTool.DOCKER, model.sideTool)
+
+        // Beside the terminals each host has its own, as the desktop keeps them.
+        model.updateLayout(WIDE)
+        model.sideTool = null
+        model.show(a)
+        assertEquals(SideTool.DOCKER, model.sideTool)
+        model.show(b)
+        assertNull(model.sideTool)
+
+        // To connect to another host: the hosts, out from under a narrow window's terminal.
+        model.showHosts()
+        assertEquals(AppTab.HOSTS, model.tab)
+        model.updateLayout(AppLayout.COMPACT)
+        model.show(a)
+        model.showHosts()
+        assertFalse(model.terminalPresented)
+        assertEquals(AppTab.HOSTS, model.tab)
     }
 
     companion object {

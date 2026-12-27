@@ -38,7 +38,6 @@ import com.shellrs.android.R
 import com.shellrs.android.ads.AdPlacement
 import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.ads.adItem
-import com.shellrs.android.app.AppLayout
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.AppTab
 import com.shellrs.android.app.OnTabAgain

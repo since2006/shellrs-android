@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ChoiceField
-import com.shellrs.android.app.FieldKind
+import com.shellrs.android.design.FieldKind
 import com.shellrs.android.app.FormDialog
 import com.shellrs.android.app.FormNote
 import com.shellrs.android.app.FormSection

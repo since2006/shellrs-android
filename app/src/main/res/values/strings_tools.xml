@@ -4,7 +4,7 @@
     <string name="tool_snippets">命令片段</string>
     <string name="tool_history">历史命令</string>
     <string name="tools">工具</string>
-    <string name="tools_side_panel">侧栏</string>
+    <string name="tools_resize">展开或缩到一半</string>
     <string name="tools_refresh">刷新</string>
     <string name="tools_reading">正在读取…</string>
     <string name="tools_run">执行</string>

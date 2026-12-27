@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.ConfirmDialog
 import com.shellrs.android.app.EmptyState
-import com.shellrs.android.app.FieldKind
+import com.shellrs.android.design.FieldKind
 import com.shellrs.android.app.FormDialog
 import com.shellrs.android.app.FormNote
 import com.shellrs.android.app.LabeledField
@@ -52,7 +52,6 @@ import com.shellrs.android.tools.Said
 import com.shellrs.android.tools.StateTag
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.android.tools.ToolContent
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.tools.ToolSummary
 import com.shellrs.core.TmuxSession
@@ -63,21 +62,16 @@ import com.shellrs.core.TmuxSession
  * screen.
  */
 @Composable
-fun TmuxPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun TmuxPane(session: TerminalSession, onTyped: () -> Unit) {
     val tmux = session.openTmux()
     val connected = session.state == TerminalSession.State.Connected
     var naming by remember { mutableStateOf<Naming?>(null) }
     var killing by remember { mutableStateOf<TmuxSession?>(null) }
-    val entered = {
-        if (place == ToolPlace.DOCKED) {
-            onClose()
-        }
-    }
     LaunchedEffect(tmux, connected) { tmux.read() }
     Said(tmux.notice) { tmux.notice = null }
 
     Column(Modifier.fillMaxSize()) {
-        ToolBar("tmux", place, onClose, subtitle = tmux.read?.let { { ToolSummary(listOfNotNull(it.version, it.user?.name).joinToString(" · ")) } }) {
+        ToolBar("tmux", subtitle = tmux.read?.let { { ToolSummary(listOfNotNull(it.version, it.user?.name).joinToString(" · ")) } }) {
             IconButton(onClick = tmux::detach, enabled = connected && tmux.read?.client != null) {
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = stringResource(R.string.tmux_detach))
             }
@@ -95,7 +89,7 @@ fun TmuxPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
                         SessionRow(
                             each,
                             current = each.id == read.current,
-                            onAttach = { tmux.attach(each, entered) },
+                            onAttach = { tmux.attach(each, onTyped) },
                             onRename = { naming = Naming(each) },
                             onKill = { killing = each },
                         )
@@ -109,7 +103,7 @@ fun TmuxPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
         NameForm(tmux, subject.session, onCancel = { naming = null }) { name ->
             naming = null
             when (val old = subject.session) {
-                null -> tmux.start(name.ifEmpty { null }, entered)
+                null -> tmux.start(name.ifEmpty { null }, onTyped)
                 else -> if (name != old.name) tmux.rename(old, name)
             }
         }

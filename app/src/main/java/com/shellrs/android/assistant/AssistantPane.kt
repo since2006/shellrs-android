@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
@@ -99,8 +98,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
@@ -110,7 +107,6 @@ import com.mikepenz.markdown.model.rememberMarkdownState
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
-import com.shellrs.android.app.DialogBars
 import com.shellrs.android.app.EmptyState
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.copyText
@@ -138,22 +134,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
-/** AI 助手 over the whole screen, as a narrow window's files are: back closes it. */
-@Composable
-fun AssistantScreen(model: AppModel, session: TerminalSession, onClose: () -> Unit) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        DialogBars()
-        AssistantPane(model, session, onClose, beside = false)
-    }
-}
-
 /**
  * The conversation beside a terminal, as the desktop's right sidebar has it: the messages, the
  * calls the model made and the ones it waits for the user on, and the box to ask in, with the
@@ -161,7 +141,7 @@ fun AssistantScreen(model: AppModel, session: TerminalSession, onClose: () -> Un
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AssistantPane(model: AppModel, session: TerminalSession, onClose: () -> Unit, beside: Boolean = true) {
+fun AssistantPane(model: AppModel, session: TerminalSession, onClose: () -> Unit) {
     val assistant = model.assistant
     val chat = session.openAssistant(assistant) { model.hosts.host(session.host.id) }
     var showingHistory by remember { mutableStateOf(false) }
@@ -176,11 +156,7 @@ fun AssistantPane(model: AppModel, session: TerminalSession, onClose: () -> Unit
             TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        if (beside) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
-                        } else {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                        }
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
                     }
                 },
                 title = {
@@ -243,10 +219,7 @@ fun AssistantPane(model: AppModel, session: TerminalSession, onClose: () -> Unit
         }
     }
 
-    if (beside) {
-        // Back puts the history away first, as it does over the whole screen.
-        BackHandler(enabled = showingHistory) { showingHistory = false }
-    }
+    BackHandler(enabled = showingHistory) { showingHistory = false }
     if (showingHistory) {
         History(chat, onDismiss = { showingHistory = false })
     }

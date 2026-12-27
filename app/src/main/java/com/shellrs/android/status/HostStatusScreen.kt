@@ -115,7 +115,7 @@ fun HostStatusScreen(model: AppModel, monitor: HostMonitor, onBack: () -> Unit) 
         val prompt = (monitor.state as? HostMonitor.State.Asking)?.prompt
         if (prompt != null) {
             key(prompt.id) {
-                PromptDialog(prompt) { reply ->
+                PromptDialog(monitor.host.subtitle, prompt) { reply ->
                     monitor.answer(reply)
                     answering = false
                 }

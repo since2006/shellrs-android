@@ -3,7 +3,7 @@
     <string name="tool_snippets">Snippets</string>
     <string name="tool_history">History</string>
     <string name="tools">Tools</string>
-    <string name="tools_side_panel">Sidebar</string>
+    <string name="tools_resize">Expand or halve</string>
     <string name="tools_refresh">Refresh</string>
     <string name="tools_reading">Loading…</string>
     <string name="tools_run">Run</string>

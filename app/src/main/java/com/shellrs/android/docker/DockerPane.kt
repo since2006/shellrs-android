@@ -83,7 +83,6 @@ import com.shellrs.android.tools.StateTag
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.android.tools.ToolContent
 import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.tools.ToolSummary
 import com.shellrs.core.ContainerCommand
@@ -106,7 +105,7 @@ private class Asked(val question: Pair<String, String>, val button: String, val 
  * container with its output.
  */
 @Composable
-fun DockerPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun DockerPane(session: TerminalSession) {
     val docker = session.openDocker()
     val connected = session.state == TerminalSession.State.Connected
     var openedContainer by remember { mutableStateOf<DockerContainer?>(null) }
@@ -135,7 +134,7 @@ fun DockerPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) 
     Said(docker.notice) { docker.notice = null }
 
     Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_docker), place, onClose, subtitle = docker.summary?.let { { ToolSummary(it) } }) {
+        ToolBar(stringResource(R.string.tool_docker), subtitle = docker.summary?.let { { ToolSummary(it) } }) {
             RefreshButton(docker.reading, docker::read)
         }
         ToolContent(docker.read, docker.unread, Icons.Outlined.Inventory2, words = { problemText(it) }) { read ->

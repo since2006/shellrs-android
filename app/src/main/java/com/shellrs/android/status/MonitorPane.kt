@@ -15,7 +15,6 @@ import com.shellrs.android.describe.Describe
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.android.tools.ToolContent
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.tools.ToolSummary
 import com.shellrs.android.tools.WhileConnected
@@ -25,11 +24,11 @@ import com.shellrs.android.tools.WhileConnected
  * 状态's detail page, read on the terminal's own connection.
  */
 @Composable
-fun MonitorPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun MonitorPane(session: TerminalSession) {
     val monitor = session.openMonitor()
     WhileConnected(session, monitor::notConnected, monitor::watch)
     Column(Modifier.fillMaxSize()) {
-        ToolBar(stringResource(R.string.tool_monitor), place, onClose, subtitle = monitor.system?.let { { ToolSummary(it.os) } })
+        ToolBar(stringResource(R.string.tool_monitor), subtitle = monitor.system?.let { { ToolSummary(it.os) } })
         ToolContent(monitor.snapshot, monitor.unread, Icons.Outlined.MonitorHeart, words = { problemText(it) }) { snapshot ->
             val sections = DetailSections(monitor)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {

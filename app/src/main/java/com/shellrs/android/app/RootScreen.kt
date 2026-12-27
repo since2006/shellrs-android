@@ -27,8 +27,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.shellrs.android.R
@@ -63,7 +65,12 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
             }
         }
         val wide = model.isWide
+        // A wide window shows its terminal on the terminals' page; a narrow one's covers the pages, which
+        // then take no keyboard and are not read out.
+        val session = model.shownSession
+        val terminal = !wide && model.terminalShown && session != null
         Scaffold(
+            modifier = if (terminal) Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {} else Modifier,
             bottomBar = {
                 if (model.tabsShown) {
                     TabBar(model)
@@ -93,9 +100,6 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
                 }
             }
         }
-        // A wide window shows its terminal on the terminals' page.
-        val session = model.shownSession
-        val terminal = !wide && model.terminalShown && session != null
         if (terminal) {
             BackHandler { model.hideTerminal() }
             TerminalScreen(model, session)

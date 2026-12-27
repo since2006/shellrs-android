@@ -56,7 +56,6 @@ import com.shellrs.android.tools.Said
 import com.shellrs.android.tools.ToolBar
 import com.shellrs.android.tools.ToolContent
 import com.shellrs.android.tools.ToolNote
-import com.shellrs.android.tools.ToolPlace
 import com.shellrs.android.tools.ToolProblem
 import com.shellrs.android.tools.ToolSummary
 import com.shellrs.android.tools.WhileConnected
@@ -73,7 +72,7 @@ private class Ending(val process: HostProcess, val force: Boolean)
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ProcessesPane(session: TerminalSession, place: ToolPlace, onClose: () -> Unit) {
+fun ProcessesPane(session: TerminalSession) {
     val processes = session.openProcesses()
     var searching by remember { mutableStateOf(processes.query.isNotEmpty()) }
     var opened by remember { mutableStateOf<ProcessDetails?>(null) }
@@ -84,8 +83,6 @@ fun ProcessesPane(session: TerminalSession, place: ToolPlace, onClose: () -> Uni
     Column(Modifier.fillMaxSize()) {
         ToolBar(
             stringResource(R.string.tool_processes),
-            place,
-            onClose,
             subtitle = processes.read?.let {
                 {
                     val count = it.processes.size

@@ -46,11 +46,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.DialogBars
 import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.Format
@@ -76,26 +73,12 @@ sealed interface FilesPage {
 }
 
 /**
- * The terminal host's files over SFTP, over the terminal: its folders from `/` down, the user's
- * home open first, and the running transfer along the bottom. The system's back goes up a
- * folder, or back from a page over them, and closes the files from `/`.
- */
-@Composable
-fun FilesScreen(model: AppModel, files: FilesModel, onClose: () -> Unit) {
-    Files(model, files, onClose, beside = false)
-}
-
-/**
- * The same beside the terminal, as a wide window shows them: the system's back goes up a folder or
- * back from a page, and is the window's once at `/`.
+ * The terminal host's files over SFTP, beside the terminal or in the panel under it: its folders
+ * from `/` down, the user's home open first, and the running transfer along the bottom. The
+ * system's back goes up a folder, or back from a page over them, and is the window's once at `/`.
  */
 @Composable
 fun FilesPane(model: AppModel, files: FilesModel, onClose: () -> Unit) {
-    Files(model, files, onClose, beside = true)
-}
-
-@Composable
-private fun Files(model: AppModel, files: FilesModel, onClose: () -> Unit, beside: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pages = remember { mutableStateListOf<FilesPage>() }
@@ -134,67 +117,50 @@ private fun Files(model: AppModel, files: FilesModel, onClose: () -> Unit, besid
     // The system's Files app lists them again.
     LaunchedEffect(files.downloads) { DownloadsProvider.changed(context) }
 
-    val content: @Composable () -> Unit = {
-        val actions = FilesActions(
-            close = onClose,
-            show = { pages += it },
-            back = ::back,
-            open = ::open,
-        )
-        val folder = files.path.lastOrNull() ?: "/"
-        val page = pages.lastOrNull()
-        Box(Modifier.fillMaxSize()) {
-            // The folder stays under a page, as it was: what it lists, and where it was scrolled to.
-            Box(if (page != null) Modifier.clearAndSetSemantics {} else Modifier) {
-                folders.SaveableStateProvider(folder) {
-                    FolderPage(model, files, folder, listings, covered = page != null, actions)
-                }
+    BackHandler(enabled = pages.isNotEmpty() || files.path.isNotEmpty(), onBack = ::back)
+    val actions = FilesActions(
+        close = onClose,
+        show = { pages += it },
+        back = ::back,
+        open = ::open,
+    )
+    val folder = files.path.lastOrNull() ?: "/"
+    val page = pages.lastOrNull()
+    Box(Modifier.fillMaxSize()) {
+        // The folder stays under a page, as it was: what it lists, and where it was scrolled to.
+        Box(if (page != null) Modifier.clearAndSetSemantics {} else Modifier) {
+            folders.SaveableStateProvider(folder) {
+                FolderPage(model, files, folder, listings, covered = page != null, actions)
             }
-            if (page != null) {
-                // A surface takes the touches, so none reach the folder under it.
-                Surface(Modifier.fillMaxSize()) {
-                    // A page of its own for each: one folder's list is not another's.
-                    key(page) {
-                        when (page) {
-                            FilesPage.Transfers -> TransfersPage(files, actions)
-                            is FilesPage.Downloads -> DownloadsPage(files, page.folder, page.title, actions)
-                            is FilesPage.Preview -> PreviewPage(page.file, page.viewing, actions)
-                        }
+        }
+        if (page != null) {
+            // A surface takes the touches, so none reach the folder under it.
+            Surface(Modifier.fillMaxSize()) {
+                // A page of its own for each: one folder's list is not another's.
+                key(page) {
+                    when (page) {
+                        FilesPage.Transfers -> TransfersPage(files, actions)
+                        is FilesPage.Downloads -> DownloadsPage(files, page.folder, page.title, actions)
+                        is FilesPage.Preview -> PreviewPage(page.file, page.viewing, actions)
                     }
                 }
             }
         }
-        TransferPrompts(files)
-        noApp?.let { file ->
-            AlertDialog(
-                onDismissRequest = { noApp = null },
-                title = { Text(file.name) },
-                text = { Text(stringResource(R.string.downloads_no_app)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        noApp = null
-                        Opening.share(context, file)
-                    }) { Text(stringResource(R.string.downloads_share)) }
-                },
-                dismissButton = { TextButton(onClick = { noApp = null }) { Text(stringResource(R.string.cancel)) } },
-            )
-        }
     }
-    if (beside) {
-        BackHandler(enabled = pages.isNotEmpty() || files.path.isNotEmpty(), onBack = ::back)
-        content()
-    } else {
-        Dialog(
-            onDismissRequest = ::back,
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                dismissOnClickOutside = false,
-                decorFitsSystemWindows = false,
-            ),
-        ) {
-            DialogBars()
-            content()
-        }
+    TransferPrompts(files)
+    noApp?.let { file ->
+        AlertDialog(
+            onDismissRequest = { noApp = null },
+            title = { Text(file.name) },
+            text = { Text(stringResource(R.string.downloads_no_app)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    noApp = null
+                    Opening.share(context, file)
+                }) { Text(stringResource(R.string.downloads_share)) }
+            },
+            dismissButton = { TextButton(onClick = { noApp = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 

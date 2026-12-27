@@ -40,30 +40,30 @@ enum class AppTab {
 }
 
 /**
- * The tools of a terminal, as the desktop's right sidebar has them and in its order: beside the
- * terminal on a wide window, one at a time; on a narrow one from its 工具 menu, [docked] ones
- * under it, half the screen, so what a tap types in shows above, the others over it.
+ * The tools of a terminal, as the desktop's right sidebar has them and in its order, one at a time:
+ * beside the terminal where the window has room for both, else in a panel drawn up from under it.
  */
 enum class SideTool(
     /** What the desktop calls it in its settings (`sidebar_tools`), never changed once released. */
     val key: String,
     /** Its width beside a terminal, in dp. */
     val width: Float,
-    val docked: Boolean,
+    /** A tap in it types into the terminal: its panel opens half up, what is typed in sight above. */
+    val types: Boolean = false,
     /** Whether it is offered until 设置 › 侧栏功能 says otherwise; few hosts have a GPU. */
     val shownAtFirst: Boolean = true,
 ) {
-    SNIPPETS("snippets", AppLayout.FILES, docked = true),
-    HISTORY("history", AppLayout.FILES, docked = true),
-    FILES("files", AppLayout.FILES, docked = false),
-    ASSISTANT("assistant", AppLayout.ASSISTANT, docked = false),
-    TMUX("tmux", AppLayout.FILES, docked = true),
-    DOCKER("docker", AppLayout.FILES, docked = false),
-    SERVICES("services", AppLayout.FILES, docked = false),
-    PROCESSES("processes", AppLayout.FILES, docked = false),
-    CONNECTIONS("connections", AppLayout.FILES, docked = false),
-    MONITOR("monitor", AppLayout.FILES, docked = false),
-    GPU("gpu", AppLayout.FILES, docked = false, shownAtFirst = false),
+    SNIPPETS("snippets", AppLayout.FILES, types = true),
+    HISTORY("history", AppLayout.FILES, types = true),
+    FILES("files", AppLayout.FILES),
+    ASSISTANT("assistant", AppLayout.ASSISTANT),
+    TMUX("tmux", AppLayout.FILES, types = true),
+    DOCKER("docker", AppLayout.FILES),
+    SERVICES("services", AppLayout.FILES),
+    PROCESSES("processes", AppLayout.FILES),
+    CONNECTIONS("connections", AppLayout.FILES),
+    MONITOR("monitor", AppLayout.FILES),
+    GPU("gpu", AppLayout.FILES, shownAtFirst = false),
     ;
 
     companion object {
@@ -238,15 +238,15 @@ class AppModel(
         private set
 
     /**
-     * What shows beside each host's terminal on a wide window, while the app runs, as the desktop
-     * keeps its right sidebar: a terminal shown shows what its host's showed.
+     * The tool each host's terminals show, while the app runs, as the desktop keeps its right
+     * sidebar: a terminal shown shows what its host's showed.
      */
     private var sideTools by mutableStateOf(emptyMap<ULong, SideTool>())
 
-    /** The tool each host showed last, for the sidebar to open on again. */
+    /** The tool each host showed last, to open on again. */
     private var lastSideTools by mutableStateOf(emptyMap<ULong, SideTool>())
 
-    /** What shows beside the terminal shown; none when nothing does. */
+    /** The tool of the terminal shown; none when none is open. */
     var sideTool: SideTool?
         get() = shownSession?.let { sideTools[it.host.id] }
         set(value) {
@@ -270,7 +270,7 @@ class AppModel(
 
     fun isSideToolShown(tool: SideTool): Boolean = tool.key !in hiddenTools
 
-    /** Offers [tool] beside the terminals or not; one put away while beside a terminal goes. */
+    /** Offers [tool] with the terminals or not; one put away while it is open goes. */
     fun setSideToolShown(tool: SideTool, shown: Boolean) {
         hiddenTools = if (shown) hiddenTools - tool.key else hiddenTools + tool.key
         keepHiddenTools()
@@ -305,12 +305,12 @@ class AppModel(
         settings.hiddenSideTools = hiddenTools.takeIf { it != SideTool.hiddenAtFirst }
     }
 
-    /** Whether the files of the terminal shown are shown beside it. */
+    /** Whether the files of the terminal shown are shown. */
     var showsFiles: Boolean
         get() = sideTool == SideTool.FILES
         set(value) = show(SideTool.FILES, value)
 
-    /** Whether AI 助手 is shown beside the terminal shown. */
+    /** Whether AI 助手 is shown with the terminal shown. */
     var showsAssistant: Boolean
         get() = sideTool == SideTool.ASSISTANT
         set(value) = show(SideTool.ASSISTANT, value)
@@ -349,10 +349,17 @@ class AppModel(
         }
     }
 
-    /** Shows [session] in the place of the list, as a tap on it does. */
+    /**
+     * Shows [session]: in the place of the list, as a tap on it does, or of another terminal, from
+     * that one's title. The panel under that one stays, on the same tool of this one's host.
+     */
     fun show(session: TerminalSession) {
+        val panel = sideTool.takeIf { sideToolInPanel }
         shownSession = session
         terminalsForward()
+        if (panel != null) {
+            sideTool = panel
+        }
     }
 
     /** 收起: back to the list, the terminal still chosen and connected. */
@@ -368,7 +375,7 @@ class AppModel(
     val terminalCoversTabs: Boolean
         get() = !isWide && terminalShown
 
-    /** The tool beside the terminal in sight, if one is. */
+    /** The tool of the terminal in sight, if it shows one. */
     private val toolInSight: SideTool?
         get() = sideTool?.takeIf { terminalShown }
 
@@ -380,25 +387,17 @@ class AppModel(
     val listBesideDetail: Float?
         get() = layout.listBesideDetail(sidebar)
 
-    /** Whether a wide window has room for a tool beside the terminal: its bar has 侧栏 then, else a phone's 工具 menu. */
+    /** Whether the window has room for a tool beside the terminal. */
     val sideToolsFitBeside: Boolean
         get() = isWide && layout.fitsBesideTerminal(AppLayout.FILES)
 
     /** Whether the tool shown is beside the terminal, with room for both. */
     val sideToolBeside: Boolean
-        get() = toolInSight?.let { layout.fitsBesideTerminal(it.width) } ?: false
+        get() = toolInSight?.let { isWide && layout.fitsBesideTerminal(it.width) } ?: false
 
-    /** Whether the tool shown is under the terminal, as on a phone: no room beside it, and one of those that dock. */
-    val sideToolDocked: Boolean
-        get() = toolInSight?.let { it.docked && !layout.fitsBesideTerminal(it.width) } ?: false
-
-    /** Whether the tool beside the terminal takes the whole window: the two do not fit side by side, and it does not dock. */
-    val sideToolCoversTerminal: Boolean
-        get() = toolInSight?.let { !it.docked && !layout.fitsBesideTerminal(it.width) } ?: false
-
-    /** Whether the files take the whole window: a terminal and its files do not fit side by side. */
-    val filesCoverTerminal: Boolean
-        get() = showsFiles && sideToolCoversTerminal
+    /** Whether the tool shown is in the panel drawn up from under the terminal: the two do not fit side by side. */
+    val sideToolInPanel: Boolean
+        get() = toolInSight != null && !sideToolBeside
 
     /** The sidebar in full, or its icons alone. In full where the tool shown leaves no room for that, the tool goes. */
     fun expandSidebar(full: Boolean) {
@@ -408,25 +407,22 @@ class AppModel(
         }
     }
 
-    /** The files beside the terminal shown on a wide window. */
+    /** The files of the terminal shown. */
     fun toggleFiles() = toggle(SideTool.FILES)
 
-    /** AI 助手 beside the terminal shown on a wide window. */
+    /** AI 助手 of the terminal shown. */
     fun toggleAssistant() = toggle(SideTool.ASSISTANT)
 
-    /** [tool] beside the terminal shown on a wide window, or put away if it is the one there. */
+    /** [tool] of the terminal shown, or put away if it is the one there. */
     fun toggle(tool: SideTool) {
-        if (isWide && terminalShown) {
+        if (terminalShown) {
             show(tool, sideTool != tool)
         }
     }
 
-    /**
-     * The terminal's 侧栏 button on a wide window: the sidebar put away, or shown on the tool its
-     * host showed last, else the first.
-     */
+    /** The terminal's 工具 button: the tools put away, or shown on the one its host showed last, else the first. */
     fun toggleSideTools() {
-        if (!isWide || !terminalShown) {
+        if (!terminalShown) {
             return
         }
         if (sideTool != null) {
@@ -531,6 +527,14 @@ class AppModel(
     fun wentToBackground() {
         sync.goingToBackground()
         status.wentToBackground()
+    }
+
+    /** The hosts, to connect to another from a terminal: a narrow window puts the terminal away first. */
+    fun showHosts() {
+        if (!isWide) {
+            hideTerminal()
+        }
+        tab = AppTab.HOSTS
     }
 
     /** Opens the sync page on what sync waits for the user to settle. */

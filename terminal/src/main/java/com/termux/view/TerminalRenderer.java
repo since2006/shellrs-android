@@ -1,3 +1,7 @@
+/*
+ * Modified by ShellRS (see terminal/UPSTREAM.md): fonts that join characters,
+ * as JetBrains Mono does -> and !=, no longer do.
+ */
 package com.termux.view;
 
 import android.graphics.Canvas;
@@ -40,6 +44,7 @@ public final class TerminalRenderer {
         mTextPaint.setTypeface(typeface);
         mTextPaint.setAntiAlias(true);
         mTextPaint.setTextSize(textSize);
+        mTextPaint.setFontFeatureSettings("'liga' 0, 'calt' 0");
 
         mFontLineSpacing = (int) Math.ceil(mTextPaint.getFontSpacing());
         mFontAscent = (int) Math.ceil(mTextPaint.ascent());

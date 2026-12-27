@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ChoiceField
-import com.shellrs.android.app.FieldKind
+import com.shellrs.android.design.FieldKind
 import com.shellrs.android.app.FormDialog
 import com.shellrs.android.app.FormNote
 import com.shellrs.android.app.FormSection
@@ -339,7 +339,8 @@ fun HostEditor(model: AppModel, subject: HostSubject, onDone: () -> Unit) {
     ProblemDialog(problem, title = stringResource(R.string.cannot_save)) { problem = null }
     test.prompt?.let { prompt ->
         // Put away, the login is cancelled: the test with it.
-        key(prompt.id) { PromptDialog(prompt, test::answer) }
+        val login = listOf(form.user.trim(), form.address.trim()).filter { it.isNotEmpty() }.joinToString("@")
+        key(prompt.id) { PromptDialog(login, prompt, test::answer) }
     }
 }
 
