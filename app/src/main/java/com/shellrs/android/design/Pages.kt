@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -28,10 +30,19 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -44,6 +55,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The first line of a page: its title, and at its end two icons at most. A page of a wide window's
@@ -168,6 +181,58 @@ fun EmptyWords(
             horizontalArrangement = Arrangement.spacedBy(Space.x12),
         ) { actions() }
     }
+}
+
+/** That something is on its way, in the middle of its page: said once it takes a moment. */
+@Composable
+fun WaitingPage(text: String, modifier: Modifier = Modifier) {
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(300)
+        late = true
+    }
+    if (!late) {
+        return
+    }
+    Column(
+        modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.x12, Alignment.CenterVertically),
+    ) {
+        CircularProgressIndicator(Modifier.size(24.dp), color = Theme.colors.accent, trackColor = Theme.colors.track, strokeWidth = 2.dp)
+        Text(text, style = Type.body, color = Theme.colors.textSoft, textAlign = TextAlign.Center)
+    }
+}
+
+/** [content] that a pull at its top has [read] again. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PullToRead(read: suspend () -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val scope = rememberCoroutineScope()
+    val pull = rememberPullToRefreshState()
+    var reading by remember { mutableStateOf(false) }
+    PullToRefreshBox(
+        isRefreshing = reading,
+        onRefresh = {
+            scope.launch {
+                reading = true
+                read()
+                reading = false
+            }
+        },
+        modifier = modifier,
+        state = pull,
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                pull,
+                reading,
+                Modifier.align(Alignment.TopCenter),
+                containerColor = Theme.colors.chrome,
+                color = Theme.colors.accent,
+            )
+        },
+        content = content,
+    )
 }
 
 /** The line under what stays in place, while the list under it is scrolled. */

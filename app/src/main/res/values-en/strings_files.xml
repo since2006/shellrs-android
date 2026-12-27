@@ -25,6 +25,7 @@
     <string name="folder_new_name">New folder</string>
     <string name="folder_upload">Upload files…</string>
     <string name="folder_show_hidden">Show hidden files</string>
+    <string name="folder_up">Up</string>
     <string name="folder_home">Home</string>
     <string name="folder_path_menu">Location</string>
     <string name="file_preview">Preview</string>
@@ -57,8 +58,12 @@
     <string name="file_owner">Owner</string>
     <string name="file_group">Group</string>
     <string name="file_location">Location</string>
-    <string name="file_waiting_turn">Waits for the transfers ahead</string>
+    <string name="file_downloaded">Downloaded. It is in Downloads.</string>
     <string name="transfers_title">Transfers</string>
+    <plurals name="transfers_unfinished">
+        <item quantity="one">%1$d unfinished batch</item>
+        <item quantity="other">%1$d unfinished batches</item>
+    </plurals>
     <string name="transfers_empty">No transfers</string>
     <string name="transfers_clear">Clear finished</string>
     <plurals name="transfer_items">
@@ -67,10 +72,6 @@
     </plurals>
     <string name="transfer_to_upload">Upload to %1$s</string>
     <string name="transfer_to_download">Download to %1$s</string>
-    <plurals name="transfer_more_batches">
-        <item quantity="one">%1$d more batch</item>
-        <item quantity="other">%1$d more batches</item>
-    </plurals>
     <string name="transfer_pending">Waiting</string>
     <string name="transfer_scanning">Scanning</string>
     <string name="transfer_waiting">Waiting for an answer</string>
@@ -85,15 +86,14 @@
     <string name="transfer_not_started">Couldn’t start: %1$s</string>
     <string name="transfer_taken_off">Removed</string>
     <string name="transfer_remaining">%1$s left</string>
-    <string name="transfer_details">Item results</string>
     <string name="transfer_whole_batch">Whole batch</string>
     <string name="transfer_outcome_done">Done</string>
     <string name="transfer_outcome_skipped">Skipped</string>
     <string name="transfer_outcome_failed">Failed</string>
+    <string name="transfer_up">Upload</string>
     <string name="transfer_stop">Stop</string>
     <string name="transfer_resume">Resume</string>
     <string name="transfer_take_off">Remove from queue</string>
-    <string name="transfer_discard">Discard partial transfer</string>
     <string name="transfer_cancel_preview">Cancel preview</string>
     <string name="transfer_cancel_upload">Cancel upload</string>
     <string name="transfer_cancel_download">Cancel download</string>
@@ -121,6 +121,7 @@
     <string name="downloads_delete_note">This can’t be undone.</string>
     <string name="downloads_share">Share</string>
     <string name="downloads_empty_body">Downloaded files also show under ShellRS in the system’s Files app.</string>
+    <string name="preview_opening">Opening…</string>
     <string name="downloads_open_with">Open with another app</string>
     <string name="downloads_no_app">No app can open this file. You can share it with another app.</string>
     <string name="downloads_provider_summary">Files downloaded from servers</string>

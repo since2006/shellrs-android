@@ -2,6 +2,7 @@ package com.shellrs.android.files
 
 import com.shellrs.android.TestCore
 import com.shellrs.android.TestMain
+import com.shellrs.android.design.Lucide
 import com.shellrs.android.waitUntil
 import com.shellrs.core.DirectoryEntry
 import com.shellrs.core.EntryKind
@@ -82,6 +83,65 @@ class FilesModelTest {
         files.abandon(job!!)
         assertTrue(files.queue.entries.isEmpty())
         assertEquals("hello", copy.readText())
+    }
+
+    /** Back leaves the page on top, then the folder, down to `/`. */
+    @Test
+    fun backGoesFromPagesToFolders() = TestMain.run {
+        val files = model()
+        assertFalse(files.canGoBack)
+        files.path = RemotePath.ancestors("/srv/apps")
+        files.show(FilesPage.Transfers)
+        files.show(FilesPage.Downloads(downloads, null))
+        files.back()
+        assertEquals(listOf<FilesPage>(FilesPage.Transfers), files.pages.toList())
+        files.back()
+        assertEquals(listOf("/srv", "/srv/apps"), files.path)
+        files.back()
+        files.back()
+        assertEquals(emptyList<String>(), files.path)
+        assertFalse(files.canGoBack)
+    }
+
+    /** A file's details bring it down to look at only when asked, a large one after another yes; leaving them gives that up, but not a download. */
+    @Test
+    fun leavingAFilesDetailsGivesUpItsPreview() = TestMain.run {
+        val files = model()
+        val small = FilesPage.Details("/srv/notes.txt", entry())
+        files.show(small)
+        assertNull(files.running(small))
+        files.askToPreview(small)
+        assertFalse(small.confirming)
+        assertTrue(files.running(small)!!.job.isPreview)
+        files.back()
+        assertTrue(files.queue.entries.isEmpty())
+
+        val large = FilesPage.Details("/srv/notes.txt", entry(size = 20_971_520u))
+        files.show(large)
+        files.askToPreview(large)
+        assertTrue(large.confirming)
+        assertTrue(files.queue.entries.isEmpty())
+        files.preview(large)
+        assertFalse(large.confirming)
+        assertTrue(files.running(large)!!.job.isPreview)
+        files.back()
+        assertTrue(files.queue.entries.isEmpty())
+
+        files.show(large)
+        files.download(large)
+        files.back()
+        assertEquals(1, files.queue.entries.size)
+    }
+
+    @Test
+    fun filesHaveTheIconOfTheirKind() {
+        val types = listOf("image/png", "audio/mpeg", "video/mp4", "text/markdown", "application/json", "application/gzip", "application/octet-stream")
+        assertEquals(
+            listOf(
+                Lucide.FILE_IMAGE, Lucide.FILE_MUSIC, Lucide.FILE_PLAY, Lucide.FILE_TEXT, Lucide.FILE_TEXT, Lucide.FILE_ARCHIVE, Lucide.FILE,
+            ),
+            types.map(Opening::iconOf),
+        )
     }
 
     /** What comes down goes where it is on the server, in the host's folder: two of a name in different folders do not meet. */

@@ -2,7 +2,9 @@ package com.shellrs.android.files
 
 import com.shellrs.android.TestWords
 import com.shellrs.android.app.Words
+import com.shellrs.core.TransferDetail
 import com.shellrs.core.TransferDirection
+import com.shellrs.core.TransferOutcome
 import com.shellrs.core.TransferPhase
 import com.shellrs.core.TransferProgress
 import org.junit.Assert.assertEquals
@@ -94,6 +96,43 @@ class TransferQueueTest {
         queue.report(TransferPhase.STOPPED)
         queue.abandonHead(Removal.Discarded)
         assertEquals("已丢弃续传进度", queue.entries[1].status)
+    }
+
+    /** A batch none of which was copied says why; one some of which was only says how many were not. */
+    @Test
+    fun aFailedBatchSaysWhy() {
+        val queue = TransferQueue()
+        queue.push(upload("a"))
+        queue.startNext()
+        assertNull(queue.entries[0].failure)
+        queue.report(TransferPhase.COMPLETED, failed = 1u)
+        assertEquals("部分失败（1 项）", queue.entries[0].failure)
+
+        queue.push(upload("b"))
+        queue.startNext()
+        queue.onProgress(progress(TransferPhase.COMPLETED, failed = 1u).copy(succeeded = 2u))
+        assertNull(queue.entries[1].failure)
+
+        queue.push(upload("c"))
+        queue.startNext()
+        queue.abandonHead(Removal.NotStarted("没有权限"))
+        assertEquals("无法开始：没有权限", queue.entries[2].failure)
+    }
+
+    /** What needs looking at comes first; a batch of one has nothing more to say than its row does. */
+    @Test
+    fun theItemsThatFailedComeFirst() {
+        val queue = TransferQueue()
+        fun ended(vararg outcomes: TransferOutcome) = progress(TransferPhase.COMPLETED)
+            .copy(details = outcomes.mapIndexed { index, outcome -> TransferDetail("/srv/$index", outcome, null) })
+        queue.push(upload("a"))
+        queue.startNext()
+        queue.onProgress(ended(TransferOutcome.DONE, TransferOutcome.SKIPPED, TransferOutcome.DONE, TransferOutcome.FAILED))
+        assertEquals(listOf("/srv/3", "/srv/1", "/srv/0", "/srv/2"), queue.entries[0].items.map { it.path })
+        queue.push(upload("b"))
+        queue.startNext()
+        queue.onProgress(ended(TransferOutcome.FAILED))
+        assertTrue(queue.entries[1].items.isEmpty())
     }
 
     /** A session that went away under a batch stops it; the next session has to be handed it again. */

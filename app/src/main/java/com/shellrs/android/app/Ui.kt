@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,10 +91,13 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.shellrs.android.R
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.DialogAnswer
 import com.shellrs.android.design.FieldKind
 import com.shellrs.android.design.FloatingMenu
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.QuestionDialog
 import com.shellrs.android.design.Theme
 import kotlinx.coroutines.launch
 
@@ -316,16 +318,11 @@ fun <T> ChoiceField(
     }
 }
 
-/** Something went wrong, said in an alert with 好. */
+/** Something went wrong, said until the user has seen it. */
 @Composable
 fun ProblemDialog(message: String?, title: String = stringResource(R.string.problem_title), onDismiss: () -> Unit) {
     message ?: return
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(message) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
-    )
+    QuestionDialog(title, message, listOf(DialogAnswer(stringResource(R.string.ok), ButtonKind.SECONDARY, onDismiss)), onDismiss)
 }
 
 /** Asks before something that cannot be undone. */
@@ -338,22 +335,17 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     destructive: Boolean = true,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = message?.let { { Text(it) } },
-        confirmButton = {
-            TextButton(onClick = {
+    QuestionDialog(
+        title,
+        message,
+        listOf(
+            DialogAnswer(stringResource(R.string.cancel), ButtonKind.SECONDARY, onDismiss),
+            DialogAnswer(confirm, if (destructive) ButtonKind.DANGER else ButtonKind.PRIMARY) {
                 onDismiss()
                 onConfirm()
-            }) {
-                Text(
-                    confirm,
-                    color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                )
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+            },
+        ),
+        onDismiss,
     )
 }
 

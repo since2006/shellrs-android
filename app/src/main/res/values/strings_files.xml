@@ -27,6 +27,7 @@
     <string name="folder_new_name">新建文件夹</string>
     <string name="folder_upload">上传文件…</string>
     <string name="folder_show_hidden">显示隐藏文件</string>
+    <string name="folder_up">上一级</string>
     <string name="folder_home">主目录</string>
     <string name="folder_path_menu">位置</string>
     <string name="file_preview">预览</string>
@@ -60,10 +61,13 @@
     <string name="file_owner">所有者</string>
     <string name="file_group">组</string>
     <string name="file_location">位置</string>
-    <string name="file_waiting_turn">等前面的传输完成</string>
+    <string name="file_downloaded">已下载，在「已下载的文件」里</string>
 
     <!-- The queue -->
     <string name="transfers_title">传输队列</string>
+    <plurals name="transfers_unfinished">
+        <item quantity="other">%1$d 批没传完</item>
+    </plurals>
     <string name="transfers_empty">没有传输</string>
     <string name="transfers_clear">清除已完成</string>
     <plurals name="transfer_items">
@@ -71,9 +75,6 @@
     </plurals>
     <string name="transfer_to_upload">上传到 %1$s</string>
     <string name="transfer_to_download">下载到 %1$s</string>
-    <plurals name="transfer_more_batches">
-        <item quantity="other">还有 %1$d 批</item>
-    </plurals>
     <string name="transfer_pending">等待中</string>
     <string name="transfer_scanning">正在扫描</string>
     <string name="transfer_waiting">等待回答</string>
@@ -87,15 +88,14 @@
     <string name="transfer_not_started">无法开始：%1$s</string>
     <string name="transfer_taken_off">已移出</string>
     <string name="transfer_remaining">剩余 %1$s</string>
-    <string name="transfer_details">逐项结果</string>
     <string name="transfer_whole_batch">整批</string>
     <string name="transfer_outcome_done">完成</string>
     <string name="transfer_outcome_skipped">已跳过</string>
     <string name="transfer_outcome_failed">失败</string>
+    <string name="transfer_up">上传</string>
     <string name="transfer_stop">停止</string>
     <string name="transfer_resume">继续</string>
     <string name="transfer_take_off">移出队列</string>
-    <string name="transfer_discard">丢弃续传进度</string>
     <string name="transfer_cancel_preview">取消预览</string>
     <string name="transfer_cancel_upload">取消上传</string>
     <string name="transfer_cancel_download">取消下载</string>
@@ -127,6 +127,7 @@
     <string name="downloads_delete_folder_note">文件夹会连同其中全部内容一起删除，无法恢复。</string>
     <string name="downloads_delete_note">删除后无法恢复。</string>
     <string name="downloads_share">分享</string>
+    <string name="preview_opening">正在打开…</string>
     <string name="downloads_open_with">用其他应用打开</string>
     <string name="downloads_no_app">没有能打开这个文件的应用。可以分享给其他应用。</string>
     <string name="downloads_provider_summary">从服务器下载的文件</string>

@@ -6,23 +6,9 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.MimeTypeMap
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderZip
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.QuestionMark
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.content.FileProvider
 import com.shellrs.android.R
-import com.shellrs.core.DirectoryEntry
-import com.shellrs.core.EntryKind
+import com.shellrs.android.design.Lucide
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
@@ -119,18 +105,18 @@ object Opening {
     private val TEXT_NAMES = setOf("dockerfile", "makefile", "readme", "license", "hosts", "authorized_keys")
 
     /** The icon for a file named [name], by its kind. */
-    fun icon(name: String): ImageVector {
-        val type = mimeType(name)
-        return when {
-            type.startsWith("image/") -> Icons.Outlined.Image
-            type.startsWith("audio/") -> Icons.Outlined.MusicNote
-            type.startsWith("video/") -> Icons.Outlined.Movie
-            type == "application/pdf" -> Icons.Outlined.PictureAsPdf
-            type.startsWith("text/") || type == "application/json" || type == "application/xml" -> Icons.Outlined.Description
-            type in ARCHIVES -> Icons.Outlined.FolderZip
-            else -> Icons.AutoMirrored.Outlined.InsertDriveFile
-        }
+    fun icon(name: String): Lucide = iconOf(mimeType(name))
+
+    internal fun iconOf(type: String): Lucide = when {
+        type.startsWith("image/") -> Lucide.FILE_IMAGE
+        type.startsWith("audio/") -> Lucide.FILE_MUSIC
+        type.startsWith("video/") -> Lucide.FILE_PLAY
+        type.startsWith("text/") || type in WRITTEN -> Lucide.FILE_TEXT
+        type in ARCHIVES -> Lucide.FILE_ARCHIVE
+        else -> Lucide.FILE
     }
+
+    private val WRITTEN = setOf("application/json", "application/xml", "application/pdf")
 
     private val ARCHIVES = setOf(
         "application/zip", "application/gzip", "application/x-gzip", "application/x-tar",
@@ -138,11 +124,3 @@ object Opening {
         "application/java-archive", "application/vnd.android.package-archive",
     )
 }
-
-/** Its icon in a list: a folder, a link to one, a file by its kind, or what is neither. */
-val DirectoryEntry.icon: ImageVector
-    get() = when {
-        isFolder -> if (kind == EntryKind.SYMLINK) Icons.Outlined.Folder else Icons.Filled.Folder
-        !isFile -> if (kind == EntryKind.SYMLINK) Icons.Outlined.Link else Icons.Outlined.QuestionMark
-        else -> Opening.icon(name)
-    }

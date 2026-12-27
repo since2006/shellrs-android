@@ -56,7 +56,7 @@ fun ToolPage(model: AppModel, session: TerminalSession, tool: SideTool, onTyped:
                     text = stringResource(R.string.files_not_connected),
                 )
             } else {
-                FilesPane(model, session.openFiles(model.folders), onClose)
+                FilesPane(model, session.openFiles(model.folders))
             }
         SideTool.ASSISTANT -> AssistantPane(model, session, onClose)
         SideTool.TMUX -> TmuxPane(session, onTyped)

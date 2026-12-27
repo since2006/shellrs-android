@@ -2,6 +2,7 @@ package com.shellrs.android.files
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,11 +21,34 @@ import com.shellrs.core.TransferChoice
 import com.shellrs.core.TransferPhase
 import com.shellrs.core.TransferQuestion
 import com.shellrs.core.TransferQuestionKind
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
+
+/** From this size a preview asks first, as it brings the whole file down: the desktop's limit for previewing a picture. */
+private const val LARGE_SIZE: ULong = 20_971_520uL // 20 MiB
+
+/** A page over the folders: the queue, a file on the server, what came down, or a file looked at here. */
+sealed interface FilesPage {
+    data object Transfers : FilesPage
+
+    /** A file on the server, as its folder listed it. */
+    class Details(val path: String, val entry: DirectoryEntry) : FilesPage {
+        /** The batch started here: the file brought down to look at, or into 已下载的文件. */
+        var job by mutableStateOf<Int?>(null)
+            internal set
+
+        /** A large file's preview waits for the user to say yes. */
+        var confirming by mutableStateOf(false)
+    }
+
+    /** A folder in 已下载的文件, with its name as the title, or the host's own. */
+    data class Downloads(val folder: File, val title: String?) : FilesPage
+
+    data class Preview(val file: File, val viewing: Viewing) : FilesPage
+}
 
 /**
  * Files on a terminal's host over SFTP, on the terminal's own connection: browsing, changing, and
@@ -65,6 +89,9 @@ class FilesModel(
 
     /** The folders shown above `/`, deepest last. */
     var path by mutableStateOf(emptyList<String>())
+
+    /** The pages over the folder, the last on top. */
+    val pages = mutableStateListOf<FilesPage>()
 
     val queue = TransferQueue()
 
@@ -250,6 +277,55 @@ class FilesModel(
         queue.stopHead()
         state = State.Disconnected(reason)
         abandonIfStopped()
+    }
+
+    // Going about
+
+    fun show(page: FilesPage) {
+        pages += page
+    }
+
+    /** Whether there is a page or a folder to go back to: not at `/`. */
+    val canGoBack: Boolean
+        get() = pages.isNotEmpty() || path.isNotEmpty()
+
+    /** Back to what is under the page shown, or up a folder. */
+    fun back() {
+        val page = pages.removeLastOrNull()
+        if (page == null) {
+            path = path.dropLast(1)
+        } else if (page is FilesPage.Details) {
+            // Shown later, what still comes down to look at would only be in the way.
+            running(page)?.takeIf { it.job.isPreview }?.let { abandon(it.id) }
+        }
+    }
+
+    /** The batch started from [file]'s details. */
+    fun started(file: FilesPage.Details): TransferEntry? = file.job?.let { job -> queue.entries.firstOrNull { it.id == job } }
+
+    /** That batch while it has not ended. */
+    fun running(file: FilesPage.Details): TransferEntry? = started(file)?.takeIf { !it.state.isFinished }
+
+    /**
+     * Shows [file]'s content at once, unless that brings a large one down, which asks first; not when
+     * the copy in 已下载的文件 is the same.
+     */
+    fun askToPreview(file: FilesPage.Details) {
+        val entry = file.entry
+        if (entry.kind == EntryKind.FILE && entry.size >= LARGE_SIZE && downloaded(file.path, entry) == null) {
+            file.confirming = true
+        } else {
+            preview(file)
+        }
+    }
+
+    fun preview(file: FilesPage.Details) {
+        file.confirming = false
+        file.job = preview(file.path, file.entry)
+    }
+
+    fun download(file: FilesPage.Details) {
+        file.job = download(listOf(file.path))
     }
 
     // Browsing and changing

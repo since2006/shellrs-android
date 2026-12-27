@@ -30,10 +30,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,9 +76,12 @@ fun FormField(
     enabled: Boolean = true,
     error: String? = null,
     note: String? = null,
+    /** What of [value] is chosen as it comes up, to type over. */
+    chosen: TextRange = TextRange(value.length),
     onDone: (() -> Unit)? = null,
 ) {
     val colors = Theme.colors
+    var edited by remember { mutableStateOf(TextFieldValue(value, chosen)) }
     var shown by rememberSaveable { mutableStateOf(false) }
     val secret = kind == FieldKind.SECRET
     val touches = remember { MutableInteractionSource() }
@@ -93,8 +98,11 @@ fun FormField(
         // The box says its name itself.
         Text(label, style = Type.note, color = colors.textSoft, modifier = Modifier.semantics { contentDescription = "" })
         BasicTextField(
-            value = value,
-            onValueChange = onValue,
+            value = edited.copy(text = value),
+            onValueChange = {
+                edited = it
+                if (it.text != value) onValue(it.text)
+            },
             modifier = modifier.fillMaxWidth().semantics {
                 contentDescription = label
                 if (error != null) error(error)

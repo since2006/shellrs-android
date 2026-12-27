@@ -3,9 +3,11 @@ package com.shellrs.android.tools
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,9 +21,14 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,6 +41,7 @@ import com.shellrs.android.R
 import com.shellrs.android.app.SideTool
 import com.shellrs.android.design.Cursor
 import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.FloatingMenu
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
 import com.shellrs.android.design.Opacity
@@ -159,23 +167,59 @@ internal fun toolIconWidth(room: Float, count: Int): Float {
     return if (even >= 32f) even.coerceAtMost(56f) else room / (floor(room / 44f - 0.5f) + 0.5f)
 }
 
-/** The first line of a tool: its name, a line about what it is on, and what it does. */
+/**
+ * The first line of a tool: its name, a line about what it is on, and what it does. A page under
+ * another in it has the way back as its [lead]. With a [menu], the name opens it, called [opens].
+ */
 @Composable
-fun ToolBar(title: String, subtitle: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun ToolBar(
+    title: String,
+    subtitle: (@Composable () -> Unit)? = null,
+    lead: (@Composable () -> Unit)? = null,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
+    opens: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Dimens.header).padding(start = Space.x20, end = Space.x8),
+        Modifier.fillMaxWidth().heightIn(min = Dimens.header).padding(start = if (lead != null) Space.x4 else Space.x20, end = Space.x8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = Space.x4)) {
+        lead?.invoke()
+        val name = @Composable { modifier: Modifier ->
             Text(
                 title,
                 style = Type.panelTitle,
                 color = Theme.colors.text,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = modifier.semantics { heading() },
             )
-            subtitle?.invoke()
+        }
+        Box(Modifier.weight(1f)) {
+            if (menu == null) {
+                Column(Modifier.padding(vertical = Space.x4)) {
+                    name(Modifier)
+                    subtitle?.invoke()
+                }
+            } else {
+                var open by remember { mutableStateOf(false) }
+                Column(
+                    // The press goes a little past the words, which stay in line with those of the other tools.
+                    Modifier
+                        .offset(x = -Space.x8)
+                        .pressable(resting = if (open) Theme.colors.selected else Color.Unspecified, clickLabel = opens) { open = true }
+                        .heightIn(min = Dimens.touch)
+                        .padding(horizontal = Space.x8, vertical = Space.x4),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x6)) {
+                        name(Modifier.weight(1f, fill = false))
+                        LucideIcon(Lucide.CHEVRON_DOWN, null, size = 18.dp, tint = Theme.colors.textMuted, weight = Weight.STRONG)
+                    }
+                    subtitle?.invoke()
+                }
+                FloatingMenu(open, { open = false }) { menu { open = false } }
+            }
         }
         actions()
     }

@@ -68,6 +68,23 @@ fun LucideIcon(
     )
 }
 
+/** A folder: with the marks of the hosts, the only icon that has a colour of its own. */
+@Composable
+fun FolderIcon(modifier: Modifier = Modifier, size: Dp = 24.dp) {
+    val colors = Theme.colors
+    val icon = remember(colors) {
+        ImageVector.Builder("folder", 24.dp, 24.dp, 24f, 24f).addPath(
+            addPathNodes(Lucide.FOLDER.data),
+            fill = SolidColor(colors.folder),
+            stroke = SolidColor(colors.folderLine),
+            strokeLineWidth = Weight.NORMAL,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ).build()
+    }
+    Image(icon, contentDescription = null, modifier = modifier.size(size))
+}
+
 private val vectors = ConcurrentHashMap<Pair<Lucide, Float>, ImageVector>()
 
 /** The icon with lines [weight] thick. */

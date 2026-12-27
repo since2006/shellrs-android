@@ -3,27 +3,19 @@ package com.shellrs.android.files
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,8 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,46 +32,39 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.ProblemDialog
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.PageFoot
+import com.shellrs.android.design.ScrollEdge
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Type
+import com.shellrs.android.design.WaitingPage
+import com.shellrs.android.tools.ToolBar
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** A file on this device looked at here, as a picture or as text, with the ways to hand it on. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PreviewPage(file: File, viewing: Viewing, actions: FilesActions) {
+fun PreviewPage(file: File, viewing: Viewing, onBack: () -> Unit) {
     val context = LocalContext.current
     var noApp by remember { mutableStateOf(false) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = actions.back) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.done))
-                    }
-                },
-                title = { Text(file.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
-                actions = {
-                    IconButton(onClick = { Opening.share(context, file) }) {
-                        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.downloads_share))
-                    }
-                    IconButton(onClick = { noApp = !Opening.openElsewhere(context, file) }) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.downloads_open_with))
-                    }
-                },
+    Column(Modifier.fillMaxSize()) {
+        ToolBar(file.name, lead = { BackAction(onBack) }) {
+            IconAction(Lucide.SHARE, stringResource(R.string.downloads_share), { Opening.share(context, file) }, size = Dimens.icon)
+            IconAction(
+                Lucide.SQUARE_ARROW_OUT_UP_RIGHT,
+                stringResource(R.string.downloads_open_with),
+                { noApp = !Opening.openElsewhere(context, file) },
+                size = Dimens.icon,
             )
-        },
-    ) { padding ->
-        Box(
-            Modifier
-                .padding(padding)
-                .fillMaxSize(),
-        ) {
+        }
+        ScrollEdge(true)
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().background(Theme.colors.bg)) {
             when (viewing) {
                 Viewing.IMAGE -> Picture(file)
                 Viewing.TEXT -> Lines(file)
@@ -104,7 +89,7 @@ private fun Picture(file: File) {
     var offset by remember { mutableStateOf(Offset.Zero) }
     val image = bitmap
     if (image == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        WaitingPage(stringResource(R.string.preview_opening))
         return
     }
     Image(
@@ -152,21 +137,20 @@ private fun Lines(file: File) {
     }
     val shown = lines
     if (shown == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        WaitingPage(stringResource(R.string.preview_opening))
         return
     }
     SelectionContainer {
-        LazyColumn(Modifier.fillMaxSize()) {
-            itemsIndexed(shown) { _, line ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = Space.x12)) {
+            items(shown) { line ->
                 Text(
                     line,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 1.dp),
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Space.x16),
+                    style = Type.code,
+                    color = Theme.colors.text,
                 )
             }
+            item { PageFoot(Space.x16) }
         }
     }
 }

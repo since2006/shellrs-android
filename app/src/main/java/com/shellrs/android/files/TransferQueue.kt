@@ -4,7 +4,9 @@ import androidx.compose.runtime.mutableStateListOf
 import com.shellrs.android.R
 import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
+import com.shellrs.core.TransferDetail
 import com.shellrs.core.TransferDirection
+import com.shellrs.core.TransferOutcome
 import com.shellrs.core.TransferPhase
 import com.shellrs.core.TransferProgress
 import java.io.File
@@ -127,6 +129,25 @@ data class TransferEntry(
                 is Removal.NotStarted -> Words.get(R.string.transfer_not_started, removal.reason)
                 Removal.TakenOff, null -> Words.get(R.string.transfer_taken_off)
             }
+        }
+
+    /** How each item of several ended, those that failed first, once the batch is not under way: of a single one, the batch says it all. */
+    val items: List<TransferDetail> by lazy {
+        val details = progress?.details.orEmpty()
+        if (state == State.ACTIVE || details.size < 2) emptyList() else details.sortedByDescending { it.outcome }
+    }
+
+    /** Why nothing of it was copied: what its first item failed for, or why it could not start. */
+    val failure: String?
+        get() {
+            if (removal is Removal.NotStarted) {
+                return status
+            }
+            val ended = progress?.takeIf { state == State.DONE } ?: return null
+            if (ended.failed == 0uL || ended.succeeded + ended.skipped > 0uL) {
+                return null
+            }
+            return ended.details.firstOrNull { it.outcome == TransferOutcome.FAILED }?.reason?.let(Describe::failure) ?: status
         }
 
     companion object {
