@@ -4,6 +4,27 @@
 
 One section per version, titled `## [version]`, optionally followed by a date. Each section is written in English here and in Chinese in [CHANGELOG.zh.md](CHANGELOG.zh.md), in the same change; the release workflow (`.github/workflows/release.yml`) wants both. It takes this file’s section, as it is, for the GitHub release and the update manifest. The website’s Android changelog (`/changelog/android`) shows this file in English and Japanese and CHANGELOG.zh.md in Chinese; the app’s What’s new opens it, as the desktop’s does its own. Written in Markdown, for users.
 
+## [1.2.0]
+
+ShellRS now has a look of its own, the same on phones and tablets.
+
+### Improved
+
+- A new interface throughout, light and dark; its colors no longer follow the wallpaper.
+- On phones, the tools beside the terminal (Files, the AI assistant, Docker and more) come up from below it; drag up to fill the screen. When commands wait for your approval, Tools shows how many.
+- On tablets, the sidebar folds to a strip of icons, and a host’s details open beside the list, to be edited right there.
+- File details, transfers, processes, containers and other pages open in place; going back returns you to where you were.
+- In Files, tapping a file shows its details first, to preview or download it from there.
+- In Status, tapping a ring flips them all. Charts always show the last 3 minutes.
+- In forms, what is wrong is said right under the field, and leaving with unsaved changes asks first.
+
+### Fixed
+
+- The icons of Debian and some other systems are no longer distorted.
+- On a phone held sideways, opening the keyboard no longer squeezes the terminal out of view.
+- After swiping to delete, Cancel no longer asks again.
+- The layout follows at once when the system’s display size changes.
+
 ## [1.1.0]
 
 The first stable release of ShellRS for Android.
