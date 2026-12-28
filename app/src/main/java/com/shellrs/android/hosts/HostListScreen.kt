@@ -6,33 +6,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.ads.AdPlacement
@@ -40,12 +35,16 @@ import com.shellrs.android.ads.LoadsAd
 import com.shellrs.android.ads.adItem
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.AppTab
+import com.shellrs.android.app.FormPlace
+import com.shellrs.android.app.FormSlot
+import com.shellrs.android.app.ListAndDetail
 import com.shellrs.android.app.OnTabAgain
+import com.shellrs.android.app.OpenForm
 import com.shellrs.android.app.ProblemDialog
+import com.shellrs.android.app.SettingsRoute
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.deletingGroup
 import com.shellrs.android.describe.deletingHost
-import com.shellrs.android.design.inTree
 import com.shellrs.android.design.ActionButton
 import com.shellrs.android.design.ButtonKind
 import com.shellrs.android.design.DialogAnswer
@@ -64,10 +63,12 @@ import com.shellrs.android.design.SearchField
 import com.shellrs.android.design.SectionTitle
 import com.shellrs.android.design.Space
 import com.shellrs.android.design.Theme
+import com.shellrs.android.design.inTree
 import com.shellrs.core.Dependents
 import com.shellrs.core.Group
 import com.shellrs.core.Host
 import com.shellrs.core.TreeNode
+import kotlinx.coroutines.flow.drop
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -96,10 +97,8 @@ fun HostListScreen(model: AppModel) {
     // The groups folded in the search's results, for this search only.
     val foldedInSearch = remember { mutableStateListOf<ULong>() }
     var sorting by rememberSaveable { mutableStateOf(false) }
-    // The host a wide window shows, once one is chosen.
-    var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
-    var editingHost by remember { mutableStateOf<HostSubject?>(null) }
-    var editingGroup by remember { mutableStateOf<GroupSubject?>(null) }
+    val page = model.hostsPage
+    val forms = page.forms
     var deleting by remember { mutableStateOf<Deletion?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
@@ -110,14 +109,14 @@ fun HostListScreen(model: AppModel) {
 
     val connect = { host: Host -> model.openTerminal(host) { failure = it } }
     val actions = HostActions(
-        open = { host -> if (model.isWide) chosen = host.id.toLong() else connect(host) },
+        open = { host -> if (model.isWide) forms.leave { page.chosen = host.id } else connect(host) },
         connect = connect,
-        edit = { editingHost = HostSubject.Edit(it) },
+        edit = { forms.open(HostForm(model, HostSubject.Edit(it))) },
         duplicate = { host ->
             try {
                 val copy = hosts.duplicate(host)
                 if (model.isWide) {
-                    chosen = copy.toLong()
+                    forms.leave { page.chosen = copy }
                 }
             } catch (e: Exception) {
                 failure = Describe.store(e)
@@ -130,16 +129,37 @@ fun HostListScreen(model: AppModel) {
                 is TreeNode.Group -> hosts.group(node.id)?.let { Deletion.OfGroup(it, dependents) }
             }
         },
-        newHost = { editingHost = HostSubject.New(it) },
-        newGroup = { editingGroup = GroupSubject.New(it) },
-        editGroup = { editingGroup = GroupSubject.Edit(it) },
+        newHost = { forms.open(HostForm(model, HostSubject.New(it))) },
+        newGroup = { forms.open(GroupForm(model, GroupSubject.New(it))) },
+        editGroup = { forms.open(GroupForm(model, GroupSubject.Edit(it))) },
     )
 
-    val picked = chosen?.let { hosts.host(it.toULong()) }
+    val form = forms.form
+    val picked = page.chosen?.let(hosts::host)
     // Beside the list there is always one, while there are any: the one connected to last.
     val listWidth = model.listBesideDetail
     val beside = if (listWidth != null) picked ?: hosts.recent.firstOrNull() ?: hosts.hosts.firstOrNull() else null
-    val list = @Composable { modifier: Modifier ->
+    // What a form is open for is the one marked in the list, a new host none.
+    val shown = when (form) {
+        null -> beside?.id
+        is HostForm -> form.host?.id
+        else -> null
+    }
+    // In the list's place only what was chosen, with the way back to it.
+    val over = if (listWidth == null && model.isWide) picked else null
+    val back = { page.chosen = null }
+    val detail: (@Composable () -> Unit)? = when {
+        form != null -> { { HostsForm(model, form) } }
+        over != null -> {
+            {
+                BackHandler(onBack = back)
+                HostDetail(model, over, actions, onBack = back)
+            }
+        }
+        beside != null -> { { HostDetail(model, beside, actions) } }
+        else -> null
+    }
+    ListAndDetail(listWidth, detail) {
         HostColumn(
             model,
             actions,
@@ -153,25 +173,10 @@ fun HostListScreen(model: AppModel) {
             { sorting = it },
             foldedInSearch,
             listState,
-            shown = beside?.id,
-            modifier,
+            shown = shown.takeIf { listWidth != null },
         )
     }
-    Row(Modifier.fillMaxSize().background(Theme.colors.bg)) {
-        if (model.isWide && listWidth == null && picked != null) {
-            BackHandler { chosen = null }
-            HostDetail(model, picked, actions, onBack = { chosen = null })
-        } else if (listWidth != null && beside != null) {
-            list(Modifier.width(listWidth.dp))
-            Box(Modifier.width(1.dp).fillMaxHeight().background(Theme.colors.line))
-            HostDetail(model, beside, actions, Modifier.weight(1f))
-        } else {
-            list(Modifier.weight(1f))
-        }
-    }
 
-    editingHost?.let { HostEditor(model, it) { editingHost = null } }
-    editingGroup?.let { GroupEditor(model, it) { editingGroup = null } }
     deleting?.let { deletion ->
         DeleteDialog(deletion, onDismiss = { deleting = null }) {
             deleting = null
@@ -191,6 +196,25 @@ fun HostListScreen(model: AppModel) {
     }
 }
 
+/** What 主机 keeps while other pages show: the host a wide window has the details of, once one is chosen, and the form open. */
+class HostsPage {
+    var chosen by mutableStateOf<ULong?>(null)
+    val forms = FormSlot()
+}
+
+@Composable
+private fun HostsForm(model: AppModel, form: OpenForm) {
+    val page = model.hostsPage
+    val place = if (model.isWide) FormPlace.PANE else FormPlace.PAGE
+    // Another one is another page, from its top.
+    key(form) {
+        when (form) {
+            is HostForm -> HostEditor(model, page.forms, form, place) { page.chosen = it }
+            is GroupForm -> GroupEditor(model, page.forms, form, place)
+        }
+    }
+}
+
 /** The list with its title, buttons and search. */
 @Composable
 private fun HostColumn(
@@ -204,7 +228,6 @@ private fun HostColumn(
     listState: LazyListState,
     /** The host whose details are beside the list. */
     shown: ULong?,
-    modifier: Modifier,
 ) {
     val hosts = model.hosts
     val wide = model.isWide
@@ -218,7 +241,7 @@ private fun HostColumn(
     LoadsAd(model.ads, adPlacement, showsAd)
     val focus = LocalFocusManager.current
 
-    Column(modifier.fillMaxHeight()) {
+    Column(Modifier.fillMaxSize()) {
         PageHeader(
             stringResource(R.string.tab_hosts),
             pane = wide,
@@ -337,7 +360,7 @@ private fun NoHosts(model: AppModel, actions: HostActions) {
             stringResource(R.string.hosts_join_sync),
             {
                 model.tab = AppTab.SETTINGS
-                model.showingSync = true
+                model.settingsRoute = SettingsRoute.SYNC
             },
             kind = ButtonKind.SECONDARY,
         )
@@ -438,27 +461,4 @@ private fun commit(model: AppModel, tree: HostTree, row: TreeRow, order: List<Tr
     val destination = order.filter { it.parent == row.parent && it::class == row::class }.indexOfFirst { it.key == row.key }
     val drop = HostTree.drop(index, destination, nodes) ?: return
     model.hosts.move(row.node, drop)
-}
-
-/** A host in the lists of the pages still to be redrawn: its mark, name and where it is. */
-@Composable
-fun HostRow(host: Host, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        HostMark(host)
-        Column(Modifier.weight(1f)) {
-            Text(host.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                if (host.isSsh) host.subtitle else stringResource(R.string.hosts_telnet_subtitle, host.subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        trailing()
-    }
 }

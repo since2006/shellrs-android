@@ -19,16 +19,17 @@ import com.shellrs.android.ads.GoogleAdsService
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.DownloadsProvider
 import com.shellrs.android.files.FileFolders
+import com.shellrs.android.files.Opening
 import com.shellrs.android.sync.SyncWorker
 import com.shellrs.core.Core
 import com.shellrs.core.CoreConfig
 import com.shellrs.core.Tls
+import java.io.File
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.lang.ref.WeakReference
 
 /** The core, or why it would not open. */
 sealed interface Launch {
@@ -161,6 +162,10 @@ class PrefsSettings(context: Context) : LocalSettings {
     override var fontSize: Float
         get() = preferences.getFloat("terminalFontSize", 0f)
         set(value) = preferences.edit { putFloat("terminalFontSize", value) }
+
+    override var appearance: Appearance
+        get() = preferences.getString("appearance", null)?.let { kept -> Appearance.entries.firstOrNull { it.name.lowercase() == kept } } ?: Appearance.SYSTEM
+        set(value) = preferences.edit { putString("appearance", value.name.lowercase()) }
 
     override var askedForNotifications: Boolean
         get() = preferences.getBoolean("askedForNotifications", false)

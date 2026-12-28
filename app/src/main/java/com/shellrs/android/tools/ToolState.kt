@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -37,6 +38,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.shellrs.android.R
+import com.shellrs.android.app.FormSlot
+import com.shellrs.android.app.OpenForm
 import com.shellrs.android.design.ActionButton
 import com.shellrs.android.design.ButtonKind
 import com.shellrs.android.design.Dimens
@@ -107,6 +110,20 @@ fun <T : Any> ToolStack(steps: ToolSteps<T>, first: @Composable () -> Unit, page
             }
         }
         LaunchedEffect(steps.pages.size) { places.removeState(steps.pages.size + 1) }
+    }
+}
+
+/** A tool with the form open over it, [page], while there is one: what is under it stays as it was. */
+@Composable
+fun ToolForms(slot: FormSlot, page: @Composable (OpenForm) -> Unit, tool: @Composable () -> Unit) {
+    val form = slot.form
+    Box(Modifier.fillMaxSize()) {
+        Box(if (form != null) Modifier.clearAndSetSemantics {} else Modifier) { tool() }
+        if (form != null) {
+            Box(Modifier.fillMaxSize().background(Theme.colors.chrome).pointerInput(Unit) {}) {
+                key(form) { page(form) }
+            }
+        }
     }
 }
 

@@ -10,19 +10,14 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,29 +35,28 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.shellrs.android.R
-import com.shellrs.android.app.FormDialog
-import com.shellrs.android.app.FormNote
-import com.shellrs.android.app.FormSection
-import com.shellrs.android.describe.Describe
-import com.shellrs.android.describe.sync
-import com.shellrs.core.checkSyncSetupCode
-import com.shellrs.core.isSyncSetupCode
-import kotlinx.coroutines.CoroutineScope
+import com.shellrs.android.app.FormPage
+import com.shellrs.android.app.FormPlace
+import com.shellrs.android.app.FormSlot
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.FormSection
+import com.shellrs.android.design.Hint
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.Radius
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Wheel
+import kotlinx.coroutines.launch
 
 /** Whether the camera may be used: not asked yet (or being asked), allowed, refused. */
 private enum class CameraAccess { ASKING, ALLOWED, REFUSED }
 
-/**
- * 用配置码加入同步: a setup code scanned or pasted, then only the sync password. A QR code that is
- * not a setup code is not even mentioned; one that is but cannot be used (cut short, from a newer
- * ShellRS) says why under the paste button, as anything pasted does. The camera ends with the page,
- * or once the code is in. As iOS's `SyncCodeScanView`.
- */
+/** 扫描二维码: the camera, which ends with the page or once the code is in; or a code pasted, for want of one. */
 @Composable
-fun SyncCodeScan(sync: SyncModel, scope: CoroutineScope, close: () -> Unit) {
+internal fun SyncScanPage(slot: FormSlot, form: SyncScanForm, place: FormPlace) {
     val context = LocalContext.current
-    var next by remember { mutableStateOf<PasswordStep?>(null) }
-    var problem by remember { mutableStateOf<String?>(null) }
     val camera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     var access by remember { mutableStateOf(if (allowed(context)) CameraAccess.ALLOWED else CameraAccess.ASKING) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -79,56 +73,40 @@ fun SyncCodeScan(sync: SyncModel, scope: CoroutineScope, close: () -> Unit) {
             access = CameraAccess.ALLOWED
         }
     }
-
-    /** A code to join with, once it is one that can be: [scanned], anything else is not a word. */
-    fun use(text: String, scanned: Boolean) {
-        if (scanned && !isSyncSetupCode(text)) {
-            return
-        }
-        try {
-            checkSyncSetupCode(text)
-        } catch (e: Exception) {
-            problem = Describe.sync(e)
-            return
-        }
-        problem = null
-        next = PasswordStep(PasswordStep.Purpose.Code(text), null, null)
-    }
-
-    FormDialog(stringResource(R.string.sync_code_join_title), confirm = null, onCancel = close) {
-        FormSection(stringResource(R.string.sync_code_scan))
-        when {
-            !camera -> FormNote(stringResource(R.string.sync_code_no_camera))
-            access == CameraAccess.REFUSED -> {
-                FormNote(stringResource(R.string.sync_code_no_permission))
-                TextButton(onClick = { openAppSettings(context) }) { Text(stringResource(R.string.sync_code_open_settings)) }
-            }
-            else -> {
-                val viewfinder = Modifier
-                    .fillMaxWidth()
-                    .height(280.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black)
-                if (access == CameraAccess.ALLOWED && next == null) {
-                    CodeScanner(viewfinder) { use(it, scanned = true) }
-                } else {
-                    Box(viewfinder, contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color.White)
-                    }
+    FormPage(slot, form, place, stringResource(R.string.sync_code_scan)) {
+        FormSection {
+            when {
+                !camera -> Notice(stringResource(R.string.sync_code_no_camera), NoticeKind.WARN)
+                access == CameraAccess.REFUSED -> {
+                    Notice(stringResource(R.string.sync_code_no_permission), NoticeKind.WARN)
+                    ActionButton(stringResource(R.string.sync_code_open_settings), { openAppSettings(context) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
                 }
-                FormNote(stringResource(R.string.sync_code_scan_note))
+                else -> {
+                    val shape = RoundedCornerShape(Radius.lg)
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f).clip(shape).background(Color.Black),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (access == CameraAccess.ALLOWED) {
+                            CodeScanner(Modifier.fillMaxSize()) { form.use(slot, it, scanned = true) }
+                        } else {
+                            Wheel(color = Color.White)
+                        }
+                    }
+                    Hint(stringResource(R.string.sync_code_scan_note))
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Space.x8)) {
+                ActionButton(
+                    stringResource(R.string.sync_code_paste),
+                    { form.use(slot, clipboardText(context).orEmpty(), scanned = false) },
+                    Modifier.fillMaxWidth(),
+                    ButtonKind.SECONDARY,
+                    Lucide.CLIPBOARD_PASTE,
+                )
+                form.problem?.let { Notice(it, NoticeKind.BAD) }
             }
         }
-        FormSection(stringResource(R.string.sync_code_paste_title))
-        OutlinedButton(onClick = { clipboardText(context)?.let { use(it, scanned = false) } }) {
-            Icon(Icons.Outlined.ContentPaste, contentDescription = null, Modifier.size(18.dp))
-            Text(stringResource(R.string.sync_code_paste), Modifier.padding(start = 8.dp))
-        }
-        problem?.let { FormNote(it, error = true) }
-        FormNote(stringResource(R.string.sync_code_paste_note))
-    }
-    next?.let { step ->
-        SyncPasswordForm(sync, scope, step, back = { next = null }, close = close)
     }
 }
 
@@ -142,7 +120,7 @@ private fun openAppSettings(context: Context) {
 }
 
 /** The clipboard's text: Android 12 on says it was pasted. */
-private fun clipboardText(context: Context): String? {
+internal fun clipboardText(context: Context): String? {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
     return clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.takeIf { it.isNotBlank() }
 }

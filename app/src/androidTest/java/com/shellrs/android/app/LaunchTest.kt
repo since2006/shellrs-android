@@ -1,7 +1,7 @@
 package com.shellrs.android.app
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,11 +10,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.shellrs.android.R
+import java.util.UUID
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.UUID
 
 /**
  * The app as it starts on the device, with its own data: the host made here is deleted again,
@@ -38,9 +38,9 @@ class LaunchTest {
         compose.waitUntil(LAUNCH_MILLIS) { app().launch is Launch.Ready }
         compose.onNodeWithContentDescription(string(R.string.hosts_new)).performClick()
         compose.onNodeWithText(string(R.string.hosts_new_host_menu)).performClick()
-        compose.onNode(hasSetTextAction() and hasText(string(R.string.field_name))).performTextInput(name)
-        compose.onNode(hasSetTextAction() and hasText(string(R.string.host_address))).performTextInput("192.0.2.1")
-        compose.onNodeWithText(string(R.string.create)).performClick()
+        compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.field_name))).performTextInput(name)
+        compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.host_address))).performTextInput("192.0.2.1")
+        compose.onNodeWithText(string(R.string.save)).performClick()
         compose.waitUntil(LAUNCH_MILLIS) { compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
     }
 

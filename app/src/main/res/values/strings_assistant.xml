@@ -10,7 +10,6 @@
     <string name="assistant_enabled_note">打开后才能在 SSH 终端旁使用 AI 助手：它读取终端，按批准方式在这台主机上执行命令、读取文件。</string>
     <string name="assistant_default_model">默认模型</string>
     <string name="assistant_default_model_note">新对话用这个模型，每个对话里也可以换。</string>
-    <string name="assistant_model_of">%1$s · %2$s</string>
     <string name="assistant_providers">模型服务</string>
     <string name="assistant_providers_note">模型服务和它们的 API Key 开启同步时会同步到其他设备。</string>
     <string name="assistant_providers_empty">还没有模型服务。添加 Anthropic、OpenAI 或兼容它们的服务，如 DeepSeek、电脑上的 Ollama。</string>

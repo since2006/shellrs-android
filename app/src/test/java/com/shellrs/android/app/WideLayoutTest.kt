@@ -5,6 +5,8 @@ import com.shellrs.android.TestCore
 import com.shellrs.android.TestMain
 import com.shellrs.android.closedPort
 import com.shellrs.android.draft
+import com.shellrs.android.hosts.GroupForm
+import com.shellrs.android.hosts.GroupSubject
 import com.shellrs.android.status.StatusRoute
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.core.HostAuth
@@ -176,9 +178,14 @@ class WideLayoutTest {
         assertEquals(before, model.tabAgain)
         model.choose(AppTab.SETTINGS)
         assertEquals(before + 1, model.tabAgain)
-        model.showingSync = true
+        model.settingsRoute = SettingsRoute.SYNC
         assertFalse(model.tabsShown)
         model.choose(AppTab.HOSTS)
+        assertTrue(model.tabsShown)
+        // A form is the whole page.
+        model.hostsPage.forms.open(GroupForm(model, GroupSubject.New(null)))
+        assertFalse(model.tabsShown)
+        model.hostsPage.forms.back()
         assertTrue(model.tabsShown)
         model.statusPath += StatusRoute.Host("gone")
         model.choose(AppTab.STATUS)
@@ -214,18 +221,23 @@ class WideLayoutTest {
         model.tab = AppTab.CREDENTIALS
         model.updateLayout(AppLayout.COMPACT)
         assertEquals(AppTab.SETTINGS, model.tab)
-        assertTrue(model.showingCredentials)
+        assertEquals(SettingsRoute.CREDENTIALS, model.settingsRoute)
         model.updateLayout(WIDE)
         assertEquals(AppTab.CREDENTIALS, model.tab)
-        assertFalse(model.showingCredentials)
+        assertNull(model.settingsRoute)
 
         // Sync stays where it was.
         model.tab = AppTab.SETTINGS
-        model.showingSync = true
+        model.settingsRoute = SettingsRoute.SYNC
         model.updateLayout(AppLayout.COMPACT)
         model.updateLayout(WIDE)
         assertEquals(AppTab.SETTINGS, model.tab)
-        assertTrue(model.showingSync)
+        assertEquals(SettingsRoute.SYNC, model.settingsRoute)
+        // What a narrow window has on the settings themselves is no page of its own there.
+        model.settingsRoute = SettingsRoute.ABOUT
+        model.updateLayout(AppLayout.COMPACT)
+        assertNull(model.settingsRoute)
+        assertTrue(model.tabsShown)
     }
 
     @Test
@@ -233,10 +245,12 @@ class WideLayoutTest {
         for (layout in listOf(WIDE, AppLayout.COMPACT)) {
             model.updateLayout(layout)
             model.tab = AppTab.STATUS
-            model.showingSync = false
+            model.settingsRoute = null
+            model.sync.reviewRequested = false
             model.reviewSync()
             assertEquals(AppTab.SETTINGS, model.tab)
-            assertTrue(model.showingSync)
+            assertEquals(SettingsRoute.SYNC, model.settingsRoute)
+            assertTrue(model.sync.reviewRequested)
         }
     }
 

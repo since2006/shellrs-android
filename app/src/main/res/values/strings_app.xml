@@ -14,6 +14,11 @@
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>
     <string name="optional">可选</string>
+    <!-- 表单 -->
+    <string name="form_discard_title">放弃修改？</string>
+    <string name="form_discard_message">没保存的内容会丢失。</string>
+    <string name="form_keep_editing">继续编辑</string>
+    <string name="form_discard">放弃</string>
     <string name="problem_title">出错了</string>
     <string name="cannot_save">无法保存</string>
     <string name="field_name">名称</string>
@@ -40,8 +45,16 @@
     <string name="settings_smaller">缩小</string>
     <string name="settings_bigger">放大</string>
     <string name="settings_about">关于</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_appearance_system">跟随系统</string>
+    <string name="settings_appearance_light">浅色</string>
+    <string name="settings_appearance_dark">深色</string>
+    <string name="settings_appearance_note">终端、终端标题栏和附加键一直是深色。</string>
+    <string name="settings_data">数据</string>
     <string name="settings_version">版本</string>
     <string name="settings_website">官网</string>
+    <string name="settings_source">源代码</string>
+    <string name="settings_new_version">有新版本</string>
     <string name="settings_licenses">开源许可</string>
     <!-- 广告: the mark on a native ad -->
     <string name="ads_badge">广告</string>

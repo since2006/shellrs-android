@@ -11,26 +11,14 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.FileProvider
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -51,16 +40,26 @@ import com.shellrs.android.app.AppUpdates
 import com.shellrs.android.app.ShellRSApplication
 import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Format
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.DialogAnswer
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.PressRow
+import com.shellrs.android.design.QuestionDialog
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Type
+import com.shellrs.android.design.Wheel
+import com.shellrs.android.status.ThinMeter
 import com.shellrs.core.UpdateChannel
 import com.shellrs.core.androidUpdateManifestUrl
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Where a person downloads ShellRS by hand: the website's page, never an address the manifest gives. */
 private const val DOWNLOAD_PAGE = "https://shellrs.com/download"
@@ -117,17 +116,8 @@ class DirectUpdates(private val app: Application, private val model: AppModel) :
             }
         }
         val busy = state is Updater.State.Checking || state is Updater.State.Downloading || state is Updater.State.Installing
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.update_check)) },
-            supportingContent = { Status(state) },
-            trailingContent = {
-                when {
-                    state is Updater.State.Checking || state is Updater.State.Installing ->
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    updater.attention -> Badge()
-                }
-            },
-            modifier = Modifier.clickable(enabled = !busy) {
+        PressRow(
+            {
                 when (state) {
                     is Updater.State.Available -> updater.update()
                     is Updater.State.Failed -> if (state.release != null) updater.update() else updater.check()
@@ -137,36 +127,44 @@ class DirectUpdates(private val app: Application, private val model: AppModel) :
                     else -> updater.check()
                 }
             },
-        )
+            enabled = !busy,
+            // What it is doing is still to be read.
+            dimmed = false,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                Text(stringResource(R.string.update_check), style = Type.body, color = if (busy) Theme.colors.textMuted else Theme.colors.accent)
+                Status(state)
+            }
+            when {
+                state is Updater.State.Checking || state is Updater.State.Installing -> Wheel(18.dp)
+                updater.attention -> Box(Modifier.size(8.dp).background(Theme.colors.accent, CircleShape))
+            }
+        }
     }
 
     @Composable
     private fun Status(state: Updater.State) {
-        when (state) {
-            Updater.State.Idle -> Text(stringResource(R.string.settings_version) + " " + BuildConfig.VERSION_NAME)
-            Updater.State.Checking -> Text(stringResource(R.string.update_checking))
-            is Updater.State.UpToDate -> Text(
-                stringResource(R.string.update_up_to_date_at, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(state.at))),
-            )
-            is Updater.State.Available -> Text(stringResource(R.string.update_available, state.release.version))
-            is Updater.State.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val total = state.release.asset.size
-                Text(stringResource(R.string.update_downloading, Format.size(state.done.toULong()), Format.size(total)))
-                LinearProgressIndicator(
-                    progress = { if (total == 0uL) 0f else (state.done.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+        val said = when (state) {
+            // The version is on the row before.
+            Updater.State.Idle -> return
+            Updater.State.Checking -> stringResource(R.string.update_checking)
+            is Updater.State.UpToDate -> stringResource(R.string.update_up_to_date_at, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(state.at)))
+            is Updater.State.Available -> stringResource(R.string.update_available, state.release.version)
+            is Updater.State.Downloading ->
+                stringResource(R.string.update_downloading, Format.size(state.done.toULong()), Format.size(state.release.asset.size))
+            is Updater.State.Ready -> if (state.needsPermission) {
+                stringResource(R.string.update_needs_permission)
+            } else {
+                stringResource(R.string.update_ready, state.release.version)
             }
-            is Updater.State.Ready -> Text(
-                if (state.needsPermission) {
-                    stringResource(R.string.update_needs_permission)
-                } else {
-                    stringResource(R.string.update_ready, state.release.version)
-                },
-            )
-            is Updater.State.Installing -> Text(stringResource(R.string.update_installing))
-            is Updater.State.Manual -> Text(stringResource(R.string.update_manual, state.version))
-            is Updater.State.Failed -> Text(stringResource(R.string.update_failed, state.reason), color = MaterialTheme.colorScheme.error)
+            is Updater.State.Installing -> stringResource(R.string.update_installing)
+            is Updater.State.Manual -> stringResource(R.string.update_manual, state.version)
+            is Updater.State.Failed -> stringResource(R.string.update_failed, state.reason)
+        }
+        Text(said, style = Type.note, color = if (state is Updater.State.Failed) Theme.colors.danger else Theme.colors.textMuted)
+        if (state is Updater.State.Downloading) {
+            val total = state.release.asset.size
+            ThinMeter(if (total == 0uL) 0.0 else state.done.toDouble() / total.toDouble() * 100, Modifier.padding(top = Space.x4), Theme.colors.accent)
         }
     }
 
@@ -185,43 +183,32 @@ class DirectUpdates(private val app: Application, private val model: AppModel) :
             return
         }
         when (val notice = updater.notice) {
-            is Updater.Notice.Update -> AlertDialog(
-                onDismissRequest = updater::dismiss,
-                title = { Text(stringResource(R.string.update_notice_title, notice.release.version)) },
-                // What changed is the website's changelog, as the desktop's dialog opens it: not here.
-                text = model.liveSessions.takeIf { it > 0 }?.let { terminals ->
-                    {
-                        Text(
-                            pluralStringResource(R.plurals.update_notice_terminals, terminals, terminals),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                },
-                confirmButton = { TextButton(onClick = updater::update) { Text(stringResource(R.string.update_now)) } },
-                dismissButton = {
-                    Row {
-                        val changelog = stringResource(R.string.update_changelog_url)
-                        TextButton(onClick = { open(context, changelog) }) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.update_whats_new))
-                        }
-                        TextButton(onClick = updater::dismiss) { Text(stringResource(R.string.update_later)) }
-                    }
-                },
-            )
-            is Updater.Notice.Manual -> AlertDialog(
-                onDismissRequest = updater::dismiss,
-                title = { Text(stringResource(R.string.update_notice_title, notice.version)) },
-                text = { Text(stringResource(R.string.update_notice_manual)) },
-                confirmButton = {
-                    TextButton(onClick = {
+            // What changed is the website's changelog, as the desktop's dialog opens it: not here.
+            is Updater.Notice.Update -> {
+                val changelog = stringResource(R.string.update_changelog_url)
+                QuestionDialog(
+                    stringResource(R.string.update_notice_title, notice.release.version),
+                    model.liveSessions.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.update_notice_terminals, it, it) },
+                    listOf(
+                        DialogAnswer(stringResource(R.string.update_now), ButtonKind.PRIMARY, updater::update),
+                        DialogAnswer(stringResource(R.string.update_whats_new), ButtonKind.SECONDARY) { open(context, changelog) },
+                        DialogAnswer(stringResource(R.string.update_later), ButtonKind.PLAIN, updater::dismiss),
+                    ),
+                    updater::dismiss,
+                    stacked = true,
+                )
+            }
+            is Updater.Notice.Manual -> QuestionDialog(
+                stringResource(R.string.update_notice_title, notice.version),
+                stringResource(R.string.update_notice_manual),
+                listOf(
+                    DialogAnswer(stringResource(R.string.update_later), ButtonKind.SECONDARY, updater::dismiss),
+                    DialogAnswer(stringResource(R.string.update_open_website), ButtonKind.PRIMARY) {
                         updater.dismiss()
                         open(context, DOWNLOAD_PAGE)
-                    }) { Text(stringResource(R.string.update_open_website)) }
-                },
-                dismissButton = { TextButton(onClick = updater::dismiss) { Text(stringResource(R.string.update_later)) } },
+                    },
+                ),
+                updater::dismiss,
             )
             null -> Unit
         }

@@ -14,6 +14,11 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="optional">Optional</string>
+    <!-- 表单 -->
+    <string name="form_discard_title">Discard changes?</string>
+    <string name="form_discard_message">What you haven’t saved will be lost.</string>
+    <string name="form_keep_editing">Keep editing</string>
+    <string name="form_discard">Discard</string>
     <string name="problem_title">Something went wrong</string>
     <string name="cannot_save">Couldn’t save</string>
     <string name="field_name">Name</string>
@@ -38,8 +43,16 @@
     <string name="settings_smaller">Smaller</string>
     <string name="settings_bigger">Bigger</string>
     <string name="settings_about">About</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
+    <string name="settings_appearance_note">Terminals, their title bar and the extra keys are always dark.</string>
+    <string name="settings_data">Data</string>
     <string name="settings_version">Version</string>
     <string name="settings_website">Website</string>
+    <string name="settings_source">Source code</string>
+    <string name="settings_new_version">New version</string>
     <string name="settings_licenses">Open-source licenses</string>
     <string name="ads_badge">Ad</string>
     <string name="licenses_note">The open-source software in ShellRS. Tap one to read its license.</string>

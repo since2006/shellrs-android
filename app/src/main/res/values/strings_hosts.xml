@@ -39,6 +39,7 @@
     <string name="host_port">端口</string>
     <string name="host_telnet_desktop_only">Telnet 主机暂时只能在电脑上连接。</string>
     <string name="host_login">登录</string>
+    <string name="host_basics">基本</string>
     <string name="host_user">用户名</string>
     <string name="host_auth">认证方式</string>
     <string name="host_auth_password">密码</string>
@@ -76,7 +77,6 @@
     <string name="host_proxy_command">命令</string>
     <string name="host_proxy_command_note">同 OpenSSH 的 ProxyCommand，在电脑上设置。手机上不能运行代理命令，这台主机只能在电脑上连接。</string>
     <string name="host_add_jump">添加跳板主机</string>
-    <string name="host_jump_title">%1$s（%2$s）</string>
     <string name="host_jump_deleted">已删除的主机</string>
     <string name="host_jump_note">依次经过跳板主机连接到当前主机，可添加多台。</string>
     <string name="host_no_jump_candidates">还没有其他主机可做跳板</string>

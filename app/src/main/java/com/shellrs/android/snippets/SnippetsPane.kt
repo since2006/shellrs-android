@@ -4,43 +4,29 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.ChoiceField
-import com.shellrs.android.app.FormDialog
-import com.shellrs.android.app.FormNote
 import com.shellrs.android.app.HoldBox
-import com.shellrs.android.app.LabeledField
-import com.shellrs.android.app.ProblemDialog
 import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.app.Words
 import com.shellrs.android.app.copyText
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.design.ActionButton
 import com.shellrs.android.design.EmptyPage
-import com.shellrs.android.design.FieldKind
 import com.shellrs.android.design.FoldLine
 import com.shellrs.android.design.IconMenu
 import com.shellrs.android.design.Lucide
@@ -62,14 +48,13 @@ import com.shellrs.android.tools.Asked
 import com.shellrs.android.tools.NothingFound
 import com.shellrs.android.tools.SearchAction
 import com.shellrs.android.tools.ToolBar
+import com.shellrs.android.tools.ToolForms
 import com.shellrs.android.tools.ToolList
 import com.shellrs.android.tools.ToolPrompts
 import com.shellrs.android.tools.ToolRow
 import com.shellrs.android.tools.ToolSearch
 import com.shellrs.core.Snippet
 import com.shellrs.core.SnippetCategory
-import com.shellrs.core.SnippetCategoryDraft
-import com.shellrs.core.SnippetDraft
 
 /**
  * 命令片段 beside a terminal, under it or over it, as the desktop's right sidebar has them: the
@@ -83,8 +68,9 @@ fun SnippetsPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit)
     val context = LocalContext.current
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var editing by remember { mutableStateOf<SnippetSubject?>(null) }
-    var editingCategory by remember { mutableStateOf<CategorySubject?>(null) }
+    val forms = model.snippetForms
+    val edit = { subject: SnippetSubject -> forms.open(SnippetForm(snippets, subject)) }
+    val editCategory = { subject: CategorySubject -> forms.open(CategoryForm(snippets, subject)) }
     var asked by remember { mutableStateOf<Asked?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     // Why the terminal would not take a command.
@@ -124,55 +110,57 @@ fun SnippetsPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit)
         ) { attempt { snippets.deleteCategory(category) } }
     }
 
-    Toasts(refused, { refused = null }, NoticeKind.WARN) {
-        Column(Modifier.fillMaxSize()) {
-            ToolBar(stringResource(R.string.tool_snippets)) {
-                SearchAction(searching, { searching = it }) { query = it }
-                IconMenu(Lucide.PLUS, stringResource(R.string.snippets_new)) { dismiss ->
-                    MenuAction(stringResource(R.string.snippets_new_snippet), Lucide.CODE_XML) {
-                        dismiss()
-                        editing = SnippetSubject.New(null)
-                    }
-                    MenuAction(stringResource(R.string.snippets_new_category), Lucide.FOLDER_PLUS) {
-                        dismiss()
-                        editingCategory = CategorySubject.New(null)
+    ToolForms(forms, page = { SnippetPage(snippets, forms, it) }) {
+        Toasts(refused, { refused = null }, NoticeKind.WARN) {
+            Column(Modifier.fillMaxSize()) {
+                ToolBar(stringResource(R.string.tool_snippets)) {
+                    SearchAction(searching, { searching = it }) { query = it }
+                    IconMenu(Lucide.PLUS, stringResource(R.string.snippets_new)) { dismiss ->
+                        MenuAction(stringResource(R.string.snippets_new_snippet), Lucide.CODE_XML) {
+                            dismiss()
+                            edit(SnippetSubject.New(null))
+                        }
+                        MenuAction(stringResource(R.string.snippets_new_category), Lucide.FOLDER_PLUS) {
+                            dismiss()
+                            editCategory(CategorySubject.New(null))
+                        }
                     }
                 }
-            }
-            if (searching) {
-                ToolSearch(query, stringResource(R.string.snippets_search)) { query = it }
-            }
-            val rows = snippets.rows(query)
-            when {
-                snippets.snippets.isEmpty() && snippets.categories.isEmpty() -> EmptyPage(
-                    stringResource(R.string.snippets_empty),
-                    icon = Lucide.CODE_XML,
-                    text = stringResource(R.string.snippets_empty_description),
-                ) { ActionButton(stringResource(R.string.snippets_new_snippet), { editing = SnippetSubject.New(null) }) }
-                rows.isEmpty() -> NothingFound(query) { query = "" }
-                else -> ToolList(sides = 0.dp) {
-                    items(rows, key = { row ->
-                        when (row) {
-                            is SnippetsModel.Row.Category -> "c${row.category.id}"
-                            is SnippetsModel.Row.Item -> "s${row.snippet.id}"
-                        }
-                    }) { row ->
-                        when (row) {
-                            is SnippetsModel.Row.Category -> CategoryRow(
-                                row,
-                                onFold = { snippets.toggleFolded(row.category.id) },
-                                onNewSnippet = { editing = SnippetSubject.New(row.category.id) },
-                                onNewSubcategory = { editingCategory = CategorySubject.New(row.category.id) },
-                                onRename = { editingCategory = CategorySubject.Edit(row.category) },
-                                onDelete = { delete(row.category) },
-                            )
-                            is SnippetsModel.Row.Item -> SnippetRow(
-                                row,
-                                onEnter = { enter(row.snippet, it) },
-                                onCopy = { copyText(context, row.snippet.command) },
-                                onEdit = { editing = SnippetSubject.Edit(row.snippet) },
-                                onDelete = { delete(row.snippet) },
-                            )
+                if (searching) {
+                    ToolSearch(query, stringResource(R.string.snippets_search)) { query = it }
+                }
+                val rows = snippets.rows(query)
+                when {
+                    snippets.snippets.isEmpty() && snippets.categories.isEmpty() -> EmptyPage(
+                        stringResource(R.string.snippets_empty),
+                        icon = Lucide.CODE_XML,
+                        text = stringResource(R.string.snippets_empty_description),
+                    ) { ActionButton(stringResource(R.string.snippets_new_snippet), { edit(SnippetSubject.New(null)) }) }
+                    rows.isEmpty() -> NothingFound(query) { query = "" }
+                    else -> ToolList(sides = 0.dp) {
+                        items(rows, key = { row ->
+                            when (row) {
+                                is SnippetsModel.Row.Category -> "c${row.category.id}"
+                                is SnippetsModel.Row.Item -> "s${row.snippet.id}"
+                            }
+                        }) { row ->
+                            when (row) {
+                                is SnippetsModel.Row.Category -> CategoryRow(
+                                    row,
+                                    onFold = { snippets.toggleFolded(row.category.id) },
+                                    onNewSnippet = { edit(SnippetSubject.New(row.category.id)) },
+                                    onNewSubcategory = { editCategory(CategorySubject.New(row.category.id)) },
+                                    onRename = { editCategory(CategorySubject.Edit(row.category)) },
+                                    onDelete = { delete(row.category) },
+                                )
+                                is SnippetsModel.Row.Item -> SnippetRow(
+                                    row,
+                                    onEnter = { enter(row.snippet, it) },
+                                    onCopy = { copyText(context, row.snippet.command) },
+                                    onEdit = { edit(SnippetSubject.Edit(row.snippet)) },
+                                    onDelete = { delete(row.snippet) },
+                                )
+                            }
                         }
                     }
                 }
@@ -180,8 +168,6 @@ fun SnippetsPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit)
         }
     }
 
-    editing?.let { subject -> SnippetEditor(model, subject) { editing = null } }
-    editingCategory?.let { subject -> CategoryEditor(model, subject) { editingCategory = null } }
     ToolPrompts(asked, { asked = it }, problem) { problem = null }
 }
 
@@ -249,115 +235,4 @@ private fun SnippetRow(row: SnippetsModel.Row.Item, onEnter: (Boolean) -> Unit, 
             )
         }
     }
-}
-
-/** What the snippet form is for. */
-sealed interface SnippetSubject {
-    /** In the category given, or at the top. */
-    data class New(val category: ULong?) : SnippetSubject
-
-    data class Edit(val snippet: Snippet) : SnippetSubject
-}
-
-/** The snippet form, the desktop's fields: a name, the command, its category, and whether a tap runs it. */
-@Composable
-fun SnippetEditor(model: AppModel, subject: SnippetSubject, onDone: () -> Unit) {
-    val snippet = (subject as? SnippetSubject.Edit)?.snippet
-    var name by remember { mutableStateOf(snippet?.name ?: "") }
-    var command by remember { mutableStateOf(snippet?.command ?: "") }
-    var category by remember { mutableStateOf(snippet?.category ?: (subject as? SnippetSubject.New)?.category) }
-    var runOnClick by remember { mutableStateOf(snippet?.runOnClick ?: false) }
-    var problem by remember { mutableStateOf<String?>(null) }
-
-    FormDialog(
-        title = stringResource(if (snippet == null) R.string.snippets_new_title else R.string.snippets_edit_title),
-        confirm = stringResource(if (snippet == null) R.string.create else R.string.save),
-        onCancel = onDone,
-        onConfirm = {
-            try {
-                model.snippets.save(snippet?.id, SnippetDraft(name, command, category, runOnClick))
-                onDone()
-            } catch (e: Exception) {
-                problem = Describe.store(e)
-            }
-        },
-    ) {
-        LabeledField(
-            stringResource(R.string.field_name),
-            name,
-            { name = it },
-            placeholder = stringResource(R.string.snippets_name_placeholder),
-        )
-        LabeledField(
-            stringResource(R.string.snippets_command),
-            command,
-            { command = it },
-            placeholder = stringResource(R.string.snippets_command_placeholder),
-            kind = FieldKind.PLAIN,
-            singleLine = false,
-            minLines = 3,
-        )
-        FormNote(stringResource(R.string.snippets_command_description))
-        val options = listOf<Pair<ULong?, String>>(null to stringResource(R.string.snippets_no_category)) +
-            model.snippets.categoryOptions()
-        ChoiceField(stringResource(R.string.snippets_category), options, category, { category = it })
-        // The whole row toggles it, as a settings row does.
-        Row(
-            Modifier.toggleable(value = runOnClick, role = Role.Switch, onValueChange = { runOnClick = it }),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                Text(stringResource(R.string.snippets_run_on_click), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.snippets_run_on_click_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(checked = runOnClick, onCheckedChange = null)
-        }
-    }
-    ProblemDialog(problem, title = stringResource(R.string.cannot_save)) { problem = null }
-}
-
-/** What the category form is for. */
-sealed interface CategorySubject {
-    /** In the category given, or at the top. */
-    data class New(val parent: ULong?) : CategorySubject
-
-    data class Edit(val category: SnippetCategory) : CategorySubject
-}
-
-/** The category form: a new category, or a category's name and place. */
-@Composable
-fun CategoryEditor(model: AppModel, subject: CategorySubject, onDone: () -> Unit) {
-    val category = (subject as? CategorySubject.Edit)?.category
-    var name by remember { mutableStateOf(category?.name ?: "") }
-    var parent by remember { mutableStateOf(category?.parent ?: (subject as? CategorySubject.New)?.parent) }
-    var problem by remember { mutableStateOf<String?>(null) }
-
-    FormDialog(
-        title = stringResource(if (category == null) R.string.snippets_category_new_title else R.string.snippets_category_rename_title),
-        confirm = stringResource(if (category == null) R.string.create else R.string.save),
-        onCancel = onDone,
-        onConfirm = {
-            try {
-                model.snippets.saveCategory(category?.id, SnippetCategoryDraft(name, parent))
-                onDone()
-            } catch (e: Exception) {
-                problem = Describe.store(e)
-            }
-        },
-    ) {
-        LabeledField(
-            stringResource(R.string.field_name),
-            name,
-            { name = it },
-            placeholder = stringResource(R.string.snippets_category_name_placeholder),
-        )
-        val options = listOf<Pair<ULong?, String>>(null to stringResource(R.string.snippets_category_top_level)) +
-            model.snippets.categoryOptions(excluded = category?.id)
-        ChoiceField(stringResource(R.string.snippets_category_parent), options, parent, { parent = it })
-    }
-    ProblemDialog(problem, title = stringResource(R.string.cannot_save)) { problem = null }
 }

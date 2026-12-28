@@ -180,7 +180,7 @@ AGP 跑完仪器测试会卸载 App，模拟器上存的主机跟着没了；要
 
 ## 约定
 
-- **界面样式**：两端用同一套自己的样式，规范和源头在 shell-rs 的 `design/mobile`（先读那里的 README）。颜色、字号、间距只取 `Theme.colors`、`Type`、`Space` 等，不写死数值；图标只用 `Lucide`；要改数值改 `tokens.json`，再跑 `python3 ../shell-rs/design/mobile/generate.py`（`--check` 只检查生成的文件是不是最新）。看得见的自己画，返回手势、文字输入、分享、选文件、权限框用系统的。没有换过的页面仍是 Material 组件，颜色由 `ShellRSTheme` 映射成设计的颜色，不再跟随壁纸。还没换的：表单（连同命令片段的）、凭据、同步、设置、广告。
+- **界面样式**：两端用同一套自己的样式，规范和源头在 shell-rs 的 `design/mobile`（先读那里的 README）。颜色、字号、间距只取 `Theme.colors`、`Type`、`Space` 等，不写死数值；图标只用 `Lucide`；要改数值改 `tokens.json`，再跑 `python3 ../shell-rs/design/mobile/generate.py`（`--check` 只检查生成的文件是不是最新）。看得见的自己画，返回手势、文字输入、分享、选文件、权限框用系统的。还在用的 Material 组件（文字、左右滑、下拉刷新、长按提示）颜色由 `ShellRSTheme` 映射成设计的颜色，不跟随壁纸。表单（`FormPage`）的内容放在 `OpenForm` 的子类里，由 model 的 `FormSlot` 保存，不放在页面里：换标签、转屏、折叠都还在，离开时有改动才问；每一项什么时候报错由 `FormChecks` 管。新加的表单照着做，新类要有测试（`FormsTest`）。还没换的：广告。
 - **主机页**：窄窗口点一行就连接；宽窗口点一行看详情（放得下时在列表右边，放不下时先把列表从 380 收窄到最少 320，还不够才在列表的位置、带返回，`AppLayout.listBesideDetail`），行尾的按钮才连接。左滑删除（先问），右滑编辑，长按是全部操作。第四层以下的分组不再缩进，名字前面写上一级。
 - **核心不产出文案。** 失败是一串类型化的环节，`Describe` 逐节翻译、用「: 」连起来，措辞照电脑版的 `locales/*.yml`；`when` 写全、不写 `else`，核心加了变体这里就编不过，要补上文案。
 - **文案**：中文在 `values/`、英文在 `values-en/`，两边的键、复数、占位符要一致（`StringsTest` 会查）；用词照 shell-rs 的 `CLAUDE.md` 用词表，iOS 已有的说法照搬。代码注释用英文（同 shell-rs 和 iOS），文档用中文。`localeFilters` 除了 `en` 还留着库的 `zh-rCN`：APK 里没有一个中文的语言配置时，Android 把不带限定符的 `values/` 当成英文，语言列表是「中文、英文」的用户就会看到英文（Material 自带的中文也一起被滤掉）。

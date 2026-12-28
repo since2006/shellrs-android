@@ -7,7 +7,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -28,6 +27,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,6 +47,7 @@ import com.shellrs.android.terminal.OpenTerminalDialog
 import com.shellrs.android.terminal.SessionsScreen
 import com.shellrs.android.terminal.TerminalScreen
 import com.shellrs.android.terminal.TerminalWorkspace
+import kotlinx.coroutines.launch
 
 /**
  * The window: the phone's tabs with the terminal shown over them, or, on a wide window, a sidebar of
@@ -58,7 +59,8 @@ import com.shellrs.android.terminal.TerminalWorkspace
 fun RootScreen(model: AppModel, settings: LocalSettings) {
     val tabs = rememberSaveableStateHolder()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val measured = AppLayout(maxWidth.value, maxHeight.value)
+        // By the density read here: a new one alone, the system's display size, leaves the constraints as they were.
+        val measured = with(LocalDensity.current) { AppLayout(constraints.maxWidth.toDp().value, constraints.maxHeight.toDp().value) }
         SideEffect {
             if (model.layout != measured) {
                 model.updateLayout(measured)
@@ -104,7 +106,7 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
             BackHandler { model.hideTerminal() }
             TerminalScreen(model, session)
         }
-        BarIcons(dark = isSystemInDarkTheme() || terminal)
+        BarIcons(dark = Theme.colors.isDark || terminal)
         // A phone's terminal over the tabs: their ads would be out of sight.
         SideEffect { model.ads.covered = terminal }
     }
@@ -117,8 +119,8 @@ fun RootScreen(model: AppModel, settings: LocalSettings) {
 }
 
 /**
- * The status and navigation bars' icons, light over what is dark under them: the system's dark
- * appearance, or the terminal's black. Said again whenever it changes, since the window is not made
+ * The status and navigation bars' icons, light over what is dark under them: the pages in
+ * their dark appearance, or the terminal's black. Said again whenever it changes, since the window is not made
  * again when the appearance changes.
  */
 @Composable

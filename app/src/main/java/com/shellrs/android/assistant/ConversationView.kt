@@ -402,8 +402,13 @@ private fun Now(model: AppModel, chat: ChatModel) {
             }
             is ChatModel.Status.Failed -> {
                 SelectionContainer { Notice(status.text, NoticeKind.BAD) }
-                if (status.keyRejected) {
-                    ActionButton(stringResource(R.string.assistant_edit_provider), model::openAssistantSettings, kind = ButtonKind.SECONDARY)
+                val provider = chat.model?.provider
+                if (status.keyRejected && provider != null) {
+                    ActionButton(
+                        stringResource(R.string.assistant_edit_provider),
+                        { model.assistantForms.open(ProviderForm(provider, model.assistant, model.scope)) },
+                        kind = ButtonKind.SECONDARY,
+                    )
                 }
             }
             null -> {}

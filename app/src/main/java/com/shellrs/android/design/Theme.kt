@@ -1,6 +1,6 @@
 package com.shellrs.android.design
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -32,12 +33,12 @@ object Theme {
 }
 
 /**
- * ShellRS's colours, the system's appearance deciding which; [dark] for what is always dark, a
- * terminal and what is around it. Never the wallpaper's. Material's controls, in the pages that
+ * ShellRS's colours, the [dark] ones or the light: 设置 › 外观 decides, but for a terminal and what is
+ * around it, always dark. Never the wallpaper's. Material's controls, in the pages that
  * still have them, take the same colours.
  */
 @Composable
-fun ShellRSTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun ShellRSTheme(dark: Boolean, content: @Composable () -> Unit) {
     val palette = if (dark) DarkPalette else LightPalette
     // Words that name no colour take the palette's too: a dark part of a light page would keep the page's.
     CompositionLocalProvider(LocalPalette provides palette, LocalContentColor provides palette.text) {
@@ -47,7 +48,7 @@ fun ShellRSTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () 
 
 /** [ShellRSTheme] for what stands on the chrome instead of on a page, as a terminal's tools do. */
 @Composable
-fun ChromeTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun ChromeTheme(dark: Boolean = Theme.colors.isDark, content: @Composable () -> Unit) {
     ShellRSTheme(dark) {
         MaterialTheme(colorScheme = if (dark) DarkChrome else LightChrome, content = content)
     }

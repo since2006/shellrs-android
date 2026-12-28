@@ -130,11 +130,18 @@ class AppModelTest {
         // The credentials' page is a wide window's sidebar's only (see WideLayoutTest).
         assertEquals(listOf(AppTab.STATUS, AppTab.HOSTS, AppTab.TERMINALS, AppTab.CREDENTIALS, AppTab.SETTINGS), AppTab.entries)
         model.tab = AppTab.SETTINGS
-        model.showingCredentials = true
-        model.showingCredentials = false
+        model.openSettings(SettingsRoute.CREDENTIALS)
+        assertEquals(SettingsRoute.CREDENTIALS, model.settingsRoute)
+        model.settingsRoute = null
         // Back where they were opened from.
         assertEquals(AppTab.SETTINGS, model.tab)
-        assertFalse(model.showingSync)
+    }
+
+    @Test
+    fun theAppearanceIsKept() = TestMain.run {
+        assertEquals(Appearance.SYSTEM, model.appearance)
+        model.appearance = Appearance.LIGHT
+        assertEquals(Appearance.LIGHT, AppModel(test.core, settings, test.scope, test.files, "Test").appearance)
     }
 
     @Test

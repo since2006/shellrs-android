@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
+import com.shellrs.android.app.FormPlace
 import com.shellrs.android.app.SwipeRow
 import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
@@ -38,6 +39,7 @@ import com.shellrs.android.files.BackAction
 import com.shellrs.android.terminal.TerminalSession
 import com.shellrs.android.tools.Asked
 import com.shellrs.android.tools.ToolBar
+import com.shellrs.android.tools.ToolForms
 import com.shellrs.android.tools.ToolList
 import com.shellrs.android.tools.ToolPrompts
 import com.shellrs.android.tools.ToolRow
@@ -76,54 +78,57 @@ fun AssistantPane(model: AppModel, session: TerminalSession, onTyped: () -> Unit
         }
     }
 
-    ToolStack(steps, first = {
-        val ready = model.assistant.enabled && model.assistant.providers.isNotEmpty()
-        Column(Modifier.fillMaxSize()) {
-            ToolBar(
-                when {
-                    !ready -> stringResource(R.string.assistant_title)
-                    else -> chat.title.ifEmpty { stringResource(R.string.assistant_new_title) }
-                },
-            ) {
-                if (ready) {
-                    IconAction(Lucide.ROTATE_CCW_CLOCK, stringResource(R.string.assistant_history), { steps.open(Unit) }, size = Dimens.icon)
-                    IconAction(
-                        Lucide.MESSAGE_SQUARE_PLUS,
-                        stringResource(R.string.assistant_new),
-                        chat::newConversation,
-                        enabled = !chat.busy,
-                        size = Dimens.icon,
-                    )
+    val forms = model.assistantForms
+    ToolForms(forms, page = { if (it is ProviderForm) ProviderEditor(forms, it, FormPlace.TOOL) }) {
+        ToolStack(steps, first = {
+            val ready = model.assistant.enabled && model.assistant.providers.isNotEmpty()
+            Column(Modifier.fillMaxSize()) {
+                ToolBar(
+                    when {
+                        !ready -> stringResource(R.string.assistant_title)
+                        else -> chat.title.ifEmpty { stringResource(R.string.assistant_new_title) }
+                    },
+                ) {
+                    if (ready) {
+                        IconAction(Lucide.ROTATE_CCW_CLOCK, stringResource(R.string.assistant_history), { steps.open(Unit) }, size = Dimens.icon)
+                        IconAction(
+                            Lucide.MESSAGE_SQUARE_PLUS,
+                            stringResource(R.string.assistant_new),
+                            chat::newConversation,
+                            enabled = !chat.busy,
+                            size = Dimens.icon,
+                        )
+                    }
                 }
-            }
-            when {
-                !model.assistant.enabled -> EmptyPage(
-                    stringResource(R.string.assistant_off),
-                    icon = Lucide.BOT_MESSAGE_SQUARE,
-                    text = stringResource(R.string.assistant_disabled),
-                ) { ActionButton(stringResource(R.string.assistant_open_settings), model::openAssistantSettings) }
-                model.assistant.providers.isEmpty() -> EmptyPage(
-                    stringResource(R.string.assistant_without_provider),
-                    icon = Lucide.BOT_MESSAGE_SQUARE,
-                    text = stringResource(R.string.assistant_no_provider_note),
-                ) { ActionButton(stringResource(R.string.assistant_add_provider), model::openAssistantSettings) }
-                else -> {
-                    Box(Modifier.weight(1f)) {
-                        Toasts(refused, { refused = null }, NoticeKind.WARN) {
-                            CompositionLocalProvider(LocalUriHandler provides links) {
-                                ConversationView(model, session, chat) { why ->
-                                    refused = why
-                                    if (why == null) onTyped()
+                when {
+                    !model.assistant.enabled -> EmptyPage(
+                        stringResource(R.string.assistant_off),
+                        icon = Lucide.BOT_MESSAGE_SQUARE,
+                        text = stringResource(R.string.assistant_disabled),
+                    ) { ActionButton(stringResource(R.string.assistant_open_settings), model::openAssistantSettings) }
+                    model.assistant.providers.isEmpty() -> EmptyPage(
+                        stringResource(R.string.assistant_without_provider),
+                        icon = Lucide.BOT_MESSAGE_SQUARE,
+                        text = stringResource(R.string.assistant_no_provider_note),
+                    ) { ActionButton(stringResource(R.string.assistant_add_provider), { forms.open(ProviderForm(null, model.assistant, model.scope)) }) }
+                    else -> {
+                        Box(Modifier.weight(1f)) {
+                            Toasts(refused, { refused = null }, NoticeKind.WARN) {
+                                CompositionLocalProvider(LocalUriHandler provides links) {
+                                    ConversationView(model, session, chat) { why ->
+                                        refused = why
+                                        if (why == null) onTyped()
+                                    }
                                 }
                             }
                         }
+                        Composer(chat, session, onAsk = { asked = it }, onSay = { problem = it })
                     }
-                    Composer(chat, session, onAsk = { asked = it }, onSay = { problem = it })
                 }
             }
+        }) {
+            HistoryPage(chat, steps::back, onAsk = { asked = it }, onProblem = { problem = it })
         }
-    }) {
-        HistoryPage(chat, steps::back, onAsk = { asked = it }, onProblem = { problem = it })
     }
     ToolPrompts(asked, { asked = it }, problem) { problem = null }
 }

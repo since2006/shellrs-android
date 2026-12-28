@@ -1,289 +1,192 @@
 package com.shellrs.android.assistant
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.NetworkCheck
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
-import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.ChoiceField
+import com.shellrs.android.app.FormPage
+import com.shellrs.android.app.FormPlace
+import com.shellrs.android.app.FormSlot
+import com.shellrs.android.app.checked
+import com.shellrs.android.app.wanted
+import com.shellrs.android.assistant.ProviderForm.Field
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ActionRow
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.CardLine
+import com.shellrs.android.design.Dimens
 import com.shellrs.android.design.FieldKind
-import com.shellrs.android.app.FormDialog
-import com.shellrs.android.app.FormNote
-import com.shellrs.android.app.FormSection
-import com.shellrs.android.app.LabeledField
-import com.shellrs.android.app.ProblemDialog
-import com.shellrs.android.app.goodColor
-import com.shellrs.android.describe.Describe
-import com.shellrs.android.describe.assistant
+import com.shellrs.android.design.FormField
+import com.shellrs.android.design.FormSection
+import com.shellrs.android.design.Hint
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.SelectField
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.TryRow
+import com.shellrs.android.design.Type
+import com.shellrs.android.design.Wheel
 import com.shellrs.core.AiProtocol
-import com.shellrs.core.AiProvider
-import com.shellrs.core.AssistantException
-import com.shellrs.core.ProviderErrorKind
 import com.shellrs.core.aiEndpoint
 import com.shellrs.core.aiPresets
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 
-/** Which model service the form is for. */
-sealed interface ProviderSubject {
-    data object New : ProviderSubject
-
-    data class Edit(val provider: AiProvider) : ProviderSubject
-}
-
-/** What 刷新模型 or 测试连接 came to, in words; [ok] says it worked, [error] that it failed. */
-private data class Outcome(val text: String, val ok: Boolean = false, val error: Boolean = false)
-
-/**
- * 新建模型服务 and its edit, as the desktop's dialog: its name, a preset that fills in the API type
- * and address, the key and the models; 刷新模型 reads the models the service lists, 测试连接 asks
- * it one short question with the first. Neither saves anything.
- */
+/** The page of the model service form, as the desktop's dialog: in the settings, or beside a terminal in the assistant. */
 @Composable
-fun ProviderEditor(model: AppModel, subject: ProviderSubject, onDone: () -> Unit) {
-    val assistant = model.assistant
-    val provider = (subject as? ProviderSubject.Edit)?.provider
-    val form = remember { ProviderForm(provider) }
-    val scope = rememberCoroutineScope()
-    var saving by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
-    var fetching by remember { mutableStateOf<Job?>(null) }
-    var fetched by remember { mutableStateOf<Outcome?>(null) }
-    var checking by remember { mutableStateOf<Job?>(null) }
-    var checked by remember { mutableStateOf<Outcome?>(null) }
-    var focusRow by remember { mutableStateOf<Int?>(null) }
-    val noModel = stringResource(R.string.assistant_problem_model)
-    val noList = stringResource(R.string.assistant_no_model_list)
-
+fun ProviderEditor(slot: FormSlot, form: ProviderForm, place: FormPlace) {
     // What was tried is not what the form holds any more.
     LaunchedEffect(form) {
-        snapshotFlow { form.tried() }.drop(1).collect {
-            checking?.cancel()
-            checked = null
-        }
+        snapshotFlow { form.tried() }.drop(1).collect { form.forget() }
     }
-
-    fun fetch() {
-        fetched = null
-        fetching = scope.launch {
-            try {
-                val listed = assistant.listModels(form.protocol, form.baseUrl, form.apiKey, provider?.publicId)
-                fetched = Outcome(form.addListed(listed))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // A service without a list is no failure: its models are typed.
-                fetched = if (e is AssistantException.Provider && e.kind == ProviderErrorKind.NOT_FOUND) {
-                    Outcome(noList)
-                } else {
-                    Outcome(Describe.assistant(e), error = true)
-                }
-            } finally {
-                fetching = null
-            }
-        }
-    }
-
-    fun check() {
-        val first = form.draft().models.firstOrNull()
-        if (first == null) {
-            checked = Outcome(noModel, error = true)
-            return
-        }
-        checked = null
-        checking = scope.launch {
-            try {
-                assistant.check(form.protocol, form.baseUrl, first, form.apiKey, provider?.publicId)
-                checked = Outcome(first, ok = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                checked = Outcome(Describe.assistant(e), error = true)
-            } finally {
-                checking = null
-            }
-        }
-    }
-
-    fun save() {
-        saving = true
-        scope.launch {
-            try {
-                assistant.save(provider?.publicId, form.draft(), form.apiKey)
-                onDone()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                problem = Describe.store(e)
-            } finally {
-                saving = false
-            }
-        }
-    }
-
-    FormDialog(
-        title = stringResource(if (provider == null) R.string.assistant_provider_new else R.string.assistant_provider_edit),
-        confirm = stringResource(if (provider == null) R.string.create else R.string.save),
-        onCancel = onDone,
-        onConfirm = ::save,
-        confirmEnabled = !saving,
+    FormPage(
+        slot,
+        form,
+        place,
+        stringResource(if (form.provider == null) R.string.assistant_provider_new else R.string.assistant_provider_edit),
+        save = { form.save { slot.close(form) } },
     ) {
-        LabeledField(
-            stringResource(R.string.field_name),
-            form.name,
-            { form.name = it },
-            placeholder = stringResource(R.string.assistant_name_placeholder),
-        )
-        ChoiceField(
-            stringResource(R.string.assistant_preset),
-            aiPresets().map { it to it.label },
-            form.preset,
-            form::choosePreset,
-        )
-        ChoiceField(
-            stringResource(R.string.assistant_protocol),
-            AiProtocol.entries.map { it to it.label },
-            form.protocol,
-            { form.protocol = it },
-        )
-        LabeledField(
-            stringResource(R.string.assistant_base_url),
-            form.baseUrl,
-            form::typeAddress,
-            placeholder = "https://",
-            kind = FieldKind.ADDRESS,
-        )
-        FormNote(
-            if (form.baseUrl.isBlank()) {
-                stringResource(R.string.assistant_endpoint_path, form.protocol.path)
+        FormSection {
+            FormField(
+                stringResource(R.string.field_name),
+                form.name,
+                { form.name = it },
+                Modifier.checked(form.checks, Field.NAME),
+                placeholder = stringResource(R.string.assistant_name_placeholder),
+                error = form.checks.of(Field.NAME),
+            )
+            SelectField(stringResource(R.string.assistant_preset), aiPresets(), form.preset, form::choosePreset) { it.label }
+            SelectField(stringResource(R.string.assistant_protocol), AiProtocol.entries, form.protocol, { form.protocol = it }) { it.label }
+            FormField(
+                stringResource(R.string.assistant_base_url),
+                form.baseUrl,
+                form::typeAddress,
+                Modifier.checked(form.checks, Field.ADDRESS),
+                placeholder = "https://",
+                kind = FieldKind.ADDRESS,
+                error = form.checks.of(Field.ADDRESS),
+                note = if (form.baseUrl.isBlank()) {
+                    stringResource(R.string.assistant_endpoint_path, form.protocol.path)
+                } else {
+                    stringResource(R.string.assistant_endpoint, aiEndpoint(form.protocol, form.baseUrl.trim()))
+                },
+            )
+            FormField(
+                stringResource(R.string.assistant_key),
+                form.apiKey,
+                { form.apiKey = it },
+                placeholder = stringResource(if (form.provider != null) R.string.assistant_key_keep else R.string.assistant_key_optional),
+                kind = FieldKind.SECRET,
+            )
+        }
+        FormSection(stringResource(R.string.assistant_models)) { Models(form) }
+        FormSection(note = stringResource(R.string.assistant_check_note)) {
+            TryRow(
+                stringResource(R.string.assistant_check),
+                Lucide.BOT_MESSAGE_SQUARE,
+                doing = if (form.checking != null) stringResource(R.string.assistant_checking) else null,
+                stop = stringResource(R.string.host_test_stop),
+                onStop = form::forget,
+                onRun = form::check,
+            ) {
+                // Held, it is selected, to copy what the service said.
+                form.checked?.let { Notice(it.text, it.kind, copies = it.kind == NoticeKind.BAD) }
+            }
+        }
+    }
+}
+
+/** The service's models, typed or read from it, in the user's order. */
+@Composable
+private fun Models(form: ProviderForm) {
+    Column(Modifier.wanted(form.checks, Field.MODELS), verticalArrangement = Arrangement.spacedBy(Space.x8)) {
+        CardColumn {
+            form.models.forEachIndexed { index, name ->
+                ModelRow(form, index, name)
+                CardLine()
+            }
+            ActionRow(stringResource(R.string.assistant_add_model), icon = Lucide.PLUS) { form.addModel() }
+            CardLine()
+            if (form.fetching != null) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = Dimens.rowSetting).padding(start = Space.x16, end = Space.x4),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.x12),
+                ) {
+                    Wheel(18.dp)
+                    Text(stringResource(R.string.assistant_fetching), Modifier.weight(1f), style = Type.body, color = Theme.colors.textSoft)
+                    ActionButton(stringResource(R.string.host_test_stop), form::stopFetching, kind = ButtonKind.PLAIN)
+                }
             } else {
-                stringResource(R.string.assistant_endpoint, aiEndpoint(form.protocol, form.baseUrl.trim()))
+                ActionRow(stringResource(R.string.assistant_fetch), icon = Lucide.REFRESH_CW, onClick = form::fetch)
+            }
+        }
+        val fetched = form.fetched
+        val wrong = form.checks.of(Field.MODELS)
+        when {
+            wrong != null -> Notice(wrong, NoticeKind.BAD)
+            fetched != null -> Notice(fetched.text, fetched.kind, copies = fetched.kind == NoticeKind.BAD)
+            form.models.isEmpty() -> Hint(stringResource(R.string.assistant_no_models))
+        }
+    }
+}
+
+/** A model's name, typed in its row of the card. */
+@Composable
+private fun ModelRow(form: ProviderForm, index: Int, name: String) {
+    val colors = Theme.colors
+    val focus = remember { FocusRequester() }
+    val label = stringResource(R.string.assistant_model_placeholder)
+    LaunchedEffect(form.newRow) {
+        if (form.newRow == index) {
+            focus.requestFocus()
+            form.newRow = null
+        }
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = Dimens.rowSetting).padding(start = Space.x16, end = Space.x4), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            name,
+            { form.models[index] = it },
+            Modifier.weight(1f).padding(vertical = Space.x12).focusRequester(focus).semantics { contentDescription = label },
+            textStyle = Type.code.copy(color = colors.text),
+            singleLine = true,
+            cursorBrush = SolidColor(colors.accent),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (name.isEmpty()) {
+                        Text(label, style = Type.code, color = colors.textMuted, maxLines = 1)
+                    }
+                    field()
+                }
             },
         )
-        LabeledField(
-            stringResource(R.string.assistant_key),
-            form.apiKey,
-            { form.apiKey = it },
-            placeholder = stringResource(if (provider != null) R.string.assistant_key_keep else R.string.assistant_key_optional),
-            kind = FieldKind.SECRET,
-        )
-
-        FormSection(stringResource(R.string.assistant_models))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (fetching != null) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text(
-                    stringResource(R.string.assistant_fetching),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { fetching?.cancel() }) { Text(stringResource(R.string.host_test_stop)) }
-            } else {
-                OutlinedButton(onClick = ::fetch) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.assistant_fetch))
-                }
-                OutlinedButton(onClick = { focusRow = form.addModel() }) {
-                    Icon(Icons.Default.Add, contentDescription = null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.assistant_add_model))
-                }
-            }
-        }
-        form.models.forEachIndexed { index, name ->
-            val focus = remember { FocusRequester() }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LabeledField(
-                    stringResource(R.string.assistant_model_placeholder),
-                    name,
-                    { form.models[index] = it },
-                    modifier = Modifier.weight(1f).focusRequester(focus),
-                    kind = FieldKind.PLAIN,
-                )
-                IconButton(onClick = { form.models.removeAt(index) }) {
-                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.assistant_remove_model))
-                }
-            }
-            LaunchedEffect(focusRow) {
-                if (focusRow == index) {
-                    focus.requestFocus()
-                    focusRow = null
-                }
-            }
-        }
-        if (form.models.isEmpty()) {
-            FormNote(stringResource(R.string.assistant_no_models))
-        }
-        fetched?.let { FormNote(it.text, error = it.error) }
-
-        FormSection(stringResource(R.string.assistant_check))
-        if (checking != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text(
-                    stringResource(R.string.assistant_checking),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { checking?.cancel() }) { Text(stringResource(R.string.host_test_stop)) }
-            }
-        } else {
-            OutlinedButton(onClick = ::check) {
-                Icon(Icons.Outlined.NetworkCheck, contentDescription = null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.assistant_check))
-            }
-        }
-        checked?.let { outcome ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (outcome.ok) {
-                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = goodColor())
-                    Text(stringResource(R.string.assistant_check_passed, outcome.text), style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    // A long press selects it, to copy what the service said.
-                    SelectionContainer {
-                        Text(outcome.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        }
-        FormNote(stringResource(R.string.assistant_check_note))
+        IconAction(Lucide.X, stringResource(R.string.assistant_remove_model), { form.models.removeAt(index) }, size = Dimens.icon)
     }
-    ProblemDialog(problem, title = stringResource(R.string.cannot_save)) { problem = null }
 }

@@ -1,5 +1,7 @@
 package com.shellrs.android.app
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -9,9 +11,11 @@ import androidx.compose.runtime.setValue
 import com.shellrs.android.ads.AdsModel
 import com.shellrs.android.ads.AdsService
 import com.shellrs.android.assistant.AssistantModel
+import com.shellrs.android.credentials.CredentialsPage
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.files.FileFolders
 import com.shellrs.android.hosts.HostsModel
+import com.shellrs.android.hosts.HostsPage
 import com.shellrs.android.hosts.isSsh
 import com.shellrs.android.snippets.SnippetsModel
 import com.shellrs.android.status.StatusModel
@@ -75,10 +79,37 @@ enum class SideTool(
     }
 }
 
+/** The pages of the settings; a [wide] window's own are on the settings themselves in a narrow one. */
+enum class SettingsRoute(val wide: Boolean = false) {
+    APPEARANCE(wide = true),
+    TERMINAL(wide = true),
+    SIDE_TOOLS,
+
+    /** A narrow window's: a wide one has them in its sidebar. */
+    CREDENTIALS,
+    SYNC,
+    ASSISTANT,
+    ABOUT(wide = true),
+}
+
+/** Light or dark, as the system has it or as chosen here. */
+enum class Appearance {
+    SYSTEM,
+    LIGHT,
+    DARK,
+    ;
+
+    val isDark: Boolean
+        @Composable get() = this == DARK || (this == SYSTEM && isSystemInDarkTheme())
+}
+
 /** This device's own settings, not synced. */
 interface LocalSettings {
     /** The terminals' text size in points; 0 when never set. */
     var fontSize: Float
+
+    /** 设置 › 外观. */
+    var appearance: Appearance
 
     /** Whether the app has asked to show notifications, which it does once. */
     var askedForNotifications: Boolean
@@ -161,24 +192,45 @@ class AppModel(
     val tabsShown: Boolean
         get() = !isWide && when (tab) {
             AppTab.STATUS -> statusPath.isEmpty()
-            AppTab.SETTINGS -> !showingSync && !showingCredentials && !showingAssistant && !showingSideTools
+            AppTab.HOSTS -> hostsPage.forms.form == null
+            AppTab.SETTINGS -> settingsRoute == null
             else -> true
         }
 
     /** What 状态 shows over its list, one page over another. */
     val statusPath = mutableStateListOf<StatusRoute>()
 
-    /** The sync page, over the settings. */
-    var showingSync by mutableStateOf(false)
+    val hostsPage = HostsPage()
+    val credentialsPage = CredentialsPage()
 
-    /** The credentials, over the settings. */
-    var showingCredentials by mutableStateOf(false)
+    /** The page of the settings shown: over them, or beside them where a wide window has the room; null for them alone. */
+    var settingsRoute by mutableStateOf<SettingsRoute?>(null)
 
-    /** 设置 › AI 助手, over the settings. */
-    var showingAssistant by mutableStateOf(false)
+    /** The form open over a page of the settings: a model service, a step of setting sync up. */
+    val settingsForms = FormSlot()
 
-    /** 设置 › 侧栏功能, over the settings. */
-    var showingSideTools by mutableStateOf(false)
+    /** The forms open in a terminal's tools: a snippet or a category, and a model service. */
+    val snippetForms = FormSlot()
+    val assistantForms = FormSlot()
+
+    /** Goes to [route] of the settings and does [then], from the form open in them if there is one: it may ask first. */
+    fun openSettings(route: SettingsRoute, then: () -> Unit = {}) {
+        tab = AppTab.SETTINGS
+        settingsForms.leave {
+            settingsRoute = route
+            then()
+        }
+    }
+
+    private var look by mutableStateOf(settings.appearance)
+
+    /** 设置 › 外观, this device's own. The terminals are dark in each. */
+    var appearance: Appearance
+        get() = look
+        set(value) {
+            look = value
+            settings.appearance = value
+        }
 
     /** The copy from shellrs.com updating itself; none from Google Play, nor in the tests. */
     var updates: AppUpdates? = null
@@ -336,14 +388,19 @@ class AppModel(
             terminalPresented = terminalPresented && shownSession != null && tab == AppTab.TERMINALS
             if (tab == AppTab.CREDENTIALS) {
                 tab = AppTab.SETTINGS
-                showingCredentials = true
+                settingsRoute = SettingsRoute.CREDENTIALS
+            } else if (settingsRoute?.wide == true) {
+                // A narrow window has these on the settings themselves.
+                settingsRoute = null
             }
         } else if (!wasWide && isWide) {
             if (terminalPresented) {
                 tab = AppTab.TERMINALS
-            } else if (tab == AppTab.SETTINGS && showingCredentials) {
-                tab = AppTab.CREDENTIALS
-                showingCredentials = false
+            } else if (settingsRoute == SettingsRoute.CREDENTIALS) {
+                settingsRoute = null
+                if (tab == AppTab.SETTINGS) {
+                    tab = AppTab.CREDENTIALS
+                }
             }
         }
     }
@@ -536,11 +593,15 @@ class AppModel(
         tab = AppTab.HOSTS
     }
 
+    /** Shows what [host] is on a wide window's hosts, as from the credential it uses. */
+    fun showHost(host: Host) {
+        tab = AppTab.HOSTS
+        hostsPage.forms.leave { hostsPage.chosen = host.id }
+    }
+
     /** Opens the sync page on what sync waits for the user to settle. */
     fun reviewSync() {
-        tab = AppTab.SETTINGS
-        showingSync = true
-        sync.reviewRequested = true
+        openSettings(SettingsRoute.SYNC) { sync.reviewRequested = true }
     }
 
     /** Opens 设置 › AI 助手, as the panel beside a terminal does to set it up: a narrow window puts the terminal away first. */
@@ -548,8 +609,7 @@ class AppModel(
         if (!isWide) {
             hideTerminal()
         }
-        tab = AppTab.SETTINGS
-        showingAssistant = true
+        openSettings(SettingsRoute.ASSISTANT)
     }
 
     /** Asks each terminal's server whether the connection still stands, as after a network change. */

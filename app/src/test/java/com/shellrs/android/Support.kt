@@ -1,5 +1,6 @@
 package com.shellrs.android
 
+import com.shellrs.android.app.Appearance
 import com.shellrs.android.app.LocalSettings
 import com.shellrs.android.app.WordSource
 import com.shellrs.android.app.Words
@@ -11,6 +12,12 @@ import com.shellrs.core.HostDraft
 import com.shellrs.core.HostProtocol
 import com.shellrs.core.HostRoute
 import com.shellrs.core.Keychain
+import java.io.File
+import java.net.ServerSocket
+import java.nio.file.Files
+import java.util.Locale
+import java.util.concurrent.Executors
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -20,12 +27,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.fail
 import org.w3c.dom.Element
-import java.io.File
-import java.net.ServerSocket
-import java.nio.file.Files
-import java.util.Locale
-import java.util.concurrent.Executors
-import javax.xml.parsers.DocumentBuilderFactory
 
 /** A keychain in memory: the tests never touch the device's. */
 class MemoryKeychain : Keychain {
@@ -50,6 +51,7 @@ class MemoryKeychain : Keychain {
 /** Settings in memory, as this device's would be kept. */
 class MemorySettings : LocalSettings {
     override var fontSize = 0f
+    override var appearance = Appearance.SYSTEM
     override var askedForNotifications = false
     override var showHidden = false
     override var statusHosts = emptySet<String>()

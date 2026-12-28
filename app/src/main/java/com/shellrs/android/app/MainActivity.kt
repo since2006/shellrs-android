@@ -6,16 +6,20 @@ import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.shellrs.android.R
+import com.shellrs.android.design.EmptyPage
+import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.ShellRSTheme
+import com.shellrs.android.design.Theme
 
 /**
  * The one window. It is not made again when the device turns, its size changes or the system's
@@ -29,9 +33,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as ShellRSApplication
         setContent {
-            ShellRSTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    when (val launch = app.launch) {
+            val launched = app.launch
+            val appearance = (launched as? Launch.Ready)?.model?.appearance ?: app.settings.appearance
+            ShellRSTheme(appearance.isDark) {
+                Box(Modifier.fillMaxSize().background(Theme.colors.bg)) {
+                    when (val launch = launched) {
                         Launch.Opening -> Box(Modifier.fillMaxSize())
                         is Launch.Ready -> RootScreen(launch.model, app.settings)
                         is Launch.Failed -> LaunchFailed(launch.reason)
@@ -56,5 +62,5 @@ fun noContrastBar(window: Window) {
 /** The data folder would not open: nothing else can work. */
 @Composable
 private fun LaunchFailed(reason: String) {
-    EmptyState(Icons.Default.Warning, stringResource(R.string.launch_failed), body = reason)
+    EmptyPage(stringResource(R.string.launch_failed), Modifier.windowInsetsPadding(WindowInsets.safeDrawing), Lucide.TRIANGLE_ALERT, reason)
 }

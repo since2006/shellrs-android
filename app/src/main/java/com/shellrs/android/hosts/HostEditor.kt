@@ -2,39 +2,18 @@ package com.shellrs.android.hosts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.NetworkCheck
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -44,381 +23,170 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
-import com.shellrs.android.app.ChoiceField
+import com.shellrs.android.app.FormPage
+import com.shellrs.android.app.FormPlace
+import com.shellrs.android.app.FormSlot
+import com.shellrs.android.app.checked
+import com.shellrs.android.app.wanted
+import com.shellrs.android.design.ActionRow
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.Dimens
 import com.shellrs.android.design.FieldKind
-import com.shellrs.android.app.FormDialog
-import com.shellrs.android.app.FormNote
-import com.shellrs.android.app.FormSection
-import com.shellrs.android.app.LabeledField
-import com.shellrs.android.app.ProblemDialog
-import com.shellrs.android.app.SegmentedChoice
-import com.shellrs.android.app.goodColor
-import com.shellrs.android.describe.Describe
+import com.shellrs.android.design.FieldPair
+import com.shellrs.android.design.FloatingMenu
+import com.shellrs.android.design.FormField
+import com.shellrs.android.design.FormSection
+import com.shellrs.android.design.Hint
+import com.shellrs.android.design.IconAction
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.MenuRow
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.ReorderRows
+import com.shellrs.android.design.Segments
+import com.shellrs.android.design.SelectField
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.SwitchRow
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.TryRow
+import com.shellrs.android.design.Type
+import com.shellrs.android.hosts.HostForm.Auth
+import com.shellrs.android.hosts.HostForm.Field
+import com.shellrs.android.hosts.HostForm.Kind
+import com.shellrs.android.hosts.HostForm.RouteKind
 import com.shellrs.android.terminal.PromptDialog
 import com.shellrs.core.CredentialKind
 import com.shellrs.core.Host
-import com.shellrs.core.HostAuth
-import com.shellrs.core.HostDraft
-import com.shellrs.core.HostProtocol
-import com.shellrs.core.HostProxy
-import com.shellrs.core.HostRoute
 import com.shellrs.core.ProxyKind
-import com.shellrs.core.SavedSecret
-import com.shellrs.core.SecretChange
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 
-/** What the host form is for. */
-sealed interface HostSubject {
-    /** In the group given, or at the top. */
-    data class New(val group: ULong?) : HostSubject
-
-    data class Edit(val host: Host) : HostSubject
-}
-
-private enum class Kind { SSH, TELNET }
-
-/** How the host logs in. A Telnet host's automatic login is off with [NO_PASSWORD]. */
-private enum class Auth { PASSWORD, NO_PASSWORD, CREDENTIAL }
-
-/** A proxy command is the desktop's: a phone keeps one a host has, and offers none to a host without. */
-private enum class RouteKind { DIRECT, JUMP, PROXY, PROXY_COMMAND }
-
-/** The host form's fields, as typed so far. */
-private class HostForm(host: Host?, group: ULong?) {
-    var name by mutableStateOf(host?.name ?: "")
-    var kind by mutableStateOf(if (host?.protocol is HostProtocol.Telnet) Kind.TELNET else Kind.SSH)
-    var address by mutableStateOf(host?.address ?: "")
-    var port by mutableStateOf(host?.port?.toString() ?: "22")
-    var user by mutableStateOf(host?.user ?: "")
-    var auth by mutableStateOf(
-        when (host?.auth) {
-            null, is HostAuth.Password -> Auth.PASSWORD
-            is HostAuth.NoPassword -> Auth.NO_PASSWORD
-            is HostAuth.Credential -> Auth.CREDENTIAL
-        },
-    )
-    var credential by mutableStateOf((host?.auth as? HostAuth.Credential)?.id)
-    var password by mutableStateOf("")
-
-    /** The password as saved, to tell whether it was changed. */
-    var savedPassword by mutableStateOf<String?>(null)
-    var userPrompt by mutableStateOf((host?.protocol as? HostProtocol.Telnet)?.userPrompt ?: "")
-    var passwordPrompt by mutableStateOf((host?.protocol as? HostProtocol.Telnet)?.passwordPrompt ?: "")
-    var routeKind by mutableStateOf(
-        when (host?.route) {
-            null, is HostRoute.Direct -> RouteKind.DIRECT
-            is HostRoute.Jump -> RouteKind.JUMP
-            is HostRoute.Proxy -> RouteKind.PROXY
-            is HostRoute.ProxyCommand -> RouteKind.PROXY_COMMAND
-        },
-    )
-
-    /** Whether the host had a proxy command when the form opened: only then is it offered. */
-    val hadProxyCommand = host?.route is HostRoute.ProxyCommand
-    var proxyCommand by mutableStateOf((host?.route as? HostRoute.ProxyCommand)?.command ?: "")
-    val jumps = mutableStateListOf<ULong?>().apply { (host?.route as? HostRoute.Jump)?.let { addAll(it.hosts) } }
-    private val proxy = (host?.route as? HostRoute.Proxy)?.proxy
-    var proxyKind by mutableStateOf(proxy?.kind ?: ProxyKind.SOCKS5)
-    var proxyAddress by mutableStateOf(proxy?.host ?: "")
-    var proxyPort by mutableStateOf(proxy?.port?.toString() ?: "")
-    var proxyUser by mutableStateOf(proxy?.user ?: "")
-    var proxyPassword by mutableStateOf("")
-    var savedProxyPassword by mutableStateOf<String?>(null)
-    var group by mutableStateOf(host?.group ?: group)
-    var notes by mutableStateOf(host?.notes ?: "")
-
-    val hostAuth: HostAuth
-        get() = when (auth) {
-            Auth.PASSWORD -> HostAuth.Password
-            Auth.NO_PASSWORD -> HostAuth.NoPassword
-            Auth.CREDENTIAL -> credential?.let { HostAuth.Credential(it) } ?: HostAuth.Password
-        }
-
-    val hostRoute: HostRoute
-        get() = when (routeKind) {
-            RouteKind.DIRECT -> HostRoute.Direct
-            RouteKind.JUMP -> HostRoute.Jump(jumps.toList())
-            RouteKind.PROXY_COMMAND -> HostRoute.ProxyCommand(proxyCommand.trim())
-            RouteKind.PROXY -> HostRoute.Proxy(
-                HostProxy(
-                    kind = proxyKind,
-                    host = proxyAddress.trim(),
-                    port = proxyPort.trim().toUShortOrNull() ?: 0u,
-                    user = proxyUser.trim().ifEmpty { null },
-                ),
-            )
-        }
-
-    fun draft() = HostDraft(
-        name = name.trim(),
-        protocol = when (kind) {
-            Kind.SSH -> HostProtocol.Ssh
-            Kind.TELNET -> HostProtocol.Telnet(userPrompt.trim(), passwordPrompt.trim())
-        },
-        address = address.trim(),
-        port = port.trim().toUShortOrNull() ?: 0u,
-        user = user.trim(),
-        auth = hostAuth,
-        route = hostRoute,
-        group = group,
-        notes = notes.trim(),
-    )
-
-    /** What the form logs in with: a change to any of it makes the last test's outcome stale. */
-    fun loginFields(): List<Any?> = listOf(
-        kind, address, port, user, auth, credential, password, routeKind, jumps.toList(),
-        proxyKind, proxyAddress, proxyPort, proxyUser, proxyPassword,
-    )
-
-    /** The other protocol's usual port follows the switch. */
-    fun switch(to: Kind) {
-        if (port == defaultPort(kind).toString()) {
-            port = defaultPort(to).toString()
-        }
-        kind = to
-    }
-
-    companion object {
-        fun defaultPort(kind: Kind): Int = if (kind == Kind.SSH) 22 else 23
-
-        /** What saving does to a password the form showed as [saved]: an empty one is asked for at each connection. */
-        fun change(typed: String, saved: String?, applies: Boolean): SecretChange = when {
-            !applies || typed == (saved ?: "") -> SecretChange.Keep
-            typed.isEmpty() -> SecretChange.Clear
-            else -> SecretChange.Set(typed)
-        }
-    }
-}
-
-/** The host form: a new host, or a saved one's changes. */
+/** The host form's page: a new host, or a saved one's changes; [saved] hears which it is. */
 @Composable
-fun HostEditor(model: AppModel, subject: HostSubject, onDone: () -> Unit) {
-    val host = (subject as? HostSubject.Edit)?.host
-    val form = remember { HostForm(host, (subject as? HostSubject.New)?.group) }
-    var saving by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val chooseCredential = stringResource(R.string.host_choose_credential)
-    val proxyUserNeeded = stringResource(R.string.host_proxy_user_needed)
-    val test = remember { ConnectionTest(model.scope) }
-
-    /** Whether 状态 shows the host, once switched here; it says so as it did until then. */
-    var showsStatus by remember { mutableStateOf<Boolean?>(null) }
-
+fun HostEditor(model: AppModel, slot: FormSlot, form: HostForm, place: FormPlace, saved: (ULong) -> Unit) {
     // What was tried is not what the form holds any more.
     LaunchedEffect(form) {
-        snapshotFlow { form.loginFields() }.drop(1).collect { test.reset() }
+        snapshotFlow { form.loginFields() }.drop(1).collect { form.test.reset() }
     }
-    DisposableEffect(test) {
-        onDispose { test.stop() }
-    }
-
-    fun runTest() {
-        if (form.auth == Auth.CREDENTIAL && form.credential == null) {
-            test.fail(chooseCredential)
-            return
-        }
-        test.run(
-            model.core,
-            host?.id,
-            form.draft(),
-            password = form.password.takeIf { form.auth == Auth.PASSWORD && it.isNotEmpty() },
-        )
-    }
-
-    LaunchedEffect(host) {
-        host ?: return@LaunchedEffect
-        if (host.auth is HostAuth.Password) {
-            form.savedPassword = model.hosts.savedSecret(SavedSecret.HostPassword(host.id))
-            form.password = form.savedPassword ?: ""
-        }
-        if (host.route is HostRoute.Proxy) {
-            form.savedProxyPassword = model.hosts.savedSecret(SavedSecret.ProxyPassword(host.id))
-            form.proxyPassword = form.savedProxyPassword ?: ""
-        }
-    }
-
-    fun save() {
-        if (form.auth == Auth.CREDENTIAL && form.credential == null) {
-            problem = chooseCredential
-            return
-        }
-        if (form.routeKind == RouteKind.PROXY && form.proxyUser.isBlank() && form.proxyPassword.isNotEmpty()) {
-            problem = proxyUserNeeded
-            return
-        }
-        saving = true
-        scope.launch {
-            try {
-                val id = model.hosts.save(
-                    host?.id,
-                    form.draft(),
-                    password = HostForm.change(form.password, form.savedPassword, form.auth == Auth.PASSWORD),
-                    proxyPassword = HostForm.change(
-                        form.proxyPassword,
-                        form.savedProxyPassword,
-                        form.routeKind == RouteKind.PROXY && form.proxyUser.isNotBlank(),
-                    ),
-                )
-                // This device's own, taken once the host is saved: cancelling the form changes nothing.
-                showsStatus?.let { shows ->
-                    model.hosts.host(id)?.let { model.status.setShown(shows && it.isSsh, it) }
-                }
-                onDone()
-            } catch (e: Exception) {
-                problem = Describe.store(e)
-            } finally {
-                saving = false
+    FormPage(
+        slot,
+        form,
+        place,
+        stringResource(if (form.host == null) R.string.host_new else R.string.host_edit),
+        save = {
+            form.save { id ->
+                slot.close(form)
+                saved(id)
             }
-        }
-    }
-
-    FormDialog(
-        title = stringResource(if (host == null) R.string.host_new else R.string.host_edit),
-        confirm = stringResource(if (host == null) R.string.create else R.string.save),
-        onCancel = onDone,
-        onConfirm = ::save,
-        confirmEnabled = !saving,
+        },
     ) {
-        LabeledField(
-            stringResource(R.string.field_name),
-            form.name,
-            { form.name = it },
-            placeholder = stringResource(R.string.host_name_placeholder),
-        )
-        SegmentedChoice(listOf(Kind.SSH to "SSH", Kind.TELNET to "Telnet"), form.kind) { kind ->
-            form.switch(kind)
-            val chosen = form.credential?.let(model.hosts::credential)
-            if (kind == Kind.TELNET && chosen != null && chosen.kind != CredentialKind.PASSWORD) {
-                form.credential = null
-            }
-        }
-        LabeledField(
-            stringResource(R.string.host_address),
-            form.address,
-            { form.address = it },
-            placeholder = stringResource(R.string.host_address_placeholder),
-            kind = FieldKind.ADDRESS,
-        )
-        LabeledField(stringResource(R.string.host_port), form.port, { form.port = it }, kind = FieldKind.NUMBER)
-        if (form.kind == Kind.TELNET) {
-            FormNote(stringResource(R.string.host_telnet_desktop_only))
-        }
-        when (form.kind) {
-            Kind.SSH -> SshLogin(model, form)
-            Kind.TELNET -> TelnetLogin(model, form)
-        }
-        Route(model, form, host)
+        Basics(model, form)
         if (form.kind == Kind.SSH) {
-            TestSection(test, ::runTest)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.host_show_on_status), modifier = Modifier.weight(1f))
-                Switch(
-                    checked = showsStatus ?: host?.let(model.status::isShown) ?: false,
-                    onCheckedChange = { showsStatus = it },
-                )
+            FormSection(note = stringResource(R.string.host_show_on_status_note)) {
+                CardColumn { SwitchRow(stringResource(R.string.host_show_on_status), form.onStatus) { form.onStatus = it } }
             }
-            FormNote(stringResource(R.string.host_show_on_status_note))
         }
-        val groups = listOf<Pair<ULong?, String>>(null to stringResource(R.string.host_no_group)) +
-            HostTree.groupOptions(model.hosts.groups).map { it.id to it.path }
-        ChoiceField(stringResource(R.string.host_group), groups, form.group, { form.group = it })
-        LabeledField(
-            stringResource(R.string.host_notes),
-            form.notes,
-            { form.notes = it },
-            placeholder = stringResource(R.string.optional),
-            singleLine = false,
-            minLines = 2,
-        )
-        if (host != null) {
-            FormNote(stringResource(R.string.host_open_unaffected))
+        FormSection(stringResource(R.string.host_login), named = form.kind == Kind.SSH && form.auth != Auth.CREDENTIAL) {
+            when (form.kind) {
+                Kind.SSH -> SshLogin(model, form)
+                Kind.TELNET -> TelnetLogin(model, form)
+            }
+        }
+        Route(model, form)
+        FormSection(note = if (form.host != null) stringResource(R.string.host_open_unaffected) else null) {
+            if (form.kind == Kind.SSH) {
+                Test(form)
+            }
         }
     }
-    ProblemDialog(problem, title = stringResource(R.string.cannot_save)) { problem = null }
-    test.prompt?.let { prompt ->
+    form.test.prompt?.let { prompt ->
         // Put away, the login is cancelled: the test with it.
         val login = listOf(form.user.trim(), form.address.trim()).filter { it.isNotEmpty() }.joinToString("@")
-        key(prompt.id) { PromptDialog(login, prompt, test::answer) }
+        key(prompt.id) { PromptDialog(login, prompt, form.test::answer) }
     }
 }
 
-/** 测试连接, as the desktop's host form has it: log in with what the form holds, saving nothing. */
 @Composable
-private fun TestSection(test: ConnectionTest, onRun: () -> Unit) {
-    if (test.running) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            Text(stringResource(R.string.sessions_connecting), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            TextButton(onClick = test::stop) { Text(stringResource(R.string.host_test_stop)) }
+private fun Basics(model: AppModel, form: HostForm) {
+    FormSection(stringResource(R.string.host_basics), named = true) {
+        FormField(stringResource(R.string.field_name), form.name, { form.name = it }, placeholder = stringResource(R.string.host_name_placeholder))
+        Segments(Kind.entries, form.kind, form::switch) { if (it == Kind.SSH) "SSH" else "Telnet" }
+        AddressFields(
+            form,
+            stringResource(R.string.host_address),
+            stringResource(R.string.host_address_placeholder),
+            Field.ADDRESS,
+            form.address,
+            { form.address = it },
+            Field.PORT,
+            form.port,
+        ) { form.port = it }
+        if (form.kind == Kind.TELNET) {
+            Notice(stringResource(R.string.host_telnet_desktop_only), NoticeKind.WARN)
         }
-    } else {
-        OutlinedButton(onClick = onRun) {
-            Icon(Icons.Outlined.NetworkCheck, contentDescription = null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.host_test))
+        val groups = HostTree.groupOptions(model.hosts.groups)
+        SelectField(stringResource(R.string.host_group), listOf(null) + groups.map { it.id }, form.group, { form.group = it }) { id ->
+            groups.firstOrNull { it.id == id }?.path ?: stringResource(R.string.host_no_group)
         }
+        FormField(stringResource(R.string.host_notes), form.notes, { form.notes = it }, placeholder = stringResource(R.string.optional), lines = 2)
     }
-    when (val outcome = test.outcome) {
-        is ConnectionTest.Outcome.Connected -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = goodColor())
-            Text(
-                outcome.latency?.let { stringResource(R.string.host_test_connected_latency, it.toString()) }
-                    ?: stringResource(R.string.host_test_connected),
-                style = MaterialTheme.typography.bodyMedium,
+}
+
+/** An address and its port beside it, what is wrong with either under both: beside it a port's has no room. */
+@Composable
+private fun AddressFields(
+    form: HostForm,
+    label: String,
+    placeholder: String,
+    addressField: Field,
+    address: String,
+    onAddress: (String) -> Unit,
+    portField: Field,
+    port: String,
+    onPort: (String) -> Unit,
+) {
+    val wrong = form.checks.of(addressField)
+    val wrongPort = form.checks.of(portField)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.x6)) {
+        FieldPair(first = {
+            FormField(
+                label, address, onAddress, Modifier.checked(form.checks, addressField),
+                placeholder = placeholder, kind = FieldKind.ADDRESS, error = wrong, saysError = false,
+            )
+        }) {
+            FormField(
+                stringResource(R.string.host_port), port, onPort, Modifier.checked(form.checks, portField),
+                kind = FieldKind.NUMBER, error = wrongPort, saysError = false,
             )
         }
-        is ConnectionTest.Outcome.Failed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-            // A long press selects it, to copy.
-            SelectionContainer {
-                Text(outcome.reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            }
-        }
-        null -> Unit
+        listOfNotNull(wrong, wrongPort).forEach { Notice(it, NoticeKind.BAD) }
     }
-    FormNote(stringResource(R.string.host_test_note))
 }
 
 @Composable
 private fun SshLogin(model: AppModel, form: HostForm) {
-    FormSection(stringResource(R.string.host_login))
     if (form.auth != Auth.CREDENTIAL) {
-        LabeledField(
-            stringResource(R.string.host_user),
-            form.user,
-            { form.user = it },
-            placeholder = "root",
-            kind = FieldKind.PLAIN,
+        FormField(stringResource(R.string.host_user), form.user, { form.user = it }, placeholder = "root", kind = FieldKind.PLAIN)
+    }
+    Segments(listOf(Auth.PASSWORD, Auth.CREDENTIAL, Auth.NO_PASSWORD), form.auth, { form.auth = it }) {
+        stringResource(
+            when (it) {
+                Auth.PASSWORD -> R.string.host_auth_password
+                Auth.CREDENTIAL -> R.string.host_auth_credential
+                Auth.NO_PASSWORD -> R.string.host_auth_no_password
+            },
         )
     }
-    ChoiceField(
-        stringResource(R.string.host_auth),
-        listOf(
-            Auth.PASSWORD to stringResource(R.string.host_auth_password),
-            Auth.CREDENTIAL to stringResource(R.string.host_auth_credential),
-            Auth.NO_PASSWORD to stringResource(R.string.host_auth_no_password),
-        ),
-        form.auth,
-        { form.auth = it },
-    )
     when (form.auth) {
-        Auth.PASSWORD -> {
-            LabeledField(
-                stringResource(R.string.host_password),
-                form.password,
-                { form.password = it },
-                placeholder = stringResource(R.string.host_password_ask),
-                kind = FieldKind.SECRET,
-            )
-            FormNote(stringResource(R.string.host_password_note))
-        }
-        Auth.CREDENTIAL -> {
-            CredentialPicker(model, form)
-            CredentialNote(model, form)
-        }
-        Auth.NO_PASSWORD -> FormNote(stringResource(R.string.host_no_password_note))
+        Auth.PASSWORD -> FormField(
+            stringResource(R.string.host_password),
+            form.password,
+            { form.password = it },
+            placeholder = stringResource(R.string.host_password_ask),
+            kind = FieldKind.SECRET,
+            note = stringResource(R.string.host_password_note),
+        )
+        Auth.CREDENTIAL -> CredentialPicker(model, form)
+        Auth.NO_PASSWORD -> Hint(stringResource(R.string.host_no_password_note))
     }
 }
 
@@ -428,35 +196,20 @@ private fun SshLogin(model: AppModel, form: HostForm) {
  */
 @Composable
 private fun TelnetLogin(model: AppModel, form: HostForm) {
-    FormSection(stringResource(R.string.host_login))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.host_telnet_auto_login), modifier = Modifier.weight(1f))
-        Switch(
-            checked = form.auth != Auth.NO_PASSWORD,
-            onCheckedChange = { form.auth = if (it) Auth.PASSWORD else Auth.NO_PASSWORD },
-        )
+    CardColumn {
+        SwitchRow(stringResource(R.string.host_telnet_auto_login), form.auth != Auth.NO_PASSWORD) {
+            form.auth = if (it) Auth.PASSWORD else Auth.NO_PASSWORD
+        }
     }
     if (form.auth == Auth.NO_PASSWORD) {
         return
     }
-    ChoiceField(
-        stringResource(R.string.host_auth),
-        listOf(
-            Auth.PASSWORD to stringResource(R.string.host_auth_typed),
-            Auth.CREDENTIAL to stringResource(R.string.host_auth_credential),
-        ),
-        form.auth,
-        { form.auth = it },
-    )
+    Segments(listOf(Auth.PASSWORD, Auth.CREDENTIAL), form.auth, { form.auth = it }) {
+        stringResource(if (it == Auth.PASSWORD) R.string.host_auth_typed else R.string.host_auth_credential)
+    }
     if (form.auth == Auth.PASSWORD) {
-        LabeledField(
-            stringResource(R.string.host_user),
-            form.user,
-            { form.user = it },
-            placeholder = stringResource(R.string.optional),
-            kind = FieldKind.PLAIN,
-        )
-        LabeledField(
+        FormField(stringResource(R.string.host_user), form.user, { form.user = it }, placeholder = stringResource(R.string.optional), kind = FieldKind.PLAIN)
+        FormField(
             stringResource(R.string.host_password),
             form.password,
             { form.password = it },
@@ -465,175 +218,223 @@ private fun TelnetLogin(model: AppModel, form: HostForm) {
         )
     } else {
         CredentialPicker(model, form)
-        CredentialNote(model, form)
     }
-    LabeledField(
-        stringResource(R.string.host_telnet_user_prompt),
-        form.userPrompt,
-        { form.userPrompt = it },
-        placeholder = "login:",
-        kind = FieldKind.PLAIN,
-    )
-    LabeledField(
+    FormField(stringResource(R.string.host_telnet_user_prompt), form.userPrompt, { form.userPrompt = it }, placeholder = "login:", kind = FieldKind.PLAIN)
+    FormField(
         stringResource(R.string.host_telnet_password_prompt),
         form.passwordPrompt,
         { form.passwordPrompt = it },
         placeholder = "Password:",
         kind = FieldKind.PLAIN,
+        note = stringResource(R.string.host_telnet_prompts_note),
     )
-    FormNote(stringResource(R.string.host_telnet_prompts_note))
 }
 
-/** The credentials the host can log in with: a Telnet host types only a password. */
-private fun usableCredentials(model: AppModel, form: HostForm) =
-    model.hosts.credentials.filter { form.kind == Kind.SSH || it.kind == CredentialKind.PASSWORD }
-
+/** The credential the host logs in with, and what that comes to. */
 @Composable
 private fun CredentialPicker(model: AppModel, form: HostForm) {
-    val options = usableCredentials(model, form).map {
-        it.id as ULong? to stringResource(R.string.host_credential_option, it.name, it.summary)
-    }
-    ChoiceField(
+    val options = form.credentials
+    val chosen = form.credential?.let(model.hosts::credential)
+    SelectField(
         stringResource(R.string.host_credential),
-        options,
+        options.map { it.id },
         form.credential,
         { form.credential = it },
+        Modifier.wanted(form.checks, Field.CREDENTIAL),
         placeholder = stringResource(R.string.host_choose_credential),
-    )
-}
-
-@Composable
-private fun CredentialNote(model: AppModel, form: HostForm) {
-    val credential = form.credential?.let(model.hosts::credential)
-    when {
-        credential != null -> FormNote(
-            when (credential.kind) {
-                CredentialKind.PASSWORD -> stringResource(R.string.host_credential_password_note, credential.user)
-                CredentialKind.KEY -> stringResource(R.string.host_credential_key_note, credential.user)
+        enabled = options.isNotEmpty(),
+        error = form.checks.of(Field.CREDENTIAL),
+        note = when {
+            chosen != null -> when (chosen.kind) {
+                CredentialKind.PASSWORD -> stringResource(R.string.host_credential_password_note, chosen.user)
+                CredentialKind.KEY -> stringResource(R.string.host_credential_key_note, chosen.user)
                 CredentialKind.AGENT -> stringResource(R.string.agent_unreachable)
-            },
-        )
-        usableCredentials(model, form).isEmpty() -> FormNote(
-            stringResource(if (form.kind == Kind.SSH) R.string.host_no_credentials else R.string.host_no_password_credentials),
-        )
-    }
+            }
+            options.isEmpty() -> stringResource(if (form.kind == Kind.SSH) R.string.host_no_credentials else R.string.host_no_password_credentials)
+            else -> null
+        },
+    ) { id -> options.firstOrNull { it.id == id }?.let { stringResource(R.string.host_credential_option, it.name, it.summary) } ?: "" }
 }
 
 @Composable
-private fun Route(model: AppModel, form: HostForm, host: Host?) {
-    ChoiceField(
-        stringResource(R.string.host_route),
-        listOfNotNull(
-            RouteKind.DIRECT to stringResource(R.string.host_route_direct),
-            RouteKind.JUMP to stringResource(R.string.host_route_jump),
-            RouteKind.PROXY to stringResource(R.string.host_route_proxy),
-            (RouteKind.PROXY_COMMAND to stringResource(R.string.host_route_proxy_command)).takeIf { form.hadProxyCommand },
-        ),
-        form.routeKind,
-        { form.routeKind = it },
-    )
-    when (form.routeKind) {
-        RouteKind.DIRECT -> {}
-        RouteKind.JUMP -> Jumps(model, form, host)
-        RouteKind.PROXY_COMMAND -> {
-            LabeledField(
+private fun Route(model: AppModel, form: HostForm) {
+    FormSection(stringResource(R.string.host_route)) {
+        Segments(form.routes, form.routeKind, { form.routeKind = it }) {
+            stringResource(
+                when (it) {
+                    RouteKind.DIRECT -> R.string.host_route_direct
+                    RouteKind.JUMP -> R.string.host_route_jump
+                    RouteKind.PROXY -> R.string.host_route_proxy
+                    RouteKind.PROXY_COMMAND -> R.string.host_route_proxy_command
+                },
+            )
+        }
+        when (form.routeKind) {
+            RouteKind.DIRECT -> {}
+            RouteKind.JUMP -> Jumps(model, form)
+            RouteKind.PROXY_COMMAND -> FormField(
                 stringResource(R.string.host_proxy_command),
                 form.proxyCommand,
                 { form.proxyCommand = it },
+                Modifier.checked(form.checks, Field.PROXY_COMMAND),
                 kind = FieldKind.PLAIN,
-                singleLine = false,
+                mono = true,
+                lines = 2,
+                error = form.checks.of(Field.PROXY_COMMAND),
+                note = stringResource(R.string.host_proxy_command_note),
             )
-            FormNote(stringResource(R.string.host_proxy_command_note))
-        }
-        RouteKind.PROXY -> {
-            SegmentedChoice(
-                listOf(
-                    ProxyKind.HTTP to stringResource(R.string.host_proxy_http),
-                    ProxyKind.SOCKS5 to stringResource(R.string.host_proxy_socks5),
-                ),
-                form.proxyKind,
-            ) { form.proxyKind = it }
-            LabeledField(
-                stringResource(R.string.host_proxy_address),
-                form.proxyAddress,
-                { form.proxyAddress = it },
-                placeholder = stringResource(R.string.host_proxy_address_placeholder),
-                kind = FieldKind.ADDRESS,
-            )
-            LabeledField(stringResource(R.string.host_port), form.proxyPort, { form.proxyPort = it }, kind = FieldKind.NUMBER)
-            LabeledField(
-                stringResource(R.string.host_user),
-                form.proxyUser,
-                { form.proxyUser = it },
-                placeholder = stringResource(R.string.optional),
-                kind = FieldKind.PLAIN,
-            )
-            LabeledField(
-                stringResource(R.string.host_password),
-                form.proxyPassword,
-                { form.proxyPassword = it },
-                placeholder = stringResource(R.string.optional),
-                kind = FieldKind.SECRET,
-            )
-            FormNote(stringResource(R.string.host_proxy_note))
+            RouteKind.PROXY -> Proxy(form)
         }
     }
 }
 
-/** The jump hosts in order, each movable and removable, and those that can be added. */
 @Composable
-private fun Jumps(model: AppModel, form: HostForm, host: Host?) {
-    // The SSH hosts the route can go through next: not this one, nor one it already goes through.
-    val candidates = model.hosts.hosts.filter { it.isSsh && it.id != host?.id && it.id !in form.jumps }
-    form.jumps.forEachIndexed { index, id ->
-        val jump = id?.let(model.hosts::host)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("${index + 1}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
-            Text(
-                jump?.let { stringResource(R.string.host_jump_title, it.title, it.address) }
-                    ?: stringResource(R.string.host_jump_deleted),
-                color = if (jump == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = { form.jumps.add(index - 1, form.jumps.removeAt(index)) }, enabled = index > 0) {
-                Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.move_up))
-            }
-            IconButton(
-                onClick = { form.jumps.add(index + 1, form.jumps.removeAt(index)) },
-                enabled = index < form.jumps.lastIndex,
-            ) {
-                Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.move_down))
-            }
-            IconButton(onClick = { form.jumps.removeAt(index) }) {
-                Icon(Icons.Default.RemoveCircleOutline, contentDescription = stringResource(R.string.remove))
-            }
-        }
+private fun Proxy(form: HostForm) {
+    Segments(ProxyKind.entries, form.proxyKind, { form.proxyKind = it }) {
+        stringResource(if (it == ProxyKind.HTTP) R.string.host_proxy_http else R.string.host_proxy_socks5)
     }
-    var adding by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { adding = true }, enabled = candidates.isNotEmpty()) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Text(stringResource(R.string.host_add_jump))
-        }
-        DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-            for (candidate in candidates) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.host_jump_title, candidate.title, candidate.address)) },
-                    onClick = {
-                        form.jumps.add(candidate.id)
-                        adding = false
-                    },
-                )
-            }
-        }
-    }
-    FormNote(
-        when {
-            candidates.isNotEmpty() -> stringResource(R.string.host_jump_note)
-            form.jumps.isEmpty() -> stringResource(R.string.host_no_jump_candidates)
-            else -> stringResource(R.string.host_all_jumps_added)
-        },
+    AddressFields(
+        form,
+        stringResource(R.string.host_proxy_address),
+        stringResource(R.string.host_proxy_address_placeholder),
+        Field.PROXY_ADDRESS,
+        form.proxyAddress,
+        { form.proxyAddress = it },
+        Field.PROXY_PORT,
+        form.proxyPort,
+    ) { form.proxyPort = it }
+    FormField(
+        stringResource(R.string.host_user),
+        form.proxyUser,
+        { form.proxyUser = it },
+        Modifier.checked(form.checks, Field.PROXY_USER),
+        placeholder = stringResource(R.string.optional),
+        kind = FieldKind.PLAIN,
+        error = form.checks.of(Field.PROXY_USER),
     )
+    FormField(
+        stringResource(R.string.host_password),
+        form.proxyPassword,
+        { form.proxyPassword = it },
+        placeholder = stringResource(R.string.optional),
+        kind = FieldKind.SECRET,
+        note = stringResource(R.string.host_proxy_note),
+    )
+}
+
+/** The jump hosts in order, each dragged to its place and removed, and those that can be added. */
+@Composable
+private fun Jumps(model: AppModel, form: HostForm) {
+    val candidates = form.jumpsToAdd
+    val wrong = form.checks.of(Field.JUMPS)
+    Column(Modifier.wanted(form.checks, Field.JUMPS), verticalArrangement = Arrangement.spacedBy(Space.x6)) {
+        CardColumn {
+            ReorderRows(form.jumps.toList(), onMove = { from, to -> form.jumps.add(to, form.jumps.removeAt(from)) }) { index, id, handle ->
+                JumpRow(id?.let(model.hosts::host), handle) { form.jumps.removeAt(index) }
+            }
+            var adding by remember { mutableStateOf(false) }
+            Box {
+                ActionRow(stringResource(R.string.host_add_jump), icon = Lucide.PLUS, enabled = candidates.isNotEmpty()) { adding = true }
+                FloatingMenu(adding, { adding = false }) {
+                    for (candidate in candidates) {
+                        MenuRow(height = Dimens.row, onClick = {
+                            adding = false
+                            form.jumps.add(candidate.id)
+                        }) {
+                            HostMark(candidate, size = 28.dp)
+                            HostWords(candidate.title, candidate.login, Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+        if (wrong != null) {
+            Notice(wrong, NoticeKind.BAD)
+        } else {
+            Hint(
+                stringResource(
+                    when {
+                        candidates.isNotEmpty() -> R.string.host_jump_note
+                        form.jumps.isEmpty() -> R.string.host_no_jump_candidates
+                        else -> R.string.host_all_jumps_added
+                    },
+                ),
+            )
+        }
+    }
+}
+
+/** One of the jump hosts; one no longer there says so. */
+@Composable
+private fun JumpRow(host: Host?, handle: @Composable () -> Unit, onRemove: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.row).padding(start = Space.x12, end = Space.x4, top = Space.x6, bottom = Space.x6),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x12),
+    ) {
+        handle()
+        if (host != null) {
+            HostMark(host, size = 28.dp)
+            HostWords(host.title, host.login, Modifier.weight(1f))
+        } else {
+            Text(stringResource(R.string.host_jump_deleted), Modifier.weight(1f), style = Type.body, color = Theme.colors.danger)
+        }
+        IconAction(Lucide.X, stringResource(R.string.remove), onRemove, size = Dimens.icon)
+    }
+}
+
+@Composable
+private fun HostWords(name: String, login: String, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+        Text(name, style = Type.body, color = Theme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(login, style = Type.data, color = Theme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** 测试连接, as the desktop's host form has it: log in with what the form holds, saving nothing. */
+@Composable
+private fun Test(form: HostForm) {
+    val test = form.test
+    TryRow(
+        stringResource(R.string.host_test),
+        Lucide.SQUARE_TERMINAL,
+        doing = if (test.running) stringResource(R.string.sessions_connecting) else null,
+        stop = stringResource(R.string.host_test_stop),
+        onStop = test::stop,
+        onRun = form::runTest,
+    ) {
+        when (val outcome = test.outcome) {
+            is ConnectionTest.Outcome.Connected -> Notice(
+                outcome.latency?.let { stringResource(R.string.host_test_connected_latency, it.toString()) }
+                    ?: stringResource(R.string.host_test_connected),
+                NoticeKind.GOOD,
+            )
+            is ConnectionTest.Outcome.Failed -> Notice(outcome.reason, NoticeKind.BAD, copies = true)
+            null -> {}
+        }
+        Hint(stringResource(R.string.host_test_note))
+    }
+}
+
+/** The group form's page: a new group, or a group's name and place. */
+@Composable
+fun GroupEditor(model: AppModel, slot: FormSlot, form: GroupForm, place: FormPlace) {
+    val save = { form.save { slot.close(form) } }
+    FormPage(slot, form, place, stringResource(if (form.group == null) R.string.group_new else R.string.group_rename), save) {
+        FormSection {
+            FormField(
+                stringResource(R.string.field_name),
+                form.name,
+                { form.name = it },
+                Modifier.checked(form.checks, GroupForm.Field.NAME),
+                placeholder = stringResource(R.string.group_name_placeholder),
+                error = form.checks.of(GroupForm.Field.NAME),
+                onDone = save,
+            )
+            val groups = HostTree.groupOptions(model.hosts.groups, excluded = form.group?.id)
+            SelectField(stringResource(R.string.group_parent), listOf(null) + groups.map { it.id }, form.parent, { form.parent = it }) { id ->
+                groups.firstOrNull { it.id == id }?.path ?: stringResource(R.string.group_top)
+            }
+        }
+    }
 }

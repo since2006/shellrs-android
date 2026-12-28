@@ -14,6 +14,7 @@ import com.shellrs.core.AiProviderDraft
 import com.shellrs.core.Approval
 import com.shellrs.core.AssistantException
 import com.shellrs.core.ProviderErrorKind
+import java.util.UUID
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +22,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.util.UUID
 
 /** The model services of 设置 › AI 助手 and this device's choices, against a real core and a model service on this computer. */
 class AssistantProvidersTest {
@@ -115,7 +115,7 @@ class AssistantProvidersTest {
 
     @Test
     fun aPresetFillsInTheFormAndTheAddressFindsItsPreset() = TestMain.run {
-        val form = ProviderForm(null)
+        val form = ProviderForm(null, assistant, test.scope)
         assertEquals("OpenAI", form.name)
         assertEquals(AiPreset.OPEN_AI, form.preset)
         assertEquals(AiProtocol.OPEN_AI_RESPONSES, form.protocol)
@@ -146,7 +146,7 @@ class AssistantProvidersTest {
 
     @Test
     fun refreshingAddsTheNewestOfALongListAndAllOfAShortOne() = TestMain.run {
-        val openAi = ProviderForm(null)
+        val openAi = ProviderForm(null, assistant, test.scope)
         openAi.addModel()
         openAi.models += "gpt-6.2-sol"
         service.models("gpt-4o", "gpt-6.2-sol", "gpt-6-luna", "gpt-6-realtime", "text-embedding-3-large")
@@ -157,7 +157,7 @@ class AssistantProvidersTest {
         assertEquals("服务列出 5 个模型，只加常用系列的最新一代：2 个里新加了 1 个", openAi.addListed(listed))
         assertEquals(listOf("gpt-6.2-sol", "gpt-6-luna"), openAi.models)
 
-        val local = ProviderForm(null)
+        val local = ProviderForm(null, assistant, test.scope)
         local.choosePreset(AiPreset.OLLAMA)
         assertEquals("服务列出 2 个模型，新加了 2 个", local.addListed(listOf("qwen3:32b", "llama4:8b")))
         assertEquals("服务没有列出模型，请自己填写", local.addListed(emptyList()))

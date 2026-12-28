@@ -119,15 +119,12 @@
     <string name="sync_code_copied">已复制配置码</string>
     <string name="sync_code_share">分享</string>
     <string name="sync_code_warning">配置码里有同步位置的地址和登录密钥，已用同步密码加密。不要发到公开的地方。</string>
-    <string name="sync_code_join_title">用配置码加入同步</string>
     <string name="sync_code_scan">扫描二维码</string>
     <string name="sync_code_scan_note">在已开启同步的设备上打开「云同步」，点「显示配置码…」，把二维码放进取景框。</string>
     <string name="sync_code_no_camera">这台设备不能扫码，可以粘贴配置码。</string>
     <string name="sync_code_no_permission">ShellRS 没有相机权限。在系统设置里允许后可以扫码，也可以粘贴配置码。</string>
     <string name="sync_code_open_settings">打开设置</string>
-    <string name="sync_code_paste_title">或者粘贴配置码</string>
     <string name="sync_code_paste">粘贴配置码</string>
-    <string name="sync_code_paste_note">在已开启同步的设备上打开「云同步」，点「显示配置码…」，复制配置码后在这里粘贴。</string>
     <string name="password_about_code">输入这个同步的同步密码，这台设备上的数据会和其他设备的合并。</string>
     <string name="sync_remove_device">移除…</string>
     <string name="sync_password">同步密码</string>
@@ -173,6 +170,7 @@
     <string name="login_note_webdav">地址是服务器上放同步数据的文件夹，不存在会自动建。Nextcloud 要用「设置 › 安全」里生成的应用密码。</string>
     <string name="login_note_s3">区域留空就是 us-east-1，Cloudflare R2 填 auto。阿里云 OSS、腾讯云 COS 等填它们兼容 S3 的服务地址。</string>
     <string name="login_test">测试连接</string>
+    <string name="login_testing">正在测试…</string>
     <string name="login_connected">连接成功，可以在这里读写。</string>
     <string name="login_test_failed">连接失败：%1$s</string>
     <string name="login_next">下一步</string>

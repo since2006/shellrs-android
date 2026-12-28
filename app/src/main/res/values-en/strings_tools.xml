@@ -18,9 +18,12 @@
     <string name="tools_copied">Copied</string>
 
     <string name="side_tools_title">Sidebar tools</string>
-    <string name="side_tools_note">Show, hide and reorder the sidebar tools</string>
     <string name="side_tools_description">Show or hide the sidebar tools. Hold and drag one to reorder.</string>
     <string name="side_tools_reset">Restore defaults</string>
+    <plurals name="side_tools_count">
+        <item quantity="one">%1$d tool</item>
+        <item quantity="other">%1$d tools</item>
+    </plurals>
     <string name="side_tools_snippets">Commands you keep, typed or run with a tap.</string>
     <string name="side_tools_history">The host’s bash, zsh or fish history.</string>
     <string name="side_tools_files">The host’s files over the terminal’s connection.</string>

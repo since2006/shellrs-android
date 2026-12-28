@@ -20,8 +20,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -112,11 +119,12 @@ fun FactRow(label: String, value: String, mono: Boolean = false, copies: Boolean
 
 /** Something in a card that is on or off: a tap anywhere on the row switches it. */
 @Composable
-fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(label: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(on, role = Role.Switch, onValueChange = onChange)
+            .alpha(if (enabled) 1f else Opacity.disabled)
+            .toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = Dimens.rowSetting)
             .padding(horizontal = Space.x16, vertical = Space.x8),
         verticalAlignment = Alignment.CenterVertically,
@@ -129,19 +137,35 @@ fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
 
 /** Something a card's row does: in the accent, or [danger]'s red for what deletes. */
 @Composable
-fun ActionRow(label: String, danger: Boolean = false, onClick: () -> Unit) {
-    PressRow(onClick) {
-        Text(label, style = Type.body, color = if (danger) Theme.colors.danger else Theme.colors.accent, modifier = Modifier.weight(1f))
+fun ActionRow(
+    label: String,
+    danger: Boolean = false,
+    icon: Lucide? = null,
+    enabled: Boolean = true,
+    /** It is at it: a wheel turns at its end, and it takes no other tap. */
+    busy: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val color = if (danger) Theme.colors.danger else Theme.colors.accent
+    PressRow(onClick, enabled && !busy, dimmed = !enabled) {
+        if (icon != null) {
+            LucideIcon(icon, null, tint = color, weight = Weight.STRONG)
+        }
+        Text(label, style = Type.body, color = color, modifier = Modifier.weight(1f))
+        if (busy) {
+            Wheel()
+        }
     }
 }
 
 /** A card's row that goes somewhere or does something: what is in it is its caller's. */
 @Composable
-fun PressRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+fun PressRow(onClick: () -> Unit, enabled: Boolean = true, dimmed: Boolean = !enabled, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .pressable(radius = 0.dp, resting = Color.Unspecified, onClick = onClick)
+            .alpha(if (dimmed) Opacity.disabled else 1f)
+            .pressable(radius = 0.dp, enabled = enabled, onClick = onClick)
             .heightIn(min = Dimens.rowSetting)
             .padding(horizontal = Space.x16, vertical = Space.x8),
         verticalAlignment = Alignment.CenterVertically,
@@ -229,6 +253,28 @@ fun FigureGrid(vararg figures: Figure) {
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+/**
+ * A row of a [CardColumn] whose rows are a list's own: together they look like the one card, the
+ * [first] and [last] with its corners.
+ */
+@Composable
+fun Modifier.cardPart(first: Boolean, last: Boolean, fill: Color = Theme.colors.chrome): Modifier {
+    val line = Theme.colors.line
+    return clipToBounds().drawBehind {
+        // The card goes on past the edges where there is more of it.
+        val edge = 1.dp.toPx()
+        val radius = CornerRadius(Radius.lg.toPx())
+        val over = Radius.lg.toPx() * 2
+        val top = if (first) 0f else -over
+        val bottom = if (last) size.height else size.height + over
+        drawRoundRect(fill, Offset(0f, top), Size(size.width, bottom - top), radius)
+        drawRoundRect(line, Offset(edge / 2, top + edge / 2), Size(size.width - edge, bottom - top - edge), radius, Stroke(edge))
+        if (!last) {
+            drawRect(line, Offset(0f, size.height - edge), Size(size.width, edge))
         }
     }
 }

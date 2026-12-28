@@ -36,6 +36,7 @@
     <string name="host_port">Port</string>
     <string name="host_telnet_desktop_only">For now, Telnet hosts connect only from a computer.</string>
     <string name="host_login">Login</string>
+    <string name="host_basics">Basics</string>
     <string name="host_user">Username</string>
     <string name="host_auth">Authentication</string>
     <string name="host_auth_password">Password</string>
@@ -73,7 +74,6 @@
     <string name="host_proxy_command">Command</string>
     <string name="host_proxy_command_note">Like OpenSSH’s ProxyCommand, set up on a computer. A phone can’t run proxy commands, so this host connects from a computer only.</string>
     <string name="host_add_jump">Add jump host</string>
-    <string name="host_jump_title">%1$s (%2$s)</string>
     <string name="host_jump_deleted">Deleted host</string>
     <string name="host_jump_note">Connects to this host through each jump host in turn. You can add several.</string>
     <string name="host_no_jump_candidates">No other hosts to jump through</string>

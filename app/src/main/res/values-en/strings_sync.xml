@@ -107,15 +107,12 @@
     <string name="sync_code_copied">Setup code copied</string>
     <string name="sync_code_share">Share</string>
     <string name="sync_code_warning">The setup code holds the sync location and its login, encrypted with the sync password. Don’t post it anywhere public.</string>
-    <string name="sync_code_join_title">Join sync with a setup code</string>
     <string name="sync_code_scan">Scan the QR code</string>
     <string name="sync_code_scan_note">On a device that syncs, open “Cloud sync” and choose “Show setup code…”, then point the camera at the QR code.</string>
     <string name="sync_code_no_camera">This device can’t scan codes. Paste the setup code instead.</string>
     <string name="sync_code_no_permission">ShellRS can’t use the camera. Allow it in Settings to scan, or paste the setup code.</string>
     <string name="sync_code_open_settings">Open Settings</string>
-    <string name="sync_code_paste_title">Or paste the setup code</string>
     <string name="sync_code_paste">Paste setup code</string>
-    <string name="sync_code_paste_note">On a device that syncs, open “Cloud sync” and choose “Show setup code…”, then copy the setup code and paste it here.</string>
     <string name="password_about_code">Enter this sync’s password; what’s on this device is merged with the other devices’.</string>
     <string name="sync_remove_device">Remove…</string>
     <string name="sync_password">Sync password</string>
@@ -159,6 +156,7 @@
     <string name="login_note_webdav">The address is the server folder sync goes in; it’s made if missing. For Nextcloud, use an app password from “Settings › Security”.</string>
     <string name="login_note_s3">An empty region is us-east-1; Cloudflare R2’s is auto. For Alibaba Cloud OSS, Tencent Cloud COS and the like, enter their S3-compatible endpoint.</string>
     <string name="login_test">Test connection</string>
+    <string name="login_testing">Testing…</string>
     <string name="login_connected">Connected. Sync can read and write there.</string>
     <string name="login_test_failed">Couldn’t connect: %1$s</string>
     <string name="login_next">Next</string>

@@ -1,142 +1,144 @@
 package com.shellrs.android.sync
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.RemoveCircleOutline
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
 import com.shellrs.android.app.ConfirmDialog
-import com.shellrs.android.app.Footer
-import com.shellrs.android.app.HoldBox
-import com.shellrs.android.app.MenuItem
+import com.shellrs.android.app.DetailPage
+import com.shellrs.android.app.FormPlace
+import com.shellrs.android.app.OpenForm
 import com.shellrs.android.app.ProblemDialog
-import com.shellrs.android.app.SettingsHeader
+import com.shellrs.android.app.SettingsRoute
 import com.shellrs.android.app.SwipeRow
-import com.shellrs.android.app.warningColor
+import com.shellrs.android.app.Words
 import com.shellrs.android.describe.Describe
 import com.shellrs.android.describe.Format
 import com.shellrs.android.describe.attention
 import com.shellrs.android.describe.platform
 import com.shellrs.android.describe.sync
+import com.shellrs.android.design.ActionButton
+import com.shellrs.android.design.ActionRow
+import com.shellrs.android.design.ButtonKind
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.CardLine
+import com.shellrs.android.design.DialogAnswer
+import com.shellrs.android.design.Dimens
+import com.shellrs.android.design.FormSection
+import com.shellrs.android.design.IconMenu
+import com.shellrs.android.design.LinkRow
+import com.shellrs.android.design.Lucide
+import com.shellrs.android.design.MenuAction
+import com.shellrs.android.design.Notice
+import com.shellrs.android.design.NoticeKind
+import com.shellrs.android.design.QuestionDialog
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Type
 import com.shellrs.core.Attention
 import com.shellrs.core.SyncDevice
 import com.shellrs.core.SyncLocation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-/** What opens over the page. */
-private sealed interface SyncSheet {
-    data class SetUp(val kind: RemoteKind) : SyncSheet
-
-    data class SignIn(val location: SyncLocation) : SyncSheet
-
-    class Password(val step: PasswordStep) : SyncSheet
-
-    /** 同步配置码: this sync's, to join another device with. */
-    data object ShowCode : SyncSheet
-
-    /** 用配置码加入同步: scanned or pasted, then the sync password. */
-    data object JoinWithCode : SyncSheet
-}
-
-/** A job that failed, in words. */
-private class Trouble(val title: String, val reason: String)
 
 /**
  * 云同步: how to turn it on while it is off; this device, where sync goes, the other devices, the
- * sync password and turning it off while it is on. Errors only show here, as on the desktop.
+ * sync password and turning it off while it is on. What takes typing has a page of its own over
+ * it. Errors only show here, as on the desktop.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SyncScreen(model: AppModel, onBack: () -> Unit) {
+fun SyncScreen(model: AppModel, pages: SaveableStateHolder, onBack: (() -> Unit)?) {
     val sync = model.sync
-    var sheet by remember { mutableStateOf<SyncSheet?>(null) }
+    DisposableEffect(Unit) {
+        sync.pageShown = true
+        sync.notice = null
+        onDispose { sync.pageShown = false }
+    }
+    val form = model.settingsForms.form
+    if (form == null) {
+        // Where it was read is kept under a form.
+        pages.SaveableStateProvider(SettingsRoute.SYNC) { SyncPage(model, onBack) }
+        return
+    }
+    val place = if (model.isWide) FormPlace.PANE else FormPlace.PAGE
+    key(form) {
+        when (form) {
+            is SyncLoginForm -> SyncLoginPage(model.settingsForms, form, place)
+            is SyncPasswordForm -> SyncPasswordPage(model.settingsForms, form, place)
+            is SyncScanForm -> SyncScanPage(model.settingsForms, form, place)
+            is SyncCodeForm -> SyncCodePage(model.settingsForms, form, place)
+        }
+    }
+}
+
+@Composable
+private fun SyncPage(model: AppModel, onBack: (() -> Unit)?) {
+    val sync = model.sync
+    val slot = model.settingsForms
     var confirmingRejoin by remember { mutableStateOf(false) }
     var massDelete by remember { mutableStateOf<Attention.MassDelete?>(null) }
     var removing by remember { mutableStateOf<SyncDevice?>(null) }
     var turningOff by remember { mutableStateOf(false) }
-    var trouble by remember { mutableStateOf<Trouble?>(null) }
-    val removeFailed = stringResource(R.string.sync_remove_failed)
-    val turnOffFailed = stringResource(R.string.sync_turn_off_failed)
+    var trouble by remember { mutableStateOf<OpenForm.Trouble?>(null) }
+
+    fun ask(purpose: PasswordStep.Purpose, location: SyncLocation?) =
+        slot.open(SyncPasswordForm(sync, model.scope, PasswordStep(purpose, location, null)))
+
+    fun signIn(location: SyncLocation) = slot.open(SyncLoginForm(sync, model.scope, RemoteKind.of(location), location))
 
     /** Settle what sync waits for. */
     fun review() {
         val attention = sync.attention ?: return
         val location = sync.location ?: return
         when (attention) {
-            is Attention.NeedsPassword ->
-                sheet = SyncSheet.Password(PasswordStep(PasswordStep.Purpose.Join(JoinReason.NEW_PASSWORD), location, null))
-            is Attention.VaultReplaced ->
-                sheet = SyncSheet.Password(PasswordStep(PasswordStep.Purpose.Join(JoinReason.RESET), location, null))
+            is Attention.NeedsPassword -> ask(PasswordStep.Purpose.Join(JoinReason.NEW_PASSWORD), location)
+            is Attention.VaultReplaced -> ask(PasswordStep.Purpose.Join(JoinReason.RESET), location)
             is Attention.Removed -> confirmingRejoin = true
             is Attention.MassDelete -> massDelete = attention
-            is Attention.LoginRefused -> sheet = SyncSheet.SignIn(location)
+            is Attention.LoginRefused -> signIn(location)
         }
     }
 
-    fun remove(device: SyncDevice) {
+    fun attempt(@StringRes failed: Int, work: suspend () -> Unit) {
         model.scope.launch {
             try {
-                sync.removeDevice(device)
+                work()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                trouble = Trouble(removeFailed, Describe.sync(e))
+                trouble = OpenForm.Trouble(Words.get(failed), Describe.sync(e))
             }
         }
     }
 
-    fun turnOff(deleteFile: Boolean) {
-        model.scope.launch {
-            try {
-                sync.turnOff(deleteFile)
-            } catch (e: Exception) {
-                trouble = Trouble(turnOffFailed, Describe.sync(e))
-            }
-        }
-    }
-
-    DisposableEffect(Unit) {
-        sync.pageShown = true
-        sync.notice = null
-        onDispose { sync.pageShown = false }
-    }
     LaunchedEffect(sync.reviewRequested) {
         if (sync.reviewRequested) {
             sync.reviewRequested = false
@@ -144,71 +146,33 @@ fun SyncScreen(model: AppModel, onBack: () -> Unit) {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                title = { Text(stringResource(R.string.sync_title)) },
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
-        ) {
-            val location = sync.location
-            if (location == null) {
-                SetUp { sheet = SyncSheet.SetUp(it) }
-                // A group of its own, not among the ways to set sync up (as the desktop has it).
-                HorizontalDivider(Modifier.padding(top = 8.dp))
-                SettingsHeader(stringResource(R.string.sync_setup_code))
-                OptionRow(
-                    stringResource(R.string.sync_code_join),
-                    stringResource(R.string.sync_code_join_detail),
-                    Icons.Outlined.QrCodeScanner,
-                ) { sheet = SyncSheet.JoinWithCode }
-            } else {
-                ThisDevice(sync, ::review)
-                HorizontalDivider()
-                Place(sync, location) { sheet = SyncSheet.SignIn(location) }
-                HorizontalDivider()
-                // Its own group, not with where sync goes (as the desktop has it).
-                SettingsHeader(stringResource(R.string.sync_setup_code))
-                ActionRow(stringResource(R.string.sync_code_show), enabled = true) { sheet = SyncSheet.ShowCode }
-                Footer(stringResource(R.string.sync_code_show_note))
-                HorizontalDivider(Modifier.padding(top = 8.dp))
-                Others(sync) { removing = it }
-                HorizontalDivider()
-                SettingsHeader(stringResource(R.string.sync_password))
-                ActionRow(stringResource(R.string.sync_change_password), enabled = !sync.jobRunning) {
-                    sheet = SyncSheet.Password(PasswordStep(PasswordStep.Purpose.Change, null, null))
+    DetailPage(stringResource(R.string.sync_title), wide = model.isWide, onBack = onBack) {
+        val location = sync.location
+        if (location == null) {
+            Join(model)
+            SetUp { slot.open(SyncLoginForm(sync, model.scope, it, null)) }
+        } else {
+            ThisDevice(sync, ::review)
+            Place(sync, location) { signIn(location) }
+            FormSection(stringResource(R.string.sync_setup_code), stringResource(R.string.sync_code_show_note)) {
+                CardColumn {
+                    LinkRow(stringResource(R.string.sync_code_show), { slot.open(SyncCodeForm(sync, model.scope)) }, icon = Lucide.QR_CODE)
                 }
-                Footer(stringResource(R.string.sync_change_password_note))
-                HorizontalDivider(Modifier.padding(top = 8.dp))
-                ActionRow(stringResource(R.string.sync_turn_off), enabled = !sync.jobRunning, destructive = true) {
-                    turningOff = true
+            }
+            Others(sync) { removing = it }
+            FormSection(stringResource(R.string.sync_password), stringResource(R.string.sync_change_password_note)) {
+                CardColumn {
+                    LinkRow(stringResource(R.string.sync_change_password), { ask(PasswordStep.Purpose.Change, null) }, enabled = !sync.jobRunning)
                 }
-                Footer(stringResource(R.string.sync_turn_off_note))
+            }
+            FormSection(note = stringResource(R.string.sync_turn_off_note)) {
+                CardColumn {
+                    ActionRow(stringResource(R.string.sync_turn_off), danger = true, enabled = !sync.jobRunning) { turningOff = true }
+                }
             }
         }
     }
 
-    val close = { sheet = null }
-    when (val shown = sheet) {
-        is SyncSheet.SetUp -> SyncLoginDialog(sync, model.scope, shown.kind, null, close)
-        is SyncSheet.SignIn -> SyncLoginDialog(sync, model.scope, RemoteKind.of(shown.location), shown.location, close)
-        is SyncSheet.Password -> SyncPasswordForm(sync, model.scope, shown.step, back = null, close = close)
-        SyncSheet.ShowCode -> SyncCodeShow(sync, close)
-        SyncSheet.JoinWithCode -> SyncCodeScan(sync, model.scope, close)
-        null -> {}
-    }
     if (confirmingRejoin) {
         ConfirmDialog(
             title = stringResource(R.string.sync_rejoin_title),
@@ -233,7 +197,7 @@ fun SyncScreen(model: AppModel, onBack: () -> Unit) {
             title = stringResource(R.string.sync_remove_title, device.name),
             message = stringResource(R.string.sync_remove_message),
             confirm = stringResource(R.string.remove),
-            onConfirm = { remove(device) },
+            onConfirm = { attempt(R.string.sync_remove_failed) { sync.removeDevice(device) } },
             onDismiss = { removing = null },
         )
     }
@@ -241,7 +205,7 @@ fun SyncScreen(model: AppModel, onBack: () -> Unit) {
         TurnOffDialog(
             onTurnOff = {
                 turningOff = false
-                turnOff(it)
+                attempt(R.string.sync_turn_off_failed) { sync.turnOff(it) }
             },
             onDismiss = { turningOff = false },
         )
@@ -251,76 +215,97 @@ fun SyncScreen(model: AppModel, onBack: () -> Unit) {
 
 // Off
 
+/** With another device's setup code, scanned or pasted, only the sync password is left to type. */
 @Composable
-private fun SetUp(choose: (RemoteKind) -> Unit) {
-    SettingsHeader(stringResource(R.string.sync_set_up))
-    OptionRow(stringResource(R.string.sync_webdav), stringResource(R.string.sync_webdav_detail), Icons.Outlined.Dns) {
-        choose(RemoteKind.WEBDAV)
+private fun Join(model: AppModel) {
+    val context = LocalContext.current
+    val slot = model.settingsForms
+    var problem by remember { mutableStateOf<String?>(null) }
+    FormSection(stringResource(R.string.sync_code_join), stringResource(R.string.sync_code_join_detail)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.x8)) {
+            CardColumn {
+                LinkRow(
+                    stringResource(R.string.sync_code_scan),
+                    {
+                        problem = null
+                        slot.open(SyncScanForm(model.sync, model.scope))
+                    },
+                    icon = Lucide.SCAN_QR_CODE,
+                )
+                CardLine()
+                LinkRow(
+                    stringResource(R.string.sync_code_paste),
+                    {
+                        val code = clipboardText(context).orEmpty()
+                        problem = codeProblem(code)
+                        if (problem == null) {
+                            slot.open(SyncPasswordForm(model.sync, model.scope, PasswordStep(PasswordStep.Purpose.Code(code), null, null)))
+                        }
+                    },
+                    icon = Lucide.CLIPBOARD_PASTE,
+                )
+            }
+            problem?.let { Notice(it, NoticeKind.BAD) }
+        }
     }
-    OptionRow(stringResource(R.string.sync_s3), stringResource(R.string.sync_s3_detail), Icons.Outlined.Inventory2) {
-        choose(RemoteKind.S3)
-    }
-    Footer(stringResource(R.string.sync_set_up_note))
 }
 
-/** A way to sync, with what it is. */
 @Composable
-private fun OptionRow(title: String, detail: String, icon: ImageVector, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(detail) },
-        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+private fun SetUp(choose: (RemoteKind) -> Unit) {
+    FormSection(stringResource(R.string.sync_set_up), stringResource(R.string.sync_set_up_note)) {
+        CardColumn {
+            LinkRow(stringResource(R.string.sync_webdav), { choose(RemoteKind.WEBDAV) }, note = stringResource(R.string.sync_webdav_detail))
+            CardLine()
+            LinkRow(stringResource(R.string.sync_s3), { choose(RemoteKind.S3) }, note = stringResource(R.string.sync_s3_detail))
+        }
+    }
 }
 
 // On
 
 @Composable
 private fun ThisDevice(sync: SyncModel, review: () -> Unit) {
-    SettingsHeader(stringResource(R.string.sync_this_device))
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.sync_status)) },
-        trailingContent = { Status(sync) },
-    )
-    val phase = sync.phase
-    if (!sync.syncing && phase is SyncModel.Phase.Failed) {
-        Footer(phase.reason)
+    FormSection(stringResource(R.string.sync_this_device), stringResource(R.string.sync_shown_as, sync.deviceName)) {
+        CardColumn {
+            Status(sync)
+            sync.attention?.let { attention ->
+                CardLine()
+                Notice(Describe.attention(attention), NoticeKind.WARN, Modifier.padding(horizontal = Space.x16, vertical = Space.x12))
+                CardLine()
+                ActionRow(stringResource(reviewLabel(attention)), enabled = !sync.busy, onClick = review)
+            }
+            CardLine()
+            ActionRow(stringResource(R.string.sync_now), enabled = !sync.busy, busy = sync.syncing, onClick = sync::syncNow)
+        }
     }
-    sync.attention?.let { attention ->
-        ListItem(
-            headlineContent = { Text(Describe.attention(attention)) },
-            leadingContent = { Icon(Icons.Outlined.Warning, contentDescription = null, tint = warningColor()) },
-        )
-        ActionRow(stringResource(reviewLabel(attention)), enabled = !sync.busy, onClick = review)
-    }
-    ListItem(
-        headlineContent = {
-            Text(
-                stringResource(R.string.sync_now),
-                color = if (sync.busy) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-            )
-        },
-        trailingContent = if (sync.syncing) {
-            { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
-        } else {
-            null
-        },
-        modifier = Modifier.clickable(enabled = !sync.busy, onClick = sync::syncNow),
-    )
-    Footer(stringResource(R.string.sync_shown_as, sync.deviceName))
 }
 
+/** How the last round went, and why it did not. */
 @Composable
 private fun Status(sync: SyncModel) {
-    if (sync.syncing) {
-        Text(stringResource(R.string.sync_syncing))
-        return
+    val colors = Theme.colors
+    val phase = sync.phase
+    val (said, dot) = when {
+        sync.syncing -> stringResource(R.string.sync_syncing) to null
+        phase is SyncModel.Phase.Synced -> stringResource(R.string.sync_last, Format.date(phase.at / 1000)) to colors.ok
+        phase is SyncModel.Phase.Failed -> stringResource(R.string.sync_failed) to colors.danger
+        else -> stringResource(R.string.sync_not_yet) to null
     }
-    when (val phase = sync.phase) {
-        SyncModel.Phase.Off, SyncModel.Phase.Waiting -> Text(stringResource(R.string.sync_not_yet))
-        is SyncModel.Phase.Synced -> Text(stringResource(R.string.sync_last, Format.date(phase.at / 1000)))
-        is SyncModel.Phase.Failed -> Text(stringResource(R.string.sync_failed), color = MaterialTheme.colorScheme.error)
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = Dimens.rowSetting).padding(horizontal = Space.x16, vertical = Space.x8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x12),
+    ) {
+        Text(stringResource(R.string.sync_status), style = Type.body, color = colors.text)
+        Row(Modifier.weight(1f), Arrangement.spacedBy(Space.x8, Alignment.End), Alignment.CenterVertically) {
+            if (dot != null) {
+                Box(Modifier.size(8.dp).background(dot, CircleShape))
+            }
+            Text(said, Modifier.weight(1f, fill = false), style = Type.body, color = colors.textMuted, textAlign = TextAlign.End)
+        }
+    }
+    if (!sync.syncing && phase is SyncModel.Phase.Failed) {
+        Notice(phase.reason, NoticeKind.BAD, Modifier.padding(start = Space.x16, end = Space.x16, bottom = Space.x12), copies = true)
     }
 }
 
@@ -334,113 +319,111 @@ private fun reviewLabel(attention: Attention): Int = when (attention) {
 /** Where sync goes, and the login to change. */
 @Composable
 private fun Place(sync: SyncModel, location: SyncLocation, signIn: () -> Unit) {
-    Column(Modifier.padding(top = 8.dp)) {
-        when (location) {
-            is SyncLocation.Folder -> DetailRow(stringResource(R.string.sync_folder), location.path)
-            is SyncLocation.WebDav -> {
-                DetailRow(stringResource(R.string.sync_webdav_address), location.url)
-                DetailRow(stringResource(R.string.sync_webdav_account), location.username, sync, signIn)
-            }
-            is SyncLocation.S3 -> {
-                val place = if (location.prefix.isEmpty()) location.bucket else "${location.bucket}/${location.prefix}"
-                DetailRow(stringResource(R.string.sync_s3_place), "$place · ${location.endpoint}")
-                DetailRow(stringResource(R.string.sync_s3_key), location.accessKey, sync, signIn)
+    FormSection(stringResource(R.string.sync_folder)) {
+        CardColumn {
+            when (location) {
+                is SyncLocation.Folder -> PlaceRow(stringResource(R.string.sync_folder), location.path)
+                is SyncLocation.WebDav -> {
+                    PlaceRow(stringResource(R.string.sync_webdav_address), location.url)
+                    CardLine()
+                    PlaceRow(stringResource(R.string.sync_webdav_account), location.username, sync, signIn)
+                }
+                is SyncLocation.S3 -> {
+                    val place = if (location.prefix.isEmpty()) location.bucket else "${location.bucket}/${location.prefix}"
+                    PlaceRow(stringResource(R.string.sync_s3_place), "$place · ${location.endpoint}")
+                    CardLine()
+                    PlaceRow(stringResource(R.string.sync_s3_key), location.accessKey, sync, signIn)
+                }
             }
         }
     }
 }
 
-/** A title over a value too long to sit beside it, such as an address; with [signIn], 更换… beside it. */
+/** A name over a machine's value, too long to sit beside it, such as an address; with [signIn], 更换… beside it. */
 @Composable
-private fun DetailRow(title: String, value: String, sync: SyncModel? = null, signIn: (() -> Unit)? = null) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { SelectionContainer { Text(value) } },
-        trailingContent = signIn?.let {
-            { TextButton(onClick = it, enabled = sync?.jobRunning != true) { Text(stringResource(R.string.sync_change_login)) } }
-        },
-    )
+private fun PlaceRow(label: String, value: String, sync: SyncModel? = null, signIn: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.row).padding(start = Space.x16, end = if (signIn == null) Space.x16 else Space.x4, top = Space.x8, bottom = Space.x8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            Text(label, style = Type.body, color = Theme.colors.text)
+            SelectionContainer { Text(value, style = Type.data, color = Theme.colors.textMuted) }
+        }
+        if (signIn != null) {
+            ActionButton(stringResource(R.string.sync_change_login), signIn, kind = ButtonKind.PLAIN, enabled = sync?.jobRunning != true)
+        }
+    }
 }
 
 @Composable
 private fun Others(sync: SyncModel, remove: (SyncDevice) -> Unit) {
-    SettingsHeader(stringResource(R.string.sync_others))
-    if (sync.devices.isEmpty()) {
-        Footer(stringResource(R.string.sync_others_empty))
-    }
-    for (device in sync.devices) {
-        SwipeRow(onDelete = { remove(device) }) {
-            DeviceRow(device) { remove(device) }
+    FormSection(
+        stringResource(R.string.sync_others),
+        stringResource(if (sync.devices.isEmpty()) R.string.sync_others_empty else R.string.sync_others_note),
+        gap = 0.dp,
+    ) {
+        if (sync.devices.isNotEmpty()) {
+            CardColumn {
+                sync.devices.forEachIndexed { index, device ->
+                    if (index > 0) {
+                        CardLine()
+                    }
+                    key(device.id) {
+                        SwipeRow(onDelete = { remove(device) }) { DeviceRow(device) { remove(device) } }
+                    }
+                }
+            }
         }
     }
-    Footer(stringResource(R.string.sync_others_note))
 }
 
-/** Another device in sync: what it is and when it last synced; held, 移除…. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Another device in sync: what it is and when it last synced; 移除… from its 更多, or swept aside. */
 @Composable
 private fun DeviceRow(device: SyncDevice, remove: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    HoldBox {
-        ListItem(
-            headlineContent = { Text(device.name) },
-            supportingContent = {
-                Text(
-                    // Joined and never written since: no time to say, not 1970.
-                    if (device.lastWriteMs == 0uL) {
-                        stringResource(R.string.sync_device_detail_never, Describe.platform(device.platform), device.appVersion)
-                    } else {
-                        stringResource(
-                            R.string.sync_device_detail,
-                            Describe.platform(device.platform),
-                            device.appVersion,
-                            Format.date((device.lastWriteMs / 1000uL).toLong()),
-                        )
-                    },
-                )
-            },
-            modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { menu = true }),
-        )
-        HoldMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            MenuItem(R.string.sync_remove_device, Icons.Outlined.RemoveCircleOutline, destructive = true) {
-                menu = false
+    Row(
+        Modifier.fillMaxWidth().background(Theme.colors.chrome).heightIn(min = Dimens.row).padding(start = Space.x16, end = Space.x4, top = Space.x6, bottom = Space.x6),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            Text(device.name, style = Type.body, color = Theme.colors.text)
+            Text(
+                // Joined and never written since: no time to say, not 1970.
+                if (device.lastWriteMs == 0uL) {
+                    stringResource(R.string.sync_device_detail_never, Describe.platform(device.platform), device.appVersion)
+                } else {
+                    stringResource(
+                        R.string.sync_device_detail,
+                        Describe.platform(device.platform),
+                        device.appVersion,
+                        Format.date((device.lastWriteMs / 1000uL).toLong()),
+                    )
+                },
+                style = Type.note,
+                color = Theme.colors.textMuted,
+            )
+        }
+        IconMenu(Lucide.ELLIPSIS, stringResource(R.string.folder_more)) { dismiss ->
+            MenuAction(stringResource(R.string.sync_remove_device), Lucide.CIRCLE_MINUS, danger = true) {
+                dismiss()
                 remove()
             }
         }
     }
 }
 
-/** A button that is a row, as iOS's in a form. */
-@Composable
-private fun ActionRow(text: String, enabled: Boolean, destructive: Boolean = false, onClick: () -> Unit) {
-    val color = when {
-        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-        destructive -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.primary
-    }
-    ListItem(
-        headlineContent = { Text(text, color = color) },
-        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
-    )
-}
-
 /** 关闭同步, keeping this device's file there or deleting it. */
 @Composable
 private fun TurnOffDialog(onTurnOff: (deleteFile: Boolean) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.sync_turn_off_title)) },
-        text = { Text(stringResource(R.string.sync_turn_off_note)) },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { onTurnOff(false) }) {
-                    Text(stringResource(R.string.sync_turn_off_keep), color = MaterialTheme.colorScheme.error)
-                }
-                TextButton(onClick = { onTurnOff(true) }) {
-                    Text(stringResource(R.string.sync_turn_off_delete), color = MaterialTheme.colorScheme.error)
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-            }
-        },
+    QuestionDialog(
+        stringResource(R.string.sync_turn_off_title),
+        stringResource(R.string.sync_turn_off_note),
+        listOf(
+            DialogAnswer(stringResource(R.string.sync_turn_off_keep), ButtonKind.DANGER) { onTurnOff(false) },
+            DialogAnswer(stringResource(R.string.sync_turn_off_delete), ButtonKind.DANGER) { onTurnOff(true) },
+            DialogAnswer(stringResource(R.string.cancel), ButtonKind.SECONDARY, onDismiss),
+        ),
+        onDismiss,
+        stacked = true,
     )
 }

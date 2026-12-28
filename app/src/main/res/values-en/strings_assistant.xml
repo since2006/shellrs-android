@@ -10,7 +10,6 @@
     <string name="assistant_enabled_note">Turn on to use the AI assistant beside SSH terminals: it reads the terminal, and runs commands and reads files on the host as you approve.</string>
     <string name="assistant_default_model">Default model</string>
     <string name="assistant_default_model_note">New conversations use this model. Each conversation can change it.</string>
-    <string name="assistant_model_of">%1$s · %2$s</string>
     <string name="assistant_providers">Model services</string>
     <string name="assistant_providers_note">Model services and their API keys sync to your other devices with sync on.</string>
     <string name="assistant_providers_empty">There’s no model service yet. Add Anthropic, OpenAI or a service compatible with them, such as DeepSeek or Ollama on a computer.</string>

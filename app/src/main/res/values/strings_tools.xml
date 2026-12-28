@@ -20,9 +20,11 @@
 
     <!-- 设置 › 侧栏功能 -->
     <string name="side_tools_title">侧栏功能</string>
-    <string name="side_tools_note">显示或隐藏侧栏功能，调整顺序</string>
     <string name="side_tools_description">显示或隐藏侧栏功能，按住拖动可调整顺序。</string>
     <string name="side_tools_reset">恢复默认</string>
+    <plurals name="side_tools_count">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
     <string name="side_tools_snippets">保存常用命令，点一下输入或执行。</string>
     <string name="side_tools_history">主机上 bash、zsh 或 fish 的历史命令。</string>
     <string name="side_tools_files">终端连接上的远程文件。</string>

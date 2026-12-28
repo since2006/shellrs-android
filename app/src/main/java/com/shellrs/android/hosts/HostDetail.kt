@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
 import com.shellrs.android.app.AppModel
+import com.shellrs.android.app.PANE_CONTENT
 import com.shellrs.android.app.Words
 import com.shellrs.android.design.ActionButton
 import com.shellrs.android.design.ActionRow
@@ -73,7 +74,7 @@ internal fun HostDetail(model: AppModel, host: Host, actions: HostActions, modif
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 Column(
                     Modifier
-                        .widthIn(max = 760.dp)
+                        .widthIn(max = PANE_CONTENT)
                         .padding(start = Space.x32, end = Space.x32, top = if (onBack != null) Space.x4 else Space.x12),
                     verticalArrangement = Arrangement.spacedBy(Space.x20),
                 ) {

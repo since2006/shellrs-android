@@ -11,12 +11,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +46,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shellrs.android.R
+import kotlinx.coroutines.delay
 
 /** What a field takes from the keyboard. */
 enum class FieldKind {
@@ -76,18 +82,23 @@ fun FormField(
     lines: Int = 1,
     enabled: Boolean = true,
     error: String? = null,
+    /** [error] is said by its caller, where it has the room to. */
+    saysError: Boolean = true,
     note: String? = null,
+    /** Whether a secret is shown, of several shown together; else its own. */
+    showing: MutableState<Boolean>? = null,
     /** What of [value] is chosen as it comes up, to type over. */
     chosen: TextRange = TextRange(value.length),
     onDone: (() -> Unit)? = null,
 ) {
     val colors = Theme.colors
     var edited by remember { mutableStateOf(TextFieldValue(value, chosen)) }
-    var shown by rememberSaveable { mutableStateOf(false) }
+    val own = rememberSaveable { mutableStateOf(false) }
+    var shown by showing ?: own
     val secret = kind == FieldKind.SECRET
     val touches = remember { MutableInteractionSource() }
     val focused by touches.collectIsFocusedAsState()
-    val style = if (mono) Type.code else Type.body
+    val style = if (mono || (secret && shown)) Type.code else Type.body
     val typed = when (kind) {
         FieldKind.TEXT -> KeyboardOptions.Default
         FieldKind.ADDRESS -> KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
@@ -95,7 +106,18 @@ fun FormField(
         FieldKind.NUMBER -> KeyboardOptions(keyboardType = KeyboardType.Number)
         FieldKind.SECRET -> KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)
     }
-    Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else Opacity.disabled), verticalArrangement = Arrangement.spacedBy(Space.x6)) {
+    // What is wrong comes into sight with its field, once the keyboard is up.
+    val whole = remember { BringIntoViewRequester() }
+    LaunchedEffect(focused, error) {
+        if (focused && error != null) {
+            delay(KEYBOARD_MILLIS)
+            whole.bringIntoView()
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().bringIntoViewRequester(whole).alpha(if (enabled) 1f else Opacity.disabled),
+        verticalArrangement = Arrangement.spacedBy(Space.x6),
+    ) {
         // The box says its name itself.
         Text(label, style = Type.note, color = colors.textSoft, modifier = Modifier.semantics { contentDescription = "" })
         BasicTextField(
@@ -134,7 +156,7 @@ fun FormField(
                 ) {
                     Box(
                         Modifier.weight(1f).padding(vertical = Space.x8),
-                        contentAlignment = Alignment.CenterStart,
+                        contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
                     ) {
                         if (value.isEmpty() && placeholder != null) {
                             Text(placeholder, style = style, color = colors.textMuted, maxLines = lines, overflow = TextOverflow.Ellipsis)
@@ -153,9 +175,11 @@ fun FormField(
             },
         )
         if (error != null) {
-            Notice(error, NoticeKind.BAD)
+            if (saysError) {
+                Notice(error, NoticeKind.BAD)
+            }
         } else if (note != null) {
-            Text(note, style = Type.note, color = colors.textMuted)
+            Hint(note)
         }
     }
 }
@@ -165,6 +189,9 @@ enum class NoticeKind(internal val icon: Lucide) {
     GOOD(Lucide.CIRCLE_CHECK),
     WARN(Lucide.TRIANGLE_ALERT),
     BAD(Lucide.CIRCLE_ALERT),
+
+    /** Only said, as a hint with an icon. */
+    PLAIN(Lucide.INFO),
     ;
 
     internal val color: Color
@@ -172,14 +199,31 @@ enum class NoticeKind(internal val icon: Lucide) {
             GOOD -> Theme.colors.ok
             WARN -> Theme.colors.warn
             BAD -> Theme.colors.danger
+            PLAIN -> Theme.colors.textSoft
         }
 }
 
 /** A line that stays on the page: how something is, or what is wrong and what to do; its icon has the colour. */
 @Composable
-fun Notice(text: String, kind: NoticeKind, modifier: Modifier = Modifier) {
+fun Notice(
+    text: String,
+    kind: NoticeKind,
+    modifier: Modifier = Modifier,
+    /** Selected by holding it, as what a server said is. */
+    copies: Boolean = false,
+    /** What it is about, in place of the kind's own icon. */
+    icon: Lucide = kind.icon,
+) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.x8)) {
-        LucideIcon(kind.icon, null, size = 18.dp, tint = kind.color, weight = Weight.STRONG)
-        Text(text, style = Type.note, color = Theme.colors.text, modifier = Modifier.weight(1f))
+        LucideIcon(icon, null, size = 18.dp, tint = kind.color, weight = Weight.STRONG)
+        val said = @Composable { own: Modifier -> Text(text, style = Type.note, color = Theme.colors.text, modifier = own) }
+        if (copies) {
+            SelectionContainer(Modifier.weight(1f)) { said(Modifier) }
+        } else {
+            said(Modifier.weight(1f))
+        }
     }
 }
+
+/** How long the keyboard takes to come up. */
+private const val KEYBOARD_MILLIS = 350L
