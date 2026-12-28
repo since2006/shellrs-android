@@ -4,8 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.text.TextUtils
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -17,15 +17,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdView
@@ -34,6 +32,11 @@ import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.shellrs.android.R
+import com.shellrs.android.design.CardColumn
+import com.shellrs.android.design.Radius
+import com.shellrs.android.design.Space
+import com.shellrs.android.design.Theme
+import com.shellrs.android.design.Type
 
 /** Loads the ad of [placement] while this shows and [active]: on showing it, and again once the ads are ready. */
 @Composable
@@ -48,30 +51,16 @@ fun LoadsAd(ads: AdsModel, placement: AdPlacement, active: Boolean = true) {
 /** The ad of [placement] as an item of a list, between its sections: a native ad a card, a banner centred. */
 fun LazyListScope.adItem(ads: AdsModel, placement: AdPlacement) {
     item(key = "ad-${placement.name}", contentType = "ad") {
-        AdCard(ads, placement, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+        AdCard(ads, placement, Modifier.fillMaxWidth().padding(horizontal = Space.x16, vertical = Space.x8))
     }
 }
 
-/**
- * The ad of [placement] on its own: a native ad a card of [container] (a list's cards' colour by
- * default), a banner as the SDK draws it. Nothing while there is no ad.
- */
+/** The ad of [placement] on its own: a native ad a card, a banner as the SDK draws it. Nothing while there is no ad. */
 @Composable
-fun AdCard(
-    ads: AdsModel,
-    placement: AdPlacement,
-    modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-) {
+fun AdCard(ads: AdsModel, placement: AdPlacement, modifier: Modifier = Modifier) {
     val ad = ads.ad(placement) ?: return
     when (val content = ad.content) {
-        is NativeAd -> Card(
-            modifier,
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = container),
-        ) {
-            NativeAdContent(content)
-        }
+        is NativeAd -> CardColumn(modifier) { NativeAdContent(content) }
         is AdView -> BannerAd(content, modifier)
     }
 }
@@ -80,13 +69,7 @@ fun AdCard(
 @Composable
 fun AdGridCard(ads: AdsModel, placement: AdPlacement, modifier: Modifier = Modifier) {
     val content = ads.ad(placement)?.content as? NativeAd ?: return
-    Card(
-        modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        NativeAdContent(content)
-    }
+    CardColumn(modifier) { NativeAdContent(content) }
 }
 
 /** A banner, its view kept by [AdsModel] so that a list's recomposing never loads another: moved into each frame that shows it. */
@@ -106,17 +89,21 @@ private fun BannerAd(banner: AdView, modifier: Modifier) {
 }
 
 /** The colours a native ad's words take, from the theme around it. */
-private data class AdColors(val text: Int, val secondary: Int, val action: Int, val onAction: Int)
+private data class AdColors(val text: Int, val soft: Int, val muted: Int, val accent: Int, val outline: Int, val behind: Int)
 
 @Composable
 private fun NativeAdContent(ad: NativeAd) {
-    val scheme = MaterialTheme.colorScheme
-    val colors = AdColors(scheme.onSurface.toArgb(), scheme.onSurfaceVariant.toArgb(), scheme.primary.toArgb(), scheme.onPrimary.toArgb())
-    AndroidView(
-        factory = { NativeAdCardView(it) },
-        update = { it.show(ad, colors) },
-        modifier = Modifier.fillMaxWidth(),
-    )
+    val colors = Theme.colors.let {
+        AdColors(it.text.toArgb(), it.textSoft.toArgb(), it.textMuted.toArgb(), it.accent.toArgb(), it.control.toArgb(), it.surface.toArgb())
+    }
+    // Its sizes are of the screen it was made for: another one's, or another size of text, is made anew.
+    key(LocalDensity.current) {
+        AndroidView(
+            factory = { NativeAdCardView(it) },
+            update = { it.show(ad, colors) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 /**
@@ -143,23 +130,14 @@ private class NativeAdCardView(context: Context) : FrameLayout(context) {
         val padding = dp(12)
         media.setImageScaleType(ImageView.ScaleType.FIT_CENTER)
         media.clipToOutline = true
-        media.background = rounded(dp(8).toFloat(), 0x00000000)
 
         badge.text = context.getString(R.string.ads_badge)
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-        badge.setTypeface(badge.typeface, Typeface.BOLD)
-        badge.setTextColor(0xFFFFFFFF.toInt())
-        // iOS's system orange.
-        badge.background = rounded(dp(4).toFloat(), 0xFFFF9500.toInt())
-        badge.setPadding(dp(4), dp(1), dp(4), dp(1))
-        style(advertiser, 12f, lines = 1)
-        style(headline, 16f, lines = 2)
-        headline.setTypeface(headline.typeface, Typeface.BOLD)
-        style(body, 13f, lines = 2)
-        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        action.setTypeface(action.typeface, Typeface.BOLD)
-        action.setPadding(dp(12), dp(5), dp(12), dp(5))
-        action.maxLines = 1
+        badge.setPadding(dp(6), dp(1), dp(6), dp(1))
+        style(badge, Type.note, lines = 1)
+        style(advertiser, Type.note, lines = 1)
+        style(headline, Type.button, lines = 2)
+        style(body, Type.note, lines = 2)
+        style(action, Type.button, lines = 1)
 
         val marks = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -171,9 +149,9 @@ private class NativeAdCardView(context: Context) : FrameLayout(context) {
         val words = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(marks, LinearLayout.LayoutParams(MATCH, WRAP))
-            addView(headline, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
-            addView(body, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
-            addView(action, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
+            for (view in listOf(headline, body, action)) {
+                addView(view, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6) })
+            }
         }
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -194,11 +172,13 @@ private class NativeAdCardView(context: Context) : FrameLayout(context) {
     }
 
     fun show(native: NativeAd, colors: AdColors) {
-        advertiser.setTextColor(colors.secondary)
+        media.background = rounded(Radius.sm.value).apply { setColor(colors.behind) }
+        badge.setTextColor(colors.soft)
+        badge.background = rounded(4f).apply { setStroke(dp(1), colors.outline) }
+        advertiser.setTextColor(colors.muted)
         headline.setTextColor(colors.text)
-        body.setTextColor(colors.secondary)
-        action.setTextColor(colors.onAction)
-        action.background = rounded(dp(8).toFloat(), colors.action)
+        body.setTextColor(colors.soft)
+        action.setTextColor(colors.accent)
         if (shown === native) {
             return
         }
@@ -217,16 +197,19 @@ private class NativeAdCardView(context: Context) : FrameLayout(context) {
         view.visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
     }
 
-    private fun style(view: TextView, size: Float, lines: Int) {
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+    private fun style(view: TextView, type: TextStyle, lines: Int) {
+        view.textSize = type.fontSize.value
+        val weight = type.fontWeight?.weight ?: 400
+        view.typeface = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> Typeface.create(Typeface.DEFAULT, weight, false)
+            weight >= 600 -> Typeface.DEFAULT_BOLD
+            else -> Typeface.DEFAULT
+        }
         view.maxLines = lines
         view.ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun rounded(radius: Float, color: Int) = GradientDrawable().apply {
-        cornerRadius = radius
-        setColor(color)
-    }
+    private fun rounded(radius: Float) = GradientDrawable().apply { cornerRadius = dp(radius.toInt()).toFloat() }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
