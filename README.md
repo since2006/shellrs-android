@@ -61,19 +61,19 @@ See what changed in each version in the [Android changelog](https://shellrs.com/
 **Files (SFTP)**
 
 - Opens on the terminal's own connection, so there's no second login, which helps behind a bastion host.
-- Browse, create folders, rename and delete. A file's info shows its size, modified time, permissions and owner.
+- Browse, create folders, rename and delete. Tap a file for its details: size, modified time, permissions and owner.
 - Upload what you pick in the system's file picker. Downloads are kept by host and full server path, and appear in the system's Files app under ShellRS.
 - Text and images open in the app; other files open in the apps that can.
 - Transfers queue up one batch at a time. A batch cut off by a dropped connection carries on after the terminal reconnects.
 
 **Tools beside the terminal**
 
-- The desktop's sidebar tools: snippets, command history, tmux, Docker, systemd services, processes, network connections, a system monitor, and GPU/NPU (NVIDIA and Huawei Ascend). On a phone they are in the terminal's Tools menu, on a tablet in the sidebar to its right.
+- The desktop's sidebar tools: snippets, command history, tmux, Docker, systemd services, processes, network connections, a system monitor, and GPU/NPU (NVIDIA and Huawei Ascend). On a phone, tap Tools at the top of the terminal and they come up from below it; on a tablet they are in the sidebar to its right.
 - Choose which ones show, and in what order, in Settings › Sidebar tools.
 
 **AI assistant**
 
-- Beside the terminal: full screen on a phone, on the terminal's right on a tablet. Ask about the host; the assistant reads the terminal, runs commands on a channel of its own on the same connection, and reads files over SFTP.
+- Beside the terminal: pulled up from below it on a phone, on the terminal's right on a tablet. Ask about the host; the assistant reads the terminal, runs commands on a channel of its own on the same connection, and reads files over SFTP.
 - You choose how it asks first: before every command, only before dangerous ones, or never. A command can also be inserted into the terminal for you to run.
 - Answers in Markdown, with code to copy. Conversations are kept on the device, each with its own model and approval.
 - Bring your own model service: OpenAI, Anthropic, or one compatible with either (DeepSeek, Ollama on your own network…). Model services sync with your other devices; their API keys go into the keychain.
@@ -87,7 +87,7 @@ See what changed in each version in the [Android changelog](https://shellrs.com/
 
 **Tablets and foldables**
 
-- In a wide window, a sidebar menu (Status, Hosts, Terminals, Credentials, Settings) with the selected page beside it. Narrower windows use tabs.
+- In a wide window, a sidebar menu (Status, Hosts, Terminals, Credentials, Settings) with the selected page beside it; the sidebar folds to a strip of icons. A host opens beside the list and is edited right there. Narrower windows use tabs.
 - The terminal with its files or the AI assistant beside it.
 - Folding, unfolding and resizing keep your sessions, the current page and any form you haven't finished.
 
