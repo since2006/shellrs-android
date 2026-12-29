@@ -1,14 +1,17 @@
 package com.shellrs.android.tools
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.DragScope
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,9 +33,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -57,7 +60,6 @@ import com.shellrs.android.R
 import com.shellrs.android.design.Radius
 import com.shellrs.android.design.Space
 import com.shellrs.android.design.Theme
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -68,6 +70,31 @@ private const val LEAST_TO_HALVE = 420f
 fun halfPanel(room: Dp): Dp = if (room.value < LEAST_TO_HALVE) room - Space.x8 else room * 0.62f
 
 private const val MOVE_MILLIS = 240
+
+/** How high the panel stands, in pixels: where the finger pulls it, or moving by itself to where it goes, one at a time. */
+private class PanelHeight : DraggableState, DragScope {
+    var up by mutableFloatStateOf(0f)
+        private set
+
+    /** As high as it can be pulled. */
+    var top = 0f
+
+    private val moves = MutatorMutex()
+
+    suspend fun moveTo(height: Float) = moves.mutate {
+        animate(up, height, animationSpec = tween(MOVE_MILLIS, easing = EaseOut)) { at, _ -> up = at }
+    }
+
+    override suspend fun drag(dragPriority: MutatePriority, block: suspend DragScope.() -> Unit) =
+        moves.mutate(dragPriority) { block() }
+
+    override fun dragBy(pixels: Float) = dispatchRawDelta(pixels)
+
+    /** At once: left for later, the last pull would come after the finger is off, and stop the panel on its way. */
+    override fun dispatchRawDelta(delta: Float) {
+        up = (up - delta).coerceIn(0f, top)
+    }
+}
 
 /**
  * The tools of a terminal, drawn up from under it where the window has no room beside it: a handle,
@@ -89,7 +116,6 @@ fun ToolPanel(
     content: @Composable () -> Unit,
 ) {
     BackHandler(enabled = !leaving, onBack = onClose)
-    val scope = rememberCoroutineScope()
     val close by rememberUpdatedState(onClose)
     var full by rememberSaveable { mutableStateOf(!half) }
     val keyboardUp = WindowInsets.isImeVisible
@@ -101,11 +127,11 @@ fun ToolPanel(
         val density = LocalDensity.current
         val top = with(density) { (if (crowded) maxHeight else maxHeight - Space.x8).toPx() }
         val middle = with(density) { halfPanel(maxHeight).toPx() }
-        val up = remember { Animatable(0f) }
+        val height = remember { PanelHeight() }
+        height.top = top
         val rest = if (full || typing) top else middle
         LaunchedEffect(rest == top, leaving) { if (!leaving) onFull(rest == top) }
-        LaunchedEffect(rest) { up.animateTo(rest, tween(MOVE_MILLIS, easing = EaseOut)) }
-        val drag = rememberDraggableState { by -> scope.launch { up.snapTo((up.value - by).coerceIn(0f, top)) } }
+        LaunchedEffect(rest, leaving) { if (!leaving) height.moveTo(rest) }
         val shape = RoundedCornerShape(topStart = Radius.xl, topEnd = Radius.xl)
         val colors = Theme.colors
         Column(
@@ -113,7 +139,7 @@ fun ToolPanel(
                 .fillMaxWidth()
                 // Laid out for where it rests, however far down it is pulled: only cut off.
                 .layout { measurable, constraints ->
-                    val shown = up.value.roundToInt()
+                    val shown = height.up.roundToInt()
                     val tall = shown.coerceAtLeast(middle.roundToInt())
                     val placeable = measurable.measure(constraints.copy(minHeight = tall, maxHeight = tall))
                     layout(placeable.width, shown) { placeable.place(0, 0) }
@@ -125,15 +151,16 @@ fun ToolPanel(
                 .topEdge(),
         ) {
             Column(
-                Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { speed ->
-                    val going = up.value - speed * 0.12f
+                Modifier.draggable(height, Orientation.Vertical, onDragStopped = { speed ->
+                    val going = height.up - speed * 0.12f
                     val to = listOf(0f, middle, top).minBy { abs(it - going) }
                     if (to == 0f) {
-                        up.animateTo(0f, tween(MOVE_MILLIS, easing = EaseOut))
+                        height.moveTo(0f)
                         close()
                     } else {
                         full = to == top
-                        up.animateTo(to, tween(MOVE_MILLIS, easing = EaseOut))
+                        // Typed into, it has the whole height.
+                        height.moveTo(if (typing) top else to)
                     }
                 }),
             ) {
