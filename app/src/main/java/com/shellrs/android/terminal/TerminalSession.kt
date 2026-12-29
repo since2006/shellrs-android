@@ -108,6 +108,12 @@ class TerminalSession(
     var monitor by mutableStateOf<TerminalMonitor?>(null)
         private set
 
+    /**
+     * To be typed into straight away, as when it has connected or the user goes to it: its screen
+     * brings the keyboard up once in sight, and lets this go.
+     */
+    var wantsKeyboard by mutableStateOf(false)
+
     /** What to do when the user closes the terminal from its own keys. */
     var onClose: () -> Unit = {}
 
@@ -287,6 +293,7 @@ class TerminalSession(
         monitor?.terminalConnected()
         gpu?.terminalConnected()
         state = State.Connected
+        wantsKeyboard = true
         files?.terminalConnected()
         assistant?.terminalConnected()
         history?.terminalConnected()

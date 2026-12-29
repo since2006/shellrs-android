@@ -1,6 +1,5 @@
 package com.shellrs.android.assistant
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,7 +30,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +46,7 @@ import com.shellrs.android.design.Dimens
 import com.shellrs.android.design.FloatingMenu
 import com.shellrs.android.design.Lucide
 import com.shellrs.android.design.LucideIcon
+import com.shellrs.android.design.hardwareKeyboard
 import com.shellrs.android.design.MenuAction
 import com.shellrs.android.design.MenuChoice
 import com.shellrs.android.design.MenuHeading
@@ -121,9 +120,7 @@ private fun Asking(chat: ChatModel, interaction: MutableInteractionSource, onAsk
     val colors = Theme.colors
     val prompt = stringResource(R.string.assistant_placeholder)
     val focus = LocalFocusManager.current
-    val keyboard = LocalConfiguration.current.run {
-        keyboard == Configuration.KEYBOARD_QWERTY && hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
-    }
+    val keyboard = hardwareKeyboard()
     Column {
         BasicTextField(
             chat.draft,

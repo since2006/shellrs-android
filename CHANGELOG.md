@@ -17,11 +17,14 @@ ShellRS now has a look of its own, the same on phones and tablets.
 - In Files, tapping a file shows its details first, to preview or download it from there.
 - In Status, tapping a ring flips them all. Charts always show the last 3 minutes.
 - In forms, what is wrong is said right under the field, and leaving with unsaved changes asks first.
+- The keyboard comes up as a terminal connects, and as you go to one already open, without a tap on the screen first.
+- The keyboard is in English in terminals. Switch to another language there, and it stays. This takes a keyboard that supports it, such as Gboard.
 
 ### Fixed
 
 - The icons of Debian and some other systems are no longer distorted.
 - On a phone held sideways, opening the keyboard no longer squeezes the terminal out of view.
+- Leaving a terminal puts the keyboard away with it, instead of leaving it over the list and the tab bar.
 - After swiping to delete, Cancel no longer asks again.
 - The layout follows at once when the system’s display size changes.
 

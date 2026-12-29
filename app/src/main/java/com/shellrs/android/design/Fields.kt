@@ -1,5 +1,6 @@
 package com.shellrs.android.design
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -227,3 +229,9 @@ fun Notice(
 
 /** How long the keyboard takes to come up. */
 private const val KEYBOARD_MILLIS = 350L
+
+/** Whether a hardware keyboard is there to type on, so that the on-screen one need not come up. */
+@Composable
+fun hardwareKeyboard(): Boolean = LocalConfiguration.current.run {
+    keyboard == Configuration.KEYBOARD_QWERTY && hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+}

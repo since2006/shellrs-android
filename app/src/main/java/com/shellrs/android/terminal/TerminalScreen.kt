@@ -1,5 +1,6 @@
 package com.shellrs.android.terminal
 
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
@@ -43,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,7 @@ import com.shellrs.android.design.Space
 import com.shellrs.android.design.Theme
 import com.shellrs.android.design.Type
 import com.shellrs.android.design.Weight
+import com.shellrs.android.design.hardwareKeyboard
 import com.shellrs.android.design.largeText
 import com.shellrs.android.hosts.subtitle
 import com.shellrs.android.tools.ToolPage
@@ -96,7 +100,34 @@ fun TerminalScreen(model: AppModel, session: TerminalSession, modifier: Modifier
             keys.covered = false
         }
     }
+    // Not under what is in front of it: once that is gone. Nor in the place of the panel, nor for
+    // one with a hardware keyboard, which has the terminal's focus alone.
+    val inFront = LocalWindowInfo.current.isWindowFocused
+    val hardware by rememberUpdatedState(hardwareKeyboard())
+    LaunchedEffect(session, session.wantsKeyboard, inFront) {
+        if (session.wantsKeyboard && inFront) {
+            session.wantsKeyboard = false
+            if (session.state == TerminalSession.State.Connected && !model.sideToolInPanel) {
+                if (hardware) keys.view?.requestFocus() else keys.show()
+            }
+        }
+    }
     val typing = tool == null && keyboardUp && focused && !session.isClosed && session.prompt == null
+    // Out of sight, the terminal takes its keyboard along, and has it again where it is only another
+    // page that was gone to. The screen made again for another layout keeps it up.
+    val window = LocalView.current
+    val shown by rememberUpdatedState(session)
+    val typed by rememberUpdatedState(typing)
+    DisposableEffect(Unit) {
+        onDispose {
+            if (!model.terminalShown) {
+                if (typed) {
+                    shown.wantsKeyboard = true
+                }
+                window.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(window.windowToken, 0)
+            }
+        }
+    }
     // A phone on its side, with its keyboard up, has room for what is typed into and the keys, not for the bars over them.
     val crowded = keyboardUp && (typing || tool != null) && model.layout.height < BAR_WHILE_TYPING
     val strip = if (under && !Theme.colors.isDark) Theme.colors.chrome else null
@@ -239,7 +270,7 @@ private fun TerminalSurfaceView(
                 attachSession(surface.screen)
                 keys.view = this
                 // Once in the window it takes the keys, so a keyboard types straight into it rather
-                // than into the bar. The on-screen one stays down until the terminal is tapped.
+                // than into the bar. The on-screen one comes up where the terminal wants it, or is tapped.
                 doOnAttach { it.requestFocus() }
             }
         },

@@ -1,3 +1,7 @@
+/*
+ * Modified by ShellRS (see terminal/UPSTREAM.md): the keyboard is asked to start
+ * in English.
+ */
 package com.termux.view;
 
 import android.annotation.SuppressLint;
@@ -10,6 +14,7 @@ import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Handler;
+import android.os.LocaleList;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -41,6 +46,8 @@ import com.termux.terminal.KeyHandler;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.textselection.TextSelectionCursorController;
+
+import java.util.Locale;
 
 /** View displaying and interacting with a {@link TerminalSession}. */
 public final class TerminalView extends View {
@@ -331,6 +338,10 @@ public final class TerminalView extends View {
         // Note that IME_ACTION_NONE cannot be used as that makes it impossible to input newlines using the on-screen
         // keyboard on Android TV (see https://github.com/termux/termux-app/issues/221).
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN;
+
+        // Commands are in English, whatever is typed elsewhere. A hint: the keyboard may pass it over,
+        // and the user may switch.
+        outAttrs.hintLocales = new LocaleList(Locale.ENGLISH);
 
         return new BaseInputConnection(this, true) {
 

@@ -4,6 +4,8 @@ import com.shellrs.android.MemorySettings
 import com.shellrs.android.TEST_KEY
 import com.shellrs.android.TestCore
 import com.shellrs.android.TestMain
+import com.shellrs.android.app.AppLayout
+import com.shellrs.android.app.AppModel
 import com.shellrs.android.assistant.AssistantModel
 import com.shellrs.android.assistant.ChatModel
 import com.shellrs.android.assistant.FakeModelService
@@ -75,6 +77,45 @@ class ServerTests {
 
     @After
     fun tearDown() = test.close()
+
+    /** Connected, a terminal wants the keyboard; so does one gone to again, but not the one in sight, nor one that has closed. */
+    @Test
+    fun aTerminalGoneToWantsTheKeyboard() = TestMain.run {
+        val server = TestServer.address!!
+        val store = test.core.store()
+        val id = store.addHost(
+            draft(address = server.host, port = server.port, user = TestServer.user),
+            SecretChange.Set(TestServer.password),
+            SecretChange.Keep,
+        )
+        for (layout in listOf(AppLayout.COMPACT, AppLayout(1280f, 800f))) {
+            val model = AppModel(test.core, MemorySettings(), test.scope, test.files, "Test")
+            model.updateLayout(layout)
+            model.connect(store.host(id)!!)
+            val session = model.sessions.single()
+            assertFalse("$layout: while it connects", session.wantsKeyboard)
+            waitUntil("the shell starts") {
+                if (session.prompt?.kind is PromptKind.UnknownHost) session.answer(PromptReply.TrustAndSave)
+                session.state == TerminalSession.State.Connected
+            }
+            assertTrue("$layout: connected", session.wantsKeyboard)
+
+            // Its screen brought the keyboard up, and the user put it away.
+            session.wantsKeyboard = false
+            model.show(session)
+            assertFalse("$layout: in sight already", session.wantsKeyboard)
+            model.hideTerminal()
+            assertFalse("$layout: put away", session.wantsKeyboard)
+            model.show(session)
+            assertTrue("$layout: gone to", session.wantsKeyboard)
+
+            session.wantsKeyboard = false
+            model.hideTerminal()
+            session.disconnect()
+            model.show(session)
+            assertFalse("$layout: closed", session.wantsKeyboard)
+        }
+    }
 
     /**
      * Trust the key, type the password, run a command and see what it printed on Termux's screen;

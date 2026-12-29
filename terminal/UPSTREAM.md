@@ -20,6 +20,7 @@
 - **`TerminalBuffer.java`、`TerminalRow.java`**：行被清掉后不再记着「自动折行」。上游的 `blockSet` 擦到行尾（`clear`、ED、EL）、`TerminalRow.clear` 把滚上去的行拿回来当空白行时，都不重置 `mLineWrap`。之后打在这一行的内容会在改尺寸重排、复制文字时和下一行接成一行；例如 `clear` 之前这一行是折过行的长行，旋转屏幕后两行就连在一起了。现在擦到行尾时清掉标记（同 xterm 的向右擦除），`clear` 也一并清掉。
 - **`OperatingSystemControlTest.java`**：同样改用 `java.util.Base64`，上游因此停用的剪贴板用例打开了，并断言写进了剪贴板。
 - **`TerminalRenderer.java`**：关掉字体的连字（`liga`、`calt`）。App 用的 JetBrains Mono 会把 `->`、`!=` 连成一个图形，终端里要一格一个字符。
+- **`TerminalView.java`**：`onCreateInputConnection` 提示输入法从英文开始（`EditorInfo.hintLocales`）。
 - **新增 `LineWrapTest.java`**：上面折行标记的三种情况。
 
 其余文件和上游逐字节相同。升级上游时，拿新 tag 的这两个模块覆盖过来，再照上面几条重做。

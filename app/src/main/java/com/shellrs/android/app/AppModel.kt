@@ -408,8 +408,12 @@ class AppModel(
     /**
      * Shows [session]: in the place of the list, as a tap on it does, or of another terminal, from
      * that one's title. The panel under that one stays, on the same tool of this one's host.
+     * Connected, and not the one in sight already, it is typed into straight away.
      */
     fun show(session: TerminalSession) {
+        if (session.state == TerminalSession.State.Connected && !(terminalShown && shownSession === session)) {
+            session.wantsKeyboard = true
+        }
         val panel = sideTool.takeIf { sideToolInPanel }
         shownSession = session
         terminalsForward()
