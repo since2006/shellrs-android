@@ -234,6 +234,9 @@ private fun Connecting(modifier: Modifier = Modifier) {
     }
 }
 
+/** The cursor is lit this long, then dark as long, as on the desktop. */
+private const val BLINK_MILLIS = 500
+
 /**
  * Termux's view on the session's screen. The view is made again when the screen comes back, and
  * attaches to the same screen, so what was on it stays; another terminal gone to takes the view
@@ -254,6 +257,8 @@ private fun TerminalSurfaceView(
     val background = Theme.colors.termBg.toArgb()
     // Following the system's text size, also as it changes.
     val size = with(LocalDensity.current) { model.fontSize.sp.toPx() }.toInt()
+    val inFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(inFront) { keys.blink() }
     AndroidView(
         modifier = Modifier.fillMaxSize().padding(start = Space.x8, top = Space.x4, end = Space.x4),
         factory = { context ->
@@ -266,7 +271,11 @@ private fun TerminalSurfaceView(
                 setBackgroundColor(background)
                 isFocusable = true
                 isFocusableInTouchMode = true
-                setOnFocusChangeListener { _, focused -> focus(focused) }
+                setTerminalCursorBlinkerRate(BLINK_MILLIS)
+                setOnFocusChangeListener { _, focused ->
+                    keys.blink()
+                    focus(focused)
+                }
                 attachSession(surface.screen)
                 keys.view = this
                 // Once in the window it takes the keys, so a keyboard types straight into it rather
@@ -286,14 +295,19 @@ private fun TerminalSurfaceView(
                 terminal.setTextSize(size)
             }
         },
-        onRelease = { if (keys.view === it) keys.view = null },
+        onRelease = {
+            it.setTerminalCursorBlinkerState(false, false)
+            if (keys.view === it) keys.view = null
+        },
     )
     DisposableEffect(surface) {
         surface.onScreenChanged = { keys.view?.takeIf { it.currentSession === surface.screen }?.onScreenUpdated() }
+        surface.onTyping = { keys.takeIf { it.view?.currentSession === surface.screen }?.blink() }
         surface.onCopy = { text -> copy(context, text) }
         surface.onPasteRequested = { paste(context, session) }
         onDispose {
             surface.onScreenChanged = {}
+            surface.onTyping = {}
             surface.onCopy = {}
             surface.onPasteRequested = {}
         }

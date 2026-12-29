@@ -3,7 +3,8 @@
  * java.util.Base64 instead of android.util.Base64, so the emulator runs on a
  * plain JVM in unit tests. Like android.util.Base64, it skips whitespace and
  * rejects anything else outside the alphabet, so a query (`?`) copies nothing.
- * isBracketedPasteMode() is added, public.
+ * isBracketedPasteMode() is added, public. A program that asks for a steady
+ * cursor (DECSCUSR) gets one: upstream blinks it all the same.
  */
 package com.termux.terminal;
 
@@ -250,6 +251,9 @@ public final class TerminalEmulator {
      */
     private boolean mCursorBlinkState;
 
+    /** If the program asked for a cursor that does not blink, whatever {@link #mCursorBlinkingEnabled} says. */
+    private boolean mCursorSteady;
+
     /**
      * Current foreground, background and underline colors. Can either be a color index in [0,259] or a truecolor (24-bit) value.
      * For a 24-bit value the top byte (0xff000000) is set.
@@ -446,6 +450,7 @@ public final class TerminalEmulator {
     /** Set the terminal cursor style. */
     public void setCursorStyle() {
         Integer cursorStyle = null;
+        mCursorSteady = false;
 
         if (mClient != null)
             cursorStyle = mClient.getTerminalCursorStyle();
@@ -469,7 +474,7 @@ public final class TerminalEmulator {
         if (!isCursorEnabled())
             return false;
         else
-            return mCursorBlinkingEnabled ? mCursorBlinkState : true;
+            return mCursorBlinkingEnabled && !mCursorSteady ? mCursorBlinkState : true;
     }
 
     public void setCursorBlinkingEnabled(boolean cursorBlinkingEnabled) {
@@ -896,6 +901,7 @@ public final class TerminalEmulator {
                                         mCursorStyle = TERMINAL_CURSOR_STYLE_BAR;
                                         break;
                                 }
+                                if (arg <= 6) mCursorSteady = arg != 0 && arg % 2 == 0;
                                 break;
                             case 't':
                             case 'u':

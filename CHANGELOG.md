@@ -19,6 +19,7 @@ ShellRS now has a look of its own, the same on phones and tablets.
 - In forms, what is wrong is said right under the field, and leaving with unsaved changes asks first.
 - The keyboard comes up as a terminal connects, and as you go to one already open, without a tap on the screen first.
 - The keyboard is in English in terminals. Switch to another language there, and it stays. This takes a keyboard that supports it, such as Gboard.
+- The cursor in terminals blinks, as on your computer, and stays lit while you type.
 
 ### Fixed
 

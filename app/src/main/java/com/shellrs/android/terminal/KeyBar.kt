@@ -76,6 +76,16 @@ class TerminalKeys {
             }
         }
 
+    /**
+     * The cursor blinks while the terminal takes the keys, as on the desktop, and stays lit while
+     * something else does. It starts lit, so called for each key it stays in sight while typing.
+     */
+    fun blink() {
+        val view = view ?: return
+        view.setTerminalCursorBlinkerState(view.hasFocus() && view.hasWindowFocus(), false)
+        view.invalidate()
+    }
+
     /** The keyboard up, for the terminal. */
     fun show() {
         covered = false
@@ -298,7 +308,8 @@ class ViewClient(
 
     override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: Screen) = false
 
-    override fun onEmulatorSet() {}
+    /** Another terminal on the view, or another size. */
+    override fun onEmulatorSet() = keys.blink()
 
     override fun logError(tag: String, message: String) {}
 

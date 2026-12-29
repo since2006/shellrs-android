@@ -21,6 +21,9 @@ class TerminalSurface : TerminalSessionClient {
     /** Bytes the user typed or pasted. */
     var onInput: (ByteArray) -> Unit = {}
 
+    /** Told of each input too: the view keeps the cursor lit. */
+    var onTyping: () -> Unit = {}
+
     /** The columns, rows and pixels the terminal now has. */
     var onResize: (TerminalSize) -> Unit = {}
 
@@ -40,6 +43,7 @@ class TerminalSurface : TerminalSessionClient {
     val screen = Screen(TRANSCRIPT_ROWS, this, object : Screen.Remote {
         override fun write(data: ByteArray, offset: Int, count: Int) {
             onInput(data.copyOfRange(offset, offset + count))
+            onTyping()
         }
 
         override fun resize(columns: Int, rows: Int, cellWidthPixels: Int, cellHeightPixels: Int) {
